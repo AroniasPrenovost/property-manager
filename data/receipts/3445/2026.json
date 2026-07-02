@@ -1,0 +1,71 @@
+[
+  {
+    "id": "fd93ad33d0e4",
+    "property_number": "3445",
+    "property_address": "3445 Scenic Drive SE, Auburn WA 98198",
+    "property_known": true,
+    "year": "2026",
+    "category": "paint",
+    "amount": 9.6,
+    "amount_basis": "receipt_total",
+    "is_item_circled": false,
+    "vendor": "MARY MART",
+    "receipt_date": "2026-06-30",
+    "confidence": 0.9,
+    "notes": "Handwriting smudged.",
+    "needs_review": true,
+    "review_reasons": [
+      "Category unclear across reads"
+    ],
+    "agreement": {
+      "runs": 3,
+      "property_number": 2,
+      "category": 1,
+      "amount": 3,
+      "receipt_date": 3,
+      "unanimous": false
+    },
+    "runs": [
+      {
+        "property_number": "3445",
+        "category": "paint",
+        "amount": 9.6,
+        "amount_basis": "receipt_total",
+        "is_item_circled": false,
+        "vendor": "MARY MART",
+        "receipt_date": "2026-06-30",
+        "confidence": 0.9,
+        "notes": "Handwriting smudged."
+      },
+      {
+        "property_number": "3445",
+        "category": "appliance",
+        "amount": 9.6,
+        "amount_basis": "receipt_total",
+        "is_item_circled": false,
+        "vendor": "MARY MART",
+        "receipt_date": "2026-06-30",
+        "confidence": 0.9,
+        "notes": ""
+      },
+      {
+        "property_number": "3002",
+        "category": null,
+        "amount": 9.6,
+        "amount_basis": "receipt_total",
+        "is_item_circled": false,
+        "vendor": "MARY MART",
+        "receipt_date": "2026-06-30",
+        "confidence": 0.9,
+        "notes": ""
+      }
+    ],
+    "source_image": "processed/20260702-155644_3445_bd3c14.jpg",
+    "preview_image": "processed/20260702-155644_3445_bd3c14.preview.jpg",
+    "source_filename": "IMAG0002_bd3c14.jpg",
+    "source_hash": "bd3c14636c6601f85bad6ec968e28f68fcc56c0883a6094bab67a4fad3896922",
+    "model": "gpt-4o",
+    "scanned_at": "2026-07-02T15:56:44",
+    "edited": false
+  }
+]

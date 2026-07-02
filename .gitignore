@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.env
+logs/
+# Keep data/ and images/ — that's the actual records.
+.DS_Store

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ prop }} · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Property {{ prop }}</h1>
+    <p class="sub">{{ entry.address or 'No address set' }}{% if entry.owner %} · owner: {{ entry.owner }}{% endif %}</p>
+  </div>
+  <form method="get" class="inline">
+    <label>Year
+      <select name="year" onchange="this.form.submit()">
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+      </select>
+    </label>
+    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ Export Excel</a>
+  </form>
+</div>
+
+<details class="prop-edit">
+  <summary>Edit property info</summary>
+  <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
+    <label class="wide">Address <input name="address" value="{{ entry.address or '' }}"></label>
+    <label>Owner <input name="owner" value="{{ entry.owner or '' }}"></label>
+    <label class="wide">Notes <input name="notes" value="{{ entry.notes or '' }}"></label>
+    <div class="actions"><button class="btn primary">Save</button></div>
+  </form>
+</details>
+
+{% if totals %}
+<div class="totals-strip">
+  {% for c in categories %}
+    <div class="chip"><span>{{ c|capitalize }}</span><b>{{ totals.categories.get(c, 0) | money }}</b></div>
+  {% endfor %}
+  <div class="chip total"><span>{{ year }} total</span><b>{{ totals.total | money }}</b></div>
+</div>
+{% endif %}
+
+<h2>Receipts ({{ records|length }})</h2>
+{% if not records %}
+  <p class="empty">No receipts for {{ prop }} in {{ year }}.</p>
+{% else %}
+  <div class="cards">
+    {% for rec in records %}{{ m.receipt_card(rec, categories) }}{% endfor %}
+  </div>
+{% endif %}
+
+{% endblock %}

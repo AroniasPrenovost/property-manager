@@ -1,0 +1,76 @@
+{% macro receipt_card(rec, categories, show_confirm=True) %}
+<div class="card {{ 'review' if rec.needs_review }}">
+  <div class="card-img">
+    {% if rec.preview_image %}
+      <a href="{{ url_for('image', rel=rec.source_image) }}" target="_blank" title="Open full-size receipt">
+        <img src="{{ url_for('image', rel=rec.preview_image) }}" alt="receipt scan">
+      </a>
+      <a class="viewfull" href="{{ url_for('image', rel=rec.source_image) }}" target="_blank">🔍 View full receipt</a>
+    {% else %}<div class="noimg">no image stored</div>{% endif %}
+  </div>
+
+  <form class="card-form" method="post"
+        action="{{ url_for('update_receipt', rid=rec.id) }}">
+    {% if rec.needs_review %}
+      <div class="reasons">
+        ⚠ {{ rec.review_reasons | join('; ') }}
+        {% if rec.runs %}
+          <div class="variants">3 reads —
+            prop: {{ rec.runs | map(attribute='property_number') | join(' / ') }} ·
+            cat: {{ rec.runs | map(attribute='category') | join(' / ') }} ·
+            amt: {{ rec.runs | map(attribute='amount') | join(' / ') }} ·
+            date: {{ rec.runs | map(attribute='receipt_date') | join(' / ') }}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="fields">
+      <label>Property #
+        <input name="property_number" value="{{ rec.property_number or '' }}">
+      </label>
+      <label>Category
+        <select name="category">
+          <option value="">—</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {{ 'selected' if rec.category == c }}>{{ c|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Amount
+        <input name="amount" type="text" inputmode="decimal"
+               value="{{ '%.2f'|format(rec.amount) if rec.amount is not none else '' }}">
+      </label>
+      <label class="{{ 'missing' if not rec.receipt_date }}">
+        Receipt date{% if not rec.receipt_date %} ⚠ needed for tax year{% endif %}
+        <input name="receipt_date" type="date" value="{{ rec.receipt_date or '' }}">
+      </label>
+      <label>Tax year <span class="hint">(auto-set from date)</span>
+        <input name="tax_year" type="number" min="2000" max="2100"
+               step="1" value="{{ rec.year or '' }}">
+      </label>
+      <label class="wide">Vendor
+        <input name="vendor" value="{{ rec.vendor or '' }}">
+      </label>
+      <label class="wide">Notes
+        <input name="notes" value="{{ rec.notes or '' }}">
+      </label>
+    </div>
+
+    <div class="meta">
+      {{ rec.amount_basis }}{% if rec.is_item_circled %} · circled item{% endif %}
+      {% if rec.confidence is not none %} · conf {{ rec.confidence }}{% endif %}
+      · scanned {{ rec.scanned_at }}
+    </div>
+
+    <div class="actions">
+      {% if show_confirm and rec.needs_review %}
+        <button name="action" value="confirm" class="btn primary">✓ Confirm</button>
+      {% endif %}
+      <button name="action" value="save" class="btn">Save</button>
+      <button formaction="{{ url_for('delete_receipt', rid=rec.id) }}"
+              class="btn danger" onclick="return confirm('Delete this receipt?')">Delete</button>
+    </div>
+  </form>
+</div>
+{% endmacro %}

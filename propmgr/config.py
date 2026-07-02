@@ -1,0 +1,88 @@
+"""Central configuration. Reads from environment / .env with sensible defaults.
+
+The OpenAI key is looked up in this order:
+  1. real environment variable OPENAI_API_KEY
+  2. this project's .env
+  3. ../tv-script/.env  (fallback, so it "just works" on this machine)
+"""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# 1 + 2: project .env (does not override anything already in the real env)
+load_dotenv(BASE_DIR / ".env")
+
+# 3: fallback to the tv-script repo key if we still don't have one
+if not os.getenv("OPENAI_API_KEY"):
+    _fallback = BASE_DIR.parent / "tv-script" / ".env"
+    if _fallback.exists():
+        load_dotenv(_fallback, override=False)
+
+
+def _expand(p: str) -> Path:
+    return Path(os.path.expanduser(p)).resolve()
+
+
+# --- OpenAI ---
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
+
+# --- Folders ---
+WATCH_DIR = _expand(os.getenv("WATCH_DIR", "~/PropertyReceipts/inbox"))
+DATA_DIR = _expand(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
+RECEIPTS_DIR = DATA_DIR / "receipts"
+REGISTRY_PATH = DATA_DIR / "properties.json"
+
+IMAGES_DIR = _expand(os.getenv("IMAGES_DIR", str(BASE_DIR / "images")))
+PROCESSED_DIR = IMAGES_DIR / "processed"
+FAILED_DIR = IMAGES_DIR / "failed"
+DUPLICATES_DIR = IMAGES_DIR / "duplicates"
+
+LOGS_DIR = _expand(os.getenv("LOGS_DIR", str(BASE_DIR / "logs")))
+
+# --- Domain ---
+# The only categories your dad writes on receipts.
+CATEGORIES = ["electrical", "plumbing", "appliance", "labor", "wood", "paint"]
+
+# Map common variants/synonyms the vision model might return -> canonical category.
+CATEGORY_SYNONYMS = {
+    "electrical": "electrical", "electric": "electrical", "elec": "electrical",
+    "plumbing": "plumbing", "plumb": "plumbing", "plumber": "plumbing",
+    "appliance": "appliance", "appliances": "appliance",
+    "labor": "labor", "labour": "labor",
+    "wood": "wood", "lumber": "wood", "carpentry": "wood",
+    "framing": "wood", "trim": "wood",
+    "paint": "paint", "painting": "paint",
+}
+
+# --- Reading / consensus ---
+CONSENSUS_RUNS = int(os.getenv("CONSENSUS_RUNS", "3"))
+CONSENSUS_TEMPERATURE = float(os.getenv("CONSENSUS_TEMPERATURE", "0.35"))
+
+# --- Auto-import from scanner / SD card ---
+# If set (volume name like "ISCAN" or a full path), only that volume is imported
+# and its whole contents are trusted. If blank, only volumes containing a DCIM
+# folder are imported (so a random data/backup drive is never crawled).
+SCANNER_VOLUME = os.getenv("SCANNER_VOLUME", "").strip()
+IMPORT_POLL_SECONDS = int(os.getenv("IMPORT_POLL_SECONDS", "4"))
+
+# --- Web UI ---
+WEB_HOST = os.getenv("WEB_HOST", "127.0.0.1")
+WEB_PORT = int(os.getenv("WEB_PORT", "5000"))
+
+# --- Misc ---
+NOTIFY = os.getenv("NOTIFY", "true").lower() in ("1", "true", "yes", "on")
+
+SUPPORTED_EXTS = {
+    ".jpg", ".jpeg", ".png", ".pdf", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic",
+}
+
+
+def ensure_dirs() -> None:
+    """Create every folder the app writes to."""
+    for d in (WATCH_DIR, DATA_DIR, RECEIPTS_DIR, IMAGES_DIR,
+              PROCESSED_DIR, FAILED_DIR, DUPLICATES_DIR, LOGS_DIR):
+        d.mkdir(parents=True, exist_ok=True)

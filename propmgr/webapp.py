@@ -1,0 +1,147 @@
+"""Simple local web UI: dashboard, per-property detail, review queue, Excel export."""
+from datetime import datetime
+
+from flask import (Flask, abort, flash, redirect, render_template, request,
+                   send_file, send_from_directory, url_for)
+
+from . import config, export_excel, storage
+
+
+def create_app() -> Flask:
+    app = Flask(__name__,
+                template_folder=str(config.BASE_DIR / "templates"),
+                static_folder=str(config.BASE_DIR / "static"))
+    app.secret_key = "property-manager-local"  # local single-user app
+
+    @app.template_filter("money")
+    def money(v):
+        try:
+            return f"${float(v):,.2f}"
+        except (ValueError, TypeError):
+            return "—"
+
+    @app.context_processor
+    def inject_globals():
+        return {
+            "now_year": datetime.now().year,
+            "global_review_count": len(storage.needs_review_records()),
+        }
+
+    def _current_year() -> str:
+        years = storage.available_years()
+        req = request.args.get("year")
+        return req if req in years else years[0]
+
+    # ---- Dashboard ------------------------------------------------------
+    @app.route("/")
+    def index():
+        year = _current_year()
+        summary = storage.year_summary(year)
+        review_count = len(storage.needs_review_records())
+        grand = sum(e["total"] for e in summary.values())
+        return render_template(
+            "index.html",
+            year=year, years=storage.available_years(),
+            summary=summary, categories=config.CATEGORIES,
+            grand_total=round(grand, 2), review_count=review_count,
+        )
+
+    # ---- Property detail ------------------------------------------------
+    @app.route("/property/<prop>")
+    def property_detail(prop):
+        year = _current_year()
+        records = sorted(storage.load_year(prop, year),
+                         key=lambda r: r.get("receipt_date") or "", reverse=True)
+        entry = storage.get_property(prop) or {}
+        totals = storage.year_summary(year).get(prop, {})
+        return render_template(
+            "property.html",
+            prop=prop, entry=entry, year=year, years=storage.available_years(),
+            records=records, totals=totals, categories=config.CATEGORIES,
+        )
+
+    # ---- Review queue ---------------------------------------------------
+    @app.route("/review")
+    def review():
+        records = storage.needs_review_records()
+        records.sort(key=lambda r: r.get("scanned_at") or "", reverse=True)
+        return render_template("review.html", records=records,
+                               categories=config.CATEGORIES)
+
+    # ---- Mutations ------------------------------------------------------
+    @app.route("/receipt/<rid>/update", methods=["POST"])
+    def update_receipt(rid):
+        f = request.form
+        amount = f.get("amount", "").strip()
+        try:
+            amount_val = round(float(amount), 2) if amount else None
+        except ValueError:
+            amount_val = None
+
+        receipt_date = (f.get("receipt_date") or "").strip() or None
+        fields = {
+            "property_number": (f.get("property_number") or "").strip() or None,
+            "category": (f.get("category") or "").strip() or None,
+            "amount": amount_val,
+            "vendor": (f.get("vendor") or "").strip() or None,
+            "receipt_date": receipt_date,
+            "notes": (f.get("notes") or "").strip(),
+            "edited": True,
+        }
+        # Tax year: derive from the date when we have one (the date wins), else
+        # fall back to the explicit "Tax year" field the user can set by hand.
+        if receipt_date and receipt_date[:4].isdigit():
+            fields["year"] = receipt_date[:4]
+        elif (f.get("tax_year") or "").strip().isdigit():
+            fields["year"] = f.get("tax_year").strip()
+        # "confirm" button clears the review flag.
+        if f.get("action") == "confirm":
+            fields["needs_review"] = False
+            fields["review_reasons"] = []
+        storage.update_receipt(rid, fields)
+        flash("Receipt updated.")
+        return redirect(request.referrer or url_for("review"))
+
+    @app.route("/receipt/<rid>/delete", methods=["POST"])
+    def delete_receipt(rid):
+        storage.delete_receipt(rid)
+        flash("Receipt deleted.")
+        return redirect(request.referrer or url_for("index"))
+
+    @app.route("/property/<prop>/update", methods=["POST"])
+    def update_property(prop):
+        f = request.form
+        storage.update_property(prop,
+                                address=f.get("address", ""),
+                                owner=f.get("owner", ""),
+                                notes=f.get("notes", ""))
+        flash("Property updated.")
+        return redirect(url_for("property_detail", prop=prop, year=request.args.get("year")))
+
+    # ---- Export ---------------------------------------------------------
+    @app.route("/export.xlsx")
+    def export():
+        year = request.args.get("year") or str(datetime.now().year)
+        data = export_excel.export_bytes(year)
+        from io import BytesIO
+        return send_file(BytesIO(data), as_attachment=True,
+                         download_name=f"property-expenses-{year}.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    # ---- Images ---------------------------------------------------------
+    @app.route("/image/<path:rel>")
+    def image(rel):
+        try:
+            return send_from_directory(config.IMAGES_DIR, rel)
+        except Exception:
+            abort(404)
+
+    @app.route("/health")
+    def health():
+        return {"status": "ok"}
+
+    return app
+
+
+if __name__ == "__main__":
+    create_app().run(host=config.WEB_HOST, port=config.WEB_PORT, debug=True)
