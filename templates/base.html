@@ -11,6 +11,8 @@
     <a class="brand" href="{{ url_for('index') }}">🏠 Property Manager</a>
     <nav>
       <a href="{{ url_for('index') }}">Dashboard</a>
+      <a href="{{ url_for('properties') }}">Properties</a>
+      <a href="{{ url_for('categories_page') }}">Categories</a>
       <a href="{{ url_for('review') }}">Review{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}</a>
     </nav>
   </header>

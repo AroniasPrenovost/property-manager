@@ -35,6 +35,7 @@ WATCH_DIR = _expand(os.getenv("WATCH_DIR", "~/PropertyReceipts/inbox"))
 DATA_DIR = _expand(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
 RECEIPTS_DIR = DATA_DIR / "receipts"
 REGISTRY_PATH = DATA_DIR / "properties.json"
+CATEGORIES_PATH = DATA_DIR / "categories.json"
 
 IMAGES_DIR = _expand(os.getenv("IMAGES_DIR", str(BASE_DIR / "images")))
 PROCESSED_DIR = IMAGES_DIR / "processed"
@@ -44,19 +45,20 @@ DUPLICATES_DIR = IMAGES_DIR / "duplicates"
 LOGS_DIR = _expand(os.getenv("LOGS_DIR", str(BASE_DIR / "logs")))
 
 # --- Domain ---
-# The only categories your dad writes on receipts.
-CATEGORIES = ["electrical", "plumbing", "appliance", "labor", "wood", "paint"]
-
-# Map common variants/synonyms the vision model might return -> canonical category.
-CATEGORY_SYNONYMS = {
-    "electrical": "electrical", "electric": "electrical", "elec": "electrical",
-    "plumbing": "plumbing", "plumb": "plumbing", "plumber": "plumbing",
-    "appliance": "appliance", "appliances": "appliance",
-    "labor": "labor", "labour": "labor",
-    "wood": "wood", "lumber": "wood", "carpentry": "wood",
-    "framing": "wood", "trim": "wood",
-    "paint": "paint", "painting": "paint",
-}
+# The category list is user-editable (Categories tab -> data/categories.json).
+# These defaults only seed that file the first time; each category can carry
+# aliases the vision model might return, which normalize back to the name.
+DEFAULT_CATEGORIES = [
+    {"name": "electrical", "aliases": ["electric", "elec"]},
+    {"name": "plumbing", "aliases": ["plumb", "plumber"]},
+    {"name": "appliance", "aliases": ["appliances"]},
+    {"name": "labor", "aliases": ["labour"]},
+    {"name": "wood", "aliases": ["lumber", "carpentry", "framing", "trim"]},
+    {"name": "paint", "aliases": ["painting"]},
+    {"name": "general", "aliases": ["misc", "miscellaneous", "other", "supplies", "hardware"]},
+]
+# The catch-all bucket an unrecognized word falls back to (null = flag for review).
+DEFAULT_FALLBACK_CATEGORY = "general"
 
 # --- Reading / consensus ---
 CONSENSUS_RUNS = int(os.getenv("CONSENSUS_RUNS", "3"))

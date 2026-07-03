@@ -7,6 +7,11 @@ from flask import (Flask, abort, flash, redirect, render_template, request,
 from . import config, export_excel, storage
 
 
+def _parse_aliases(raw):
+    """Split a comma/newline-separated aliases field into a clean list."""
+    return [a.strip() for a in (raw or "").replace("\n", ",").split(",") if a.strip()]
+
+
 def create_app() -> Flask:
     app = Flask(__name__,
                 template_folder=str(config.BASE_DIR / "templates"),
@@ -38,12 +43,12 @@ def create_app() -> Flask:
         year = _current_year()
         summary = storage.year_summary(year)
         review_count = len(storage.needs_review_records())
-        grand = sum(e["total"] for e in summary.values())
+        grand_total = storage.sum_amounts(e["total"] for e in summary.values())
         return render_template(
             "index.html",
             year=year, years=storage.available_years(),
-            summary=summary, categories=config.CATEGORIES,
-            grand_total=round(grand, 2), review_count=review_count,
+            summary=summary, categories=storage.category_names(),
+            grand_total=grand_total, review_count=review_count,
         )
 
     # ---- Property detail ------------------------------------------------
@@ -57,8 +62,82 @@ def create_app() -> Flask:
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
-            records=records, totals=totals, categories=config.CATEGORIES,
+            records=records, totals=totals, categories=storage.category_names(),
         )
+
+    # ---- Properties (manual registry) -----------------------------------
+    @app.route("/properties")
+    def properties():
+        reg = storage.load_registry()
+        counts = {}
+        for r in storage.all_records():
+            p = str(r.get("property_number") or "_unknown")
+            counts[p] = counts.get(p, 0) + 1
+        props = sorted(reg.items(), key=lambda kv: kv[0])
+        return render_template("properties.html", props=props, counts=counts)
+
+    @app.route("/properties/add", methods=["POST"])
+    def add_property():
+        f = request.form
+        # Match how receipts store the number: digits only.
+        number = "".join(ch for ch in (f.get("number") or "") if ch.isdigit())
+        if not number:
+            flash("Enter the property number (digits) the manager writes on receipts.")
+            return redirect(url_for("properties"))
+        existed = storage.get_property(number) is not None
+        # Blank fields mean "leave unchanged" here (None), so re-adding an
+        # existing number never wipes its saved address/owner/notes. Clearing a
+        # field is done from the per-row Edit form instead.
+        storage.update_property(number,
+                                address=f.get("address") or None,
+                                owner=f.get("owner") or None,
+                                notes=f.get("notes") or None)
+        flash(f"Property #{number} {'updated' if existed else 'added'}.")
+        return redirect(url_for("properties"))
+
+    @app.route("/properties/<prop>/delete", methods=["POST"])
+    def remove_property(prop):
+        storage.delete_property(prop)
+        flash(f"Property #{prop} removed from the list.")
+        return redirect(url_for("properties"))
+
+    # ---- Categories (user-editable) -------------------------------------
+    @app.route("/categories")
+    def categories_page():
+        data = storage.load_categories()
+        return render_template("categories.html",
+                               categories=data["categories"],
+                               fallback=data.get("fallback"))
+
+    @app.route("/categories/add", methods=["POST"])
+    def add_category():
+        f = request.form
+        name = (f.get("name") or "").strip().lower()
+        if not name:
+            flash("Enter a category name.")
+            return redirect(url_for("categories_page"))
+        existed = name in [c["name"].lower() for c in storage.load_categories()["categories"]]
+        storage.add_or_update_category(name, _parse_aliases(f.get("aliases")))
+        flash(f"Category '{name}' {'updated' if existed else 'added'}.")
+        return redirect(url_for("categories_page"))
+
+    @app.route("/categories/<name>/update", methods=["POST"])
+    def update_category(name):
+        storage.add_or_update_category(name, _parse_aliases(request.form.get("aliases")))
+        flash(f"Category '{name}' updated.")
+        return redirect(url_for("categories_page"))
+
+    @app.route("/categories/<name>/delete", methods=["POST"])
+    def delete_category(name):
+        storage.delete_category(name)
+        flash(f"Category '{name}' removed.")
+        return redirect(url_for("categories_page"))
+
+    @app.route("/categories/fallback", methods=["POST"])
+    def set_category_fallback():
+        storage.set_category_fallback(request.form.get("fallback"))
+        flash("Catch-all category updated.")
+        return redirect(url_for("categories_page"))
 
     # ---- Review queue ---------------------------------------------------
     @app.route("/review")
@@ -66,7 +145,7 @@ def create_app() -> Flask:
         records = storage.needs_review_records()
         records.sort(key=lambda r: r.get("scanned_at") or "", reverse=True)
         return render_template("review.html", records=records,
-                               categories=config.CATEGORIES)
+                               categories=storage.category_names())
 
     # ---- Mutations ------------------------------------------------------
     @app.route("/receipt/<rid>/update", methods=["POST"])
@@ -116,7 +195,9 @@ def create_app() -> Flask:
                                 owner=f.get("owner", ""),
                                 notes=f.get("notes", ""))
         flash("Property updated.")
-        return redirect(url_for("property_detail", prop=prop, year=request.args.get("year")))
+        # Return to wherever the edit was made (properties list or detail page).
+        return redirect(request.referrer
+                        or url_for("property_detail", prop=prop, year=request.args.get("year")))
 
     # ---- Export ---------------------------------------------------------
     @app.route("/export.xlsx")

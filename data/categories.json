@@ -1,0 +1,56 @@
+{
+  "categories": [
+    {
+      "name": "electrical",
+      "aliases": [
+        "electric",
+        "elec"
+      ]
+    },
+    {
+      "name": "plumbing",
+      "aliases": [
+        "plumb",
+        "plumber"
+      ]
+    },
+    {
+      "name": "appliance",
+      "aliases": [
+        "appliances"
+      ]
+    },
+    {
+      "name": "labor",
+      "aliases": [
+        "labour"
+      ]
+    },
+    {
+      "name": "wood",
+      "aliases": [
+        "lumber",
+        "carpentry",
+        "framing",
+        "trim"
+      ]
+    },
+    {
+      "name": "paint",
+      "aliases": [
+        "painting"
+      ]
+    },
+    {
+      "name": "general",
+      "aliases": [
+        "misc",
+        "miscellaneous",
+        "other",
+        "supplies",
+        "hardware"
+      ]
+    }
+  ],
+  "fallback": "general"
+}

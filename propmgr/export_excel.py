@@ -44,33 +44,28 @@ def build_workbook(year) -> Workbook:
     summary = wb.active
     summary.title = "Summary"
 
-    cats = config.CATEGORIES
+    cats = storage.category_names()
     headers = ["Property #", "Address"] + [c.title() for c in cats] + ["Total", "Receipts", "Needs review"]
     summary.append(headers)
     _style_header(summary, len(headers))
 
     data = storage.year_summary(year)
-    grand = {c: 0.0 for c in cats}
-    grand_total = 0.0
-    grand_count = 0
-    grand_review = 0
 
     for prop in sorted(data.keys()):
         entry = data[prop]
         row = [prop, entry.get("address") or ""]
-        for c in cats:
-            v = entry["categories"].get(c, 0.0)
-            row.append(v)
-            grand[c] += v
+        row += [entry["categories"].get(c, 0.0) for c in cats]
         row += [entry["total"], entry["count"], entry["needs_review"]]
         summary.append(row)
-        grand_total += entry["total"]
-        grand_count += entry["count"]
-        grand_review += entry["needs_review"]
 
-    # Grand total row
-    total_row = ["TOTAL", ""] + [round(grand[c], 2) for c in cats] + \
-                [round(grand_total, 2), grand_count, grand_review]
+    # Grand total row — summed in integer cents so it's exact to the penny.
+    grand = {c: storage.sum_amounts(data[p]["categories"].get(c, 0.0) for p in data)
+             for c in cats}
+    grand_total = storage.sum_amounts(data[p]["total"] for p in data)
+    grand_count = sum(data[p]["count"] for p in data)
+    grand_review = sum(data[p]["needs_review"] for p in data)
+    total_row = ["TOTAL", ""] + [grand[c] for c in cats] + \
+                [grand_total, grand_count, grand_review]
     summary.append(total_row)
     last = summary.max_row
     for c in range(1, len(headers) + 1):

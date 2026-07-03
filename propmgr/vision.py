@@ -23,7 +23,7 @@ try:  # optional: lets Pillow open iPhone .heic photos
 except Exception:
     pass
 
-from . import config
+from . import config, storage
 
 _client = None
 
@@ -38,27 +38,53 @@ SYSTEM_PROMPT = (
     "a WORK CATEGORY (one word). You extract structured data and return ONLY JSON."
 )
 
-# Built once; lists the valid categories so the model snaps to them.
-USER_PROMPT = (
-    "Extract the following from this receipt and return a single JSON object.\n\n"
-    "Fields:\n"
-    "- property_number: the handwritten number (digits only, as a string). It is the "
-    "number the manager wrote, usually at the top. null if you truly cannot read it.\n"
-    "- category: the type of work. MUST be exactly one of: "
-    "electrical, plumbing, appliance, labor, wood, paint. Use the handwritten word as "
-    "the strongest signal; if absent, infer from the items. null if unsure.\n"
-    "- amount: a number (no currency symbol). RULE: if any single line item or price is "
-    "CIRCLED or hand-marked, return THAT item's price. Otherwise return the receipt's "
-    "GRAND TOTAL (the amount actually paid, including tax). null if unreadable.\n"
-    "- amount_basis: 'circled_item' if a specific item was circled/marked, else "
-    "'receipt_total', else 'unknown'.\n"
-    "- is_item_circled: true/false — was a specific line item circled or hand-marked?\n"
-    "- vendor: store/merchant name, or null.\n"
-    "- receipt_date: the purchase date as 'YYYY-MM-DD', or null.\n"
-    "- confidence: your confidence 0.0-1.0 that amount + property_number are correct.\n"
-    "- notes: a short note about anything ambiguous (e.g. 'handwriting smudged'). May be empty.\n\n"
-    "Read amounts and the handwritten number very carefully. Return ONLY the JSON object."
-)
+def _property_rule(known_properties) -> str:
+    """The property_number instruction. When the manager's property list is set
+    up, inject the known numbers so the model snaps the handwritten number to a
+    real property (the same way it snaps categories to the known list)."""
+    rule = (
+        "- property_number: the handwritten number (digits only, as a string). It is "
+        "the number the manager wrote, usually at the top. null if you truly cannot "
+        "read it.\n"
+    )
+    if known_properties:
+        listed = "; ".join(
+            num + (f" = {(info or {}).get('address')}" if (info or {}).get("address") else "")
+            for num, info in known_properties.items()
+        )
+        rule += (
+            "  The manager's KNOWN property numbers are: " + listed + ". The handwritten "
+            "number is almost always one of these — snap your reading to the closest "
+            "matching known number. Only return a number outside this list if you are "
+            "certain it belongs to none of them.\n"
+        )
+    return rule
+
+
+# Built per-call so the current property list + categories are always injected.
+def _user_prompt(known_properties=None) -> str:
+    return (
+        "Extract the following from this receipt and return a single JSON object.\n\n"
+        "Fields:\n"
+        + _property_rule(known_properties)
+        + "- category: the type of work. MUST be exactly one of: "
+        + ", ".join(storage.category_names()) + ". Use the handwritten word as "
+        "the strongest signal; if absent, infer from the items. "
+        + (f"Use '{storage.category_fallback()}' for anything that doesn't fit the "
+           "others. " if storage.category_fallback() else "")
+        + "null if unsure.\n"
+        "- amount: a number (no currency symbol). RULE: if any single line item or price is "
+        "CIRCLED or hand-marked, return THAT item's price. Otherwise return the receipt's "
+        "GRAND TOTAL (the amount actually paid, including tax). null if unreadable.\n"
+        "- amount_basis: 'circled_item' if a specific item was circled/marked, else "
+        "'receipt_total', else 'unknown'.\n"
+        "- is_item_circled: true/false — was a specific line item circled or hand-marked?\n"
+        "- vendor: store/merchant name, or null.\n"
+        "- receipt_date: the purchase date as 'YYYY-MM-DD', or null.\n"
+        "- confidence: your confidence 0.0-1.0 that amount + property_number are correct.\n"
+        "- notes: a short note about anything ambiguous (e.g. 'handwriting smudged'). May be empty.\n\n"
+        "Read amounts and the handwritten number very carefully. Return ONLY the JSON object."
+    )
 
 
 def _get_client() -> OpenAI:
@@ -117,8 +143,8 @@ def _data_url(jpeg: bytes) -> str:
 # ----------------------------------------------------------------------------
 # Single extraction + normalization
 # ----------------------------------------------------------------------------
-def _extract_once(data_urls: list[str], temperature: float) -> dict:
-    content = [{"type": "text", "text": USER_PROMPT}]
+def _extract_once(data_urls: list[str], temperature: float, known_properties=None) -> dict:
+    content = [{"type": "text", "text": _user_prompt(known_properties)}]
     for url in data_urls:
         content.append({"type": "image_url", "image_url": {"url": url, "detail": "high"}})
     resp = _get_client().chat.completions.create(
@@ -166,7 +192,14 @@ def _norm_category(v):
     if v is None:
         return None
     key = str(v).strip().lower()
-    return config.CATEGORY_SYNONYMS.get(key)
+    if not key:
+        return None
+    syn = storage.category_synonyms()
+    if key in syn:
+        return syn[key]
+    # Any word we don't recognize falls back to the configured catch-all
+    # category (or None -> flagged for review, if no catch-all is set).
+    return storage.category_fallback()
 
 
 def _norm_amount(v):
@@ -220,8 +253,12 @@ def _majority(values):
     return Counter(vals).most_common(1)[0]
 
 
-def extract(path) -> dict:
+def extract(path, known_properties=None) -> dict:
     """Read a receipt CONSENSUS_RUNS times and merge into one result.
+
+    `known_properties` is the property registry (number -> info); when supplied
+    the model is told the valid numbers so it snaps the handwritten reading to a
+    real property.
 
     Returns a dict with the merged fields plus:
       needs_review (bool), review_reasons (list[str]),
@@ -235,7 +272,7 @@ def extract(path) -> dict:
     for i in range(config.CONSENSUS_RUNS):
         # First run at temp 0 (most likely reading); later runs warmer to vary.
         temp = 0.0 if i == 0 else config.CONSENSUS_TEMPERATURE
-        runs.append(_extract_once(data_urls, temp))
+        runs.append(_extract_once(data_urls, temp, known_properties))
 
     n = len(runs)
     need = 2 if n >= 2 else 1  # majority threshold

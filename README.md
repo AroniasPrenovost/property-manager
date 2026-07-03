@@ -5,10 +5,11 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 ## The flow (your dad's side)
 
-1. He fixes something, writes the **property number** (e.g. `3445`) and the
-   **category** (electrical / plumbing / appliance / labor / wood / paint) on the
-   receipt. If he wants a specific line item instead of the whole receipt, he
-   **circles** that item's price.
+1. He fixes something, writes the **property number** (e.g. `3445`) and a
+   **category** (the default set is electrical / plumbing / appliance / labor /
+   wood / paint / general, but the list is editable — see below) on the receipt.
+   If he wants a specific line item instead of the whole receipt, he **circles**
+   that item's price.
 2. He scans the receipt with the iScan wand.
 3. The scan lands in the watch folder → the app reads it automatically →
    he gets a Mac notification ("Receipt saved" or "Receipt needs review").
@@ -153,6 +154,12 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 - **Dashboard** — per-property, per-category totals for the selected year, with an
   Export Excel button.
+- **Properties** — the list of properties your dad manages. Add each one (just the
+  number is required; the address can come later), edit, or remove. This list is
+  what scanned receipts are matched against.
+- **Categories** — the work types your dad writes on receipts. Add/edit/remove
+  them and set optional aliases + a catch-all. This list is what the AI is allowed
+  to pick and what the totals columns are built from.
 - **Property page** — every receipt for that property (with images), editable;
   also where you set the property's address/owner.
 - **Review** — receipts the AI wasn't sure about; fix and confirm.
@@ -173,20 +180,46 @@ Every scan is kept for audit:
 
 ## Properties
 
-`data/properties.json` maps the short number your dad writes to a full address:
+The **Properties** tab in the web UI is the place to manage the list — add each
+property your dad manages (just the number is required; fill in the address
+whenever you have it), edit, or remove. This is the fastest way to do the initial
+setup: open the app at his place and type in the numbers as he lists them.
+
+The list is stored in `data/properties.json`, which maps the short number your dad
+writes to a full address:
 
 ```json
 { "3445": { "address": "3445 Scenic Drive SE, Auburn WA 98198", "owner": null, "notes": null } }
 ```
 
-New numbers are added automatically (address blank) the first time they appear;
-fill in addresses from the property page or by editing this file. When you have
-the real list of ~30 properties, just paste them into this file.
+You can still edit this file by hand if you prefer (e.g. paste a whole list at
+once). The known numbers are fed to the AI when it reads a receipt, so it snaps
+the handwritten number to a real property. If a receipt's number isn't on the
+list, the receipt is flagged for review rather than filed under a made-up
+property — so keep the list current.
+
+## Categories
+
+The **Categories** tab manages the work types your dad writes on receipts. Don't
+assume the defaults match how he actually labels things — edit the list to his
+words. Each category can have:
+
+- **aliases** — other words the AI might read that should map back to it (e.g.
+  `lumber`, `carpentry` → `wood`).
+- a **catch-all** — one category flagged as the fallback (default `general`).
+  Anything the AI can't match lands there. Set it to "none" instead and unmatched
+  receipts get flagged for review.
+
+The list is stored in `data/categories.json` and drives three things: the words
+the AI is allowed to pick, the per-category columns on the dashboard, and the
+columns in the Excel export. Like properties, you can hand-edit the file (a bare
+`["electrical", "plumbing", ...]` list is also accepted).
 
 ## Where everything lives
 
 ```
 data/properties.json            property registry (number -> address)
+data/categories.json            category list + aliases + catch-all
 data/receipts/<prop>/<year>.json one JSON file per property per year
 images/processed/                archived scans + previews
 images/failed/                   scans that errored (e.g. unreadable) — reprocess from here
@@ -195,6 +228,16 @@ logs/app.log                     service logs
 ```
 
 All data is plain local JSON — easy to back up, no cloud, no database.
+
+## Tests
+
+The money math (amount parsing + per-property/per-category/year totals, and the
+Excel summary) is covered by tests. They run against a throwaway temp folder, so
+they never touch real receipts:
+
+```bash
+./venv/bin/python -m unittest discover -s tests
+```
 
 ## Configuration (`.env`)
 

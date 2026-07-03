@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Properties · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Properties</h1>
+    <p class="sub">The list the manager writes on receipts. Scanned receipts are matched to these numbers.</p>
+  </div>
+</div>
+
+<details class="prop-edit" {% if not props %}open{% endif %}>
+  <summary>+ Add a property</summary>
+  <form method="post" action="{{ url_for('add_property') }}" class="fields">
+    <label>Number <span class="hint">digits on the receipt</span>
+      <input name="number" inputmode="numeric" placeholder="3445" required>
+    </label>
+    <label>Owner <input name="owner" placeholder="optional"></label>
+    <label class="wide">Address <input name="address" placeholder="optional — can fill in later"></label>
+    <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+    <div class="actions"><button class="btn primary">Add property</button></div>
+  </form>
+</details>
+
+{% if not props %}
+  <p class="empty">No properties yet. Add each one the manager writes on receipts above —
+    the number is all you need; addresses can come later.</p>
+{% else %}
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Number</th>
+      <th>Address</th>
+      <th>Owner</th>
+      <th class="num">Receipts</th>
+      <th>Edit</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for num, info in props %}
+    <tr>
+      <td><a href="{{ url_for('property_detail', prop=num) }}"><strong>{{ num }}</strong></a></td>
+      <td>{{ info.address or '' }}{% if not info.address %}<span class="sub">address not set</span>{% endif %}</td>
+      <td>{{ info.owner or '' }}</td>
+      <td class="num">{{ counts.get(num, 0) }}</td>
+      <td>
+        <details class="prop-edit">
+          <summary>Edit</summary>
+          <form method="post" action="{{ url_for('update_property', prop=num) }}" class="fields">
+            <label class="wide">Address <input name="address" value="{{ info.address or '' }}"></label>
+            <label>Owner <input name="owner" value="{{ info.owner or '' }}"></label>
+            <label class="wide">Notes <input name="notes" value="{{ info.notes or '' }}"></label>
+            <div class="actions">
+              <button class="btn primary">Save</button>
+              <button class="btn danger" formaction="{{ url_for('remove_property', prop=num) }}"
+                      formmethod="post"
+                      onclick="return confirm('Remove property #{{ num }} from the list? Its receipts stay on file.')">
+                Delete
+              </button>
+            </div>
+          </form>
+        </details>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% endblock %}

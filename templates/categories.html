@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Categories · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Categories</h1>
+    <p class="sub">The work types your dad writes on receipts. These drive the columns,
+      the Excel export, and what the AI is allowed to pick.</p>
+  </div>
+</div>
+
+<details class="prop-edit" {% if not categories %}open{% endif %}>
+  <summary>+ Add a category</summary>
+  <form method="post" action="{{ url_for('add_category') }}" class="fields">
+    <label>Name <input name="name" placeholder="e.g. roofing" required></label>
+    <label class="wide">Aliases <span class="hint">comma-separated words the AI might read instead</span>
+      <input name="aliases" placeholder="roof, shingles">
+    </label>
+    <div class="actions"><button class="btn primary">Add category</button></div>
+  </form>
+</details>
+
+{% if not categories %}
+  <p class="empty">No categories yet. Add the ones your dad actually uses above.</p>
+{% else %}
+
+<form method="post" action="{{ url_for('set_category_fallback') }}" class="inline" style="margin:0 0 14px">
+  <label>Catch-all category
+    <select name="fallback" onchange="this.form.submit()">
+      <option value="">— none (flag for review) —</option>
+      {% for c in categories %}
+        <option value="{{ c.name }}" {{ 'selected' if fallback == c.name }}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <span class="sub">Anything the AI can't match to a category above goes here.</span>
+</form>
+
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th>Aliases</th>
+      <th>Edit</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c in categories %}
+    <tr>
+      <td>
+        <strong>{{ c.name|capitalize }}</strong>
+        {% if fallback == c.name %}<span class="pill warn">catch-all</span>{% endif %}
+      </td>
+      <td>{{ c.aliases|join(', ') }}{% if not c.aliases %}<span class="sub">none</span>{% endif %}</td>
+      <td>
+        <details class="prop-edit">
+          <summary>Edit</summary>
+          <form method="post" action="{{ url_for('update_category', name=c.name) }}" class="fields">
+            <label class="wide">Aliases <span class="hint">comma-separated</span>
+              <input name="aliases" value="{{ c.aliases|join(', ') }}">
+            </label>
+            <div class="actions">
+              <button class="btn primary">Save</button>
+              <button class="btn danger" formaction="{{ url_for('delete_category', name=c.name) }}"
+                      formmethod="post"
+                      onclick="return confirm('Remove the \'{{ c.name }}\' category? Existing receipts keep their label but it drops off the totals columns.')">
+                Delete
+              </button>
+            </div>
+          </form>
+        </details>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% endblock %}

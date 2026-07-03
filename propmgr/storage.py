@@ -68,6 +68,114 @@ def update_property(number: str, address=None, owner=None, notes=None) -> dict:
         return entry
 
 
+def delete_property(number: str) -> bool:
+    """Remove a property from the registry. Any receipts already filed under
+    that number are left untouched on disk."""
+    number = str(number)
+    with _LOCK:
+        reg = load_registry()
+        if number in reg:
+            del reg[number]
+            save_registry(reg)
+            return True
+        return False
+
+
+# ----------------------------------------------------------------------------
+# Categories (user-editable; number -> {name, aliases}, plus a fallback)
+# ----------------------------------------------------------------------------
+def load_categories() -> dict:
+    """Return {"categories": [{"name", "aliases": [...]}, ...], "fallback": str|None}.
+
+    Seeds from config defaults when the file doesn't exist yet, and tolerates a
+    bare list of names for hand-edited files.
+    """
+    if config.CATEGORIES_PATH.exists():
+        with open(config.CATEGORIES_PATH) as f:
+            data = json.load(f)
+        if isinstance(data, list):  # a plain ["electrical", ...] file
+            data = {"categories": [{"name": str(c), "aliases": []} for c in data],
+                    "fallback": None}
+    else:
+        data = {"categories": [dict(c) for c in config.DEFAULT_CATEGORIES],
+                "fallback": config.DEFAULT_FALLBACK_CATEGORY}
+    # Normalize shape so callers can rely on the keys.
+    cats = []
+    for c in data.get("categories", []):
+        if isinstance(c, str):
+            c = {"name": c, "aliases": []}
+        cats.append({"name": str(c.get("name", "")).strip(),
+                     "aliases": [str(a).strip() for a in c.get("aliases", []) if str(a).strip()]})
+    cats = [c for c in cats if c["name"]]
+    return {"categories": cats, "fallback": data.get("fallback")}
+
+
+def save_categories(data: dict) -> None:
+    with _LOCK:
+        config.CATEGORIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write(config.CATEGORIES_PATH, data)
+
+
+def category_names() -> list:
+    """Ordered list of canonical category names (drives columns + the prompt)."""
+    return [c["name"] for c in load_categories()["categories"]]
+
+
+def category_synonyms() -> dict:
+    """alias/name (lowercased) -> canonical name. Each name maps to itself."""
+    syn = {}
+    for c in load_categories()["categories"]:
+        syn[c["name"].lower()] = c["name"]
+        for a in c["aliases"]:
+            syn[a.lower()] = c["name"]
+    return syn
+
+
+def category_fallback() -> str | None:
+    return load_categories().get("fallback")
+
+
+def add_or_update_category(name: str, aliases=None) -> dict:
+    """Add a category, or replace its aliases if the name already exists."""
+    name = str(name).strip()
+    aliases = [str(a).strip() for a in (aliases or []) if str(a).strip()]
+    with _LOCK:
+        data = load_categories()
+        for c in data["categories"]:
+            if c["name"].lower() == name.lower():
+                c["aliases"] = aliases
+                break
+        else:
+            data["categories"].append({"name": name, "aliases": aliases})
+        save_categories(data)
+        return data
+
+
+def delete_category(name: str) -> bool:
+    name = str(name)
+    with _LOCK:
+        data = load_categories()
+        kept = [c for c in data["categories"] if c["name"].lower() != name.lower()]
+        if len(kept) == len(data["categories"]):
+            return False
+        data["categories"] = kept
+        if (data.get("fallback") or "").lower() == name.lower():
+            data["fallback"] = None
+        save_categories(data)
+        return True
+
+
+def set_category_fallback(name) -> None:
+    name = str(name).strip() if name else ""
+    with _LOCK:
+        data = load_categories()
+        # Store the canonical name, matched case-insensitively; blank clears it.
+        data["fallback"] = next(
+            (c["name"] for c in data["categories"] if c["name"].lower() == name.lower()),
+            None) if name else None
+        save_categories(data)
+
+
 # ----------------------------------------------------------------------------
 # Receipts
 # ----------------------------------------------------------------------------
@@ -191,6 +299,21 @@ def delete_receipt(receipt_id: str) -> bool:
 # ----------------------------------------------------------------------------
 # Aggregations for the UI / export
 # ----------------------------------------------------------------------------
+def to_cents(amount) -> int:
+    """A dollar amount (or None) as whole cents — the exact unit for summing money.
+
+    All money is added up in integer cents so totals are exact to the penny;
+    binary floats can't represent e.g. 0.10 exactly, so summing them directly
+    would drift. Amounts are stored 2-decimal, so amount*100 rounds cleanly.
+    """
+    return round((amount or 0.0) * 100)
+
+
+def sum_amounts(amounts) -> float:
+    """Sum dollar amounts exactly (via integer cents) and return dollars."""
+    return sum(to_cents(a) for a in amounts) / 100
+
+
 def year_summary(year) -> dict:
     """Per-property, per-category totals for a year.
 
@@ -204,31 +327,33 @@ def year_summary(year) -> dict:
         }, ... }
     """
     reg = load_registry()
+    cats = category_names()
     summary = {}
     for rec in all_records(year):
         prop = str(rec.get("property_number") or "_unknown")
+        # Accumulate in integer cents to stay exact to the penny.
         entry = summary.setdefault(prop, {
             "address": (reg.get(prop) or {}).get("address"),
-            "categories": {c: 0.0 for c in config.CATEGORIES},
-            "total": 0.0,
+            "categories": {c: 0 for c in cats},
+            "total": 0,
             "count": 0,
             "needs_review": 0,
         })
-        amt = rec.get("amount") or 0.0
+        cents = to_cents(rec.get("amount"))
         cat = rec.get("category")
         if cat in entry["categories"]:
-            entry["categories"][cat] += amt
+            entry["categories"][cat] += cents
         else:
-            entry["categories"].setdefault("uncategorized", 0.0)
-            entry["categories"]["uncategorized"] += amt
-        entry["total"] += amt
+            entry["categories"].setdefault("uncategorized", 0)
+            entry["categories"]["uncategorized"] += cents
+        entry["total"] += cents
         entry["count"] += 1
         if rec.get("needs_review"):
             entry["needs_review"] += 1
-    # round
+    # Convert cents -> dollars once, at the end.
     for entry in summary.values():
-        entry["categories"] = {k: round(v, 2) for k, v in entry["categories"].items()}
-        entry["total"] = round(entry["total"], 2)
+        entry["categories"] = {k: v / 100 for k, v in entry["categories"].items()}
+        entry["total"] = entry["total"] / 100
     return summary
 
 

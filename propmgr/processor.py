@@ -33,12 +33,27 @@ def build_record(extracted: dict, src_path: Path, file_hash: str,
     """Assemble the final record dict from a vision result."""
     prop = extracted.get("property_number")
 
-    # Attach the human address from the registry (creating a stub if new).
+    # Attach the human address from the registry.
     address, property_known = None, False
     if prop:
-        entry = storage.ensure_property(prop)
-        address = entry.get("address")
-        property_known = bool(address)
+        registry = storage.load_registry()
+        entry = registry.get(str(prop))
+        if entry is not None:
+            address = entry.get("address")
+            property_known = bool(address)
+        elif not registry:
+            # No property list set up yet — bootstrap a stub so the number is
+            # tracked (first-run / pre-setup behavior).
+            entry = storage.ensure_property(prop)
+            address = entry.get("address")
+            property_known = bool(address)
+        else:
+            # A property list exists but this number isn't in it — likely a
+            # misread. Keep the number but flag it for review instead of
+            # silently inventing a new property.
+            extracted.setdefault("review_reasons", []).append(
+                f"Property #{prop} is not in your property list")
+            extracted["needs_review"] = True
     else:
         extracted.setdefault("review_reasons", []).append("No property number read")
         extracted["needs_review"] = True
@@ -100,7 +115,7 @@ def process_file(path) -> dict | None:
             return None
 
         print(f"[read] {path.name} ...")
-        extracted = vision.extract(path)
+        extracted = vision.extract(path, known_properties=storage.load_registry())
 
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         prop = extracted.get("property_number") or "unknown"
