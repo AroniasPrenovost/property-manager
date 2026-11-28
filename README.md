@@ -22,18 +22,18 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 ---
 
-## The flow (your dad's side)
+## The flow (property manager's side)
 
-1. He fixes something, writes the **property number** (e.g. `3445`) and a
+1. After completing a repair, the manager writes the **property number** (e.g. `3445`) and a
    **category** (the default set is electrical / plumbing / appliance / labor /
    wood / paint / general, but the list is editable — see below) on the receipt.
-   If he wants a specific line item instead of the whole receipt, he **circles**
+   To capture a specific line item instead of the whole receipt total, they **circle**
    that item's price.
-2. He scans the receipt with the iScan wand.
+2. The receipt is scanned with the iScan wand.
 3. The scan lands in the watch folder → the app reads it automatically →
-   he gets a Mac notification ("Receipt saved" or "Receipt needs review").
+   a Mac notification appears ("Receipt saved" or "Receipt needs review").
 
-That's it. No typing. He only opens the app to look at totals, fix the occasional
+That's it. No typing. The manager only opens the app to review totals, fix the occasional
 flagged receipt, or export to Excel.
 
 ## How accuracy is handled
@@ -41,8 +41,8 @@ flagged receipt, or export to Excel.
 Every receipt is read **3 times** by the vision model. If all three reads agree
 on the property number, category, and amount, it's saved as confident. If they
 disagree, it's still saved (best guess) but flagged **"needs review"** — it shows
-up in the Review tab with the receipt image and the three differing reads so he
-can fix and confirm it. Costs are never silently guessed.
+up in the Review tab with the receipt image and the three differing reads so the
+manager can fix and confirm it. Costs are never silently guessed.
 
 - If a line item is **circled**, that item's price is used (`amount_basis: circled_item`).
 - Otherwise the **receipt total** is used (`amount_basis: receipt_total`).
@@ -100,7 +100,7 @@ service. Takes a few minutes and prints a lot — that's normal; wait for
 bash scripts/install.sh
 ```
 
-**4. Open the dashboard and make his icon:**
+**4. Open the dashboard and create a shortcut icon:**
 
 ```bash
 open "http://127.0.0.1:5000"
@@ -146,8 +146,8 @@ So the scans have to land in the watch folder (`~/PropertyReceipts/inbox`), whic
 triggers processing. Two ways:
 
 **Auto-import (recommended).** When the scanner (in USB/disk mode) or its SD card
-is plugged in, the app automatically copies new scans into the inbox — your dad
-just plugs in and walks away. Originals stay on the card; re-plugging never
+is plugged in, the app automatically copies new scans into the inbox — just
+plug in and walk away. Originals stay on the card; re-plugging never
 re-imports (files are tracked by content hash).
 
 - By default it imports from any mounted volume that has a `DCIM` folder (the
@@ -173,10 +173,10 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 - **Dashboard** — per-property, per-category totals for the selected year, with an
   Export Excel button.
-- **Properties** — the list of properties your dad manages. Add each one (just the
+- **Properties** — the list of managed properties. Add each one (just the
   number is required; the address can come later), edit, or remove. This list is
   what scanned receipts are matched against.
-- **Categories** — the work types your dad writes on receipts. Add/edit/remove
+- **Categories** — the work types written on receipts. Add/edit/remove
   them and set optional aliases + a catch-all. This list is what the AI is allowed
   to pick and what the totals columns are built from.
 - **Property page** — every receipt for that property (with images), editable;
@@ -200,12 +200,12 @@ Every scan is kept for audit:
 ## Properties
 
 The **Properties** tab in the web UI is the place to manage the list — add each
-property your dad manages (just the number is required; fill in the address
+managed property (just the number is required; fill in the address
 whenever you have it), edit, or remove. This is the fastest way to do the initial
-setup: open the app at his place and type in the numbers as he lists them.
+setup: open the app and enter the property numbers from the manager's list.
 
-The list is stored in `data/properties.json`, which maps the short number your dad
-writes to a full address:
+The list is stored in `data/properties.json`, which maps the short number written
+on receipts to a full address:
 
 ```json
 { "3445": { "address": "3445 Scenic Drive SE, Auburn WA 98198", "owner": null, "notes": null } }
@@ -219,9 +219,9 @@ property — so keep the list current.
 
 ## Categories
 
-The **Categories** tab manages the work types your dad writes on receipts. Don't
-assume the defaults match how he actually labels things — edit the list to his
-words. Each category can have:
+The **Categories** tab manages the work types written on receipts. Don't
+assume the defaults match how the manager labels things — edit the list to match
+the words actually used on receipts. Each category can have:
 
 - **aliases** — other words the AI might read that should map back to it (e.g.
   `lumber`, `carpentry` → `wood`).
