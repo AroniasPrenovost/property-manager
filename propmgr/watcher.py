@@ -75,6 +75,8 @@ class _Handler(FileSystemEventHandler):
 
 def _process_existing():
     """Handle anything already sitting in the inbox at startup."""
+    if not config.WATCH_DIR.exists():
+        return
     for path in sorted(config.WATCH_DIR.iterdir()):
         if path.is_file() and _is_candidate(path):
             if _wait_until_stable(path, timeout=5):

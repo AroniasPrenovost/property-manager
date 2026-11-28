@@ -8,6 +8,7 @@ A "record" is a plain dict (see processor.build_record for the shape).
 Everything is plain JSON so it stays human-readable and easy to back up.
 """
 import json
+import re
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,16 @@ from . import config
 # One lock guards all writes — the watcher (background thread) and the web UI
 # (request threads) can both touch these files.
 _LOCK = threading.RLock()
+
+_SAFE_SEG = re.compile(r"^[\w\-]+$")
+
+
+def _safe_segment(value: str) -> str:
+    """Raise ValueError if value contains path-traversal characters."""
+    s = str(value)
+    if not _SAFE_SEG.match(s):
+        raise ValueError(f"Unsafe path segment: {s!r}")
+    return s
 
 
 # ----------------------------------------------------------------------------
@@ -190,7 +201,7 @@ def set_category_fallback(name) -> None:
 # Receipts
 # ----------------------------------------------------------------------------
 def _year_path(property_number: str, year) -> Path:
-    return config.RECEIPTS_DIR / str(property_number) / f"{year}.json"
+    return config.RECEIPTS_DIR / _safe_segment(property_number) / f"{_safe_segment(str(year))}.json"
 
 
 def load_year(property_number: str, year) -> list:
@@ -247,6 +258,8 @@ def available_years() -> list:
 
 def find_receipt(receipt_id: str):
     """Return (record, property_number, year) for an id, or (None, None, None)."""
+    if not config.RECEIPTS_DIR.exists():
+        return None, None, None
     for prop_dir in config.RECEIPTS_DIR.iterdir():
         if not prop_dir.is_dir():
             continue
@@ -310,7 +323,7 @@ def delete_receipt(receipt_id: str) -> bool:
 # Rent payments  (data/rent/<property>/<year>.json  keyed by "YYYY-MM")
 # ----------------------------------------------------------------------------
 def _rent_path(property_number: str, year) -> Path:
-    return config.RENT_DIR / str(property_number) / f"{year}.json"
+    return config.RENT_DIR / _safe_segment(property_number) / f"{_safe_segment(str(year))}.json"
 
 
 def load_rent_year(property_number: str, year) -> dict:

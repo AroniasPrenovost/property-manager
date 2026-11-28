@@ -1,10 +1,13 @@
 """Simple local web UI: dashboard, per-property detail, review queue, Excel export."""
+import re
 from datetime import datetime
 
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_file, send_from_directory, url_for)
 
 from . import config, export_excel, storage
+
+_MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 
 
 def _parse_aliases(raw):
@@ -101,8 +104,10 @@ def create_app() -> Flask:
 
     @app.route("/properties/<prop>/delete", methods=["POST"])
     def remove_property(prop):
-        storage.delete_property(prop)
-        flash(f"Property #{prop} removed from the list.")
+        if storage.delete_property(prop):
+            flash(f"Property #{prop} removed from the list.")
+        else:
+            flash(f"Property #{prop} not found.")
         return redirect(url_for("properties"))
 
     # ---- Categories (user-editable) -------------------------------------
@@ -133,8 +138,10 @@ def create_app() -> Flask:
 
     @app.route("/categories/<name>/delete", methods=["POST"])
     def delete_category(name):
-        storage.delete_category(name)
-        flash(f"Category '{name}' removed.")
+        if storage.delete_category(name):
+            flash(f"Category '{name}' removed.")
+        else:
+            flash(f"Category '{name}' not found.")
         return redirect(url_for("categories_page"))
 
     @app.route("/categories/fallback", methods=["POST"])
@@ -181,8 +188,10 @@ def create_app() -> Flask:
         if f.get("action") == "confirm":
             fields["needs_review"] = False
             fields["review_reasons"] = []
-        storage.update_receipt(rid, fields)
-        flash("Receipt updated.")
+        if storage.update_receipt(rid, fields) is None:
+            flash("Receipt not found.")
+        else:
+            flash("Receipt updated.")
         return redirect(request.referrer or url_for("review"))
 
     # ---- Rent payments --------------------------------------------------
@@ -190,8 +199,8 @@ def create_app() -> Flask:
     def save_rent(prop):
         f = request.form
         month = (f.get("month") or "").strip()
-        if not month or len(month) != 7:
-            flash("Invalid month.")
+        if not month or not _MONTH_RE.match(month):
+            flash("Invalid month (expected YYYY-MM).")
             return redirect(url_for("property_detail", prop=prop))
         year = month[:4]
         amount_raw = (f.get("amount") or "").strip()
@@ -211,15 +220,21 @@ def create_app() -> Flask:
 
     @app.route("/property/<prop>/rent/<month>/delete", methods=["POST"])
     def delete_rent(prop, month):
+        if not _MONTH_RE.match(month):
+            abort(400)
         year = month[:4]
-        storage.delete_rent(prop, year, month)
-        flash("Rent record deleted.")
+        if storage.delete_rent(prop, year, month):
+            flash("Rent record deleted.")
+        else:
+            flash("Rent record not found.")
         return redirect(url_for("property_detail", prop=prop, year=year))
 
     @app.route("/receipt/<rid>/delete", methods=["POST"])
     def delete_receipt(rid):
-        storage.delete_receipt(rid)
-        flash("Receipt deleted.")
+        if storage.delete_receipt(rid):
+            flash("Receipt deleted.")
+        else:
+            flash("Receipt not found.")
         return redirect(request.referrer or url_for("index"))
 
     @app.route("/property/<prop>/update", methods=["POST"])
