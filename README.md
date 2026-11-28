@@ -24,7 +24,7 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 ## The flow (property manager's side)
 
-1. After completing a repair, the manager writes the **property number** (e.g. `3445`) and a
+1. After completing a repair, the property manager writes the **property number** (e.g. `3445`) and a
    **category** (the default set is electrical / plumbing / appliance / labor /
    wood / paint / general, but the list is editable — see below) on the receipt.
    To capture a specific line item instead of the whole receipt total, they **circle**
@@ -33,7 +33,7 @@ and year, so year-end tax totals (per property, per category) are one click away
 3. The scan lands in the watch folder → the app reads it automatically →
    a Mac notification appears ("Receipt saved" or "Receipt needs review").
 
-That's it. No typing. The manager only opens the app to review totals, fix the occasional
+That's it. No typing. The property manager only opens the app to review totals, fix the occasional
 flagged receipt, or export to Excel.
 
 ## How accuracy is handled
@@ -202,7 +202,7 @@ Every scan is kept for audit:
 The **Properties** tab in the web UI is the place to manage the list — add each
 managed property (just the number is required; fill in the address
 whenever you have it), edit, or remove. This is the fastest way to do the initial
-setup: open the app and enter the property numbers from the manager's list.
+setup: open the app and enter the property numbers from the property manager's list.
 
 The list is stored in `data/properties.json`, which maps the short number written
 on receipts to a full address:
@@ -220,7 +220,7 @@ property — so keep the list current.
 ## Categories
 
 The **Categories** tab manages the work types written on receipts. Don't
-assume the defaults match how the manager labels things — edit the list to match
+assume the defaults match how the property manager labels things — edit the list to match
 the words actually used on receipts. Each category can have:
 
 - **aliases** — other words the AI might read that should map back to it (e.g.
