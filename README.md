@@ -169,19 +169,55 @@ If the scanner can save directly to a folder, point it at `WATCH_DIR` instead.
 python tools/process.py receipt.jpg # process one file by hand (testing)
 ```
 
-## The web UI
+## The admin view (web UI)
 
-- **Dashboard** — per-property, per-category totals for the selected year, with an
-  Export Excel button.
-- **Properties** — the list of managed properties. Add each one (just the
-  number is required; the address can come later), edit, or remove. This list is
-  what scanned receipts are matched against.
-- **Categories** — the work types written on receipts. Add/edit/remove
-  them and set optional aliases + a catch-all. This list is what the AI is allowed
-  to pick and what the totals columns are built from.
-- **Property page** — every receipt for that property (with images), editable;
-  also where you set the property's address/owner.
-- **Review** — receipts the AI wasn't sure about; fix and confirm.
+The web UI is the admin's control panel — open it in any browser at
+`http://127.0.0.1:5000` or by double-clicking `Property Manager.command`.
+
+### Dashboard
+Year-at-a-glance table: one row per property, one column per expense category,
+with totals. Use the year dropdown to switch years. A yellow banner appears when
+receipts need review. Export buttons:
+- **YYYY Export** — single-year Excel workbook (expenses + rent for that year).
+- **Full Export** — complete data dump across all years: all properties with
+  status, all rent payments, all expense receipts in one workbook.
+
+### Properties
+The registry that links the short numbers written on receipts to full addresses.
+For each property the admin can set:
+- **Address** and **Owner** — displayed in the UI and included in exports.
+- **Status** — current tenancy situation, shown as a color-coded badge everywhere:
+  - ⬜ *Vacant* — unit is unoccupied.
+  - 🟡 *Late on Rent* — payment overdue.
+  - 🟠 *14 Day Notice* — formal notice issued.
+  - 🔴 *Eviction in Progress* — legal proceedings underway.
+- **Notes** — any free-text notes (lease terms, contacts, etc.).
+
+### Property detail page
+Drilling into a property shows:
+- **Rent tracker** — a row for every month of the selected year. Log each payment's
+  amount, date received, format (bank transfer / check / cash), and whether it was
+  late. Rows turn green when paid, amber when late. Saved payments can be edited or
+  deleted at any time.
+- **Expense receipts** — every scanned receipt for that property (with thumbnail
+  images), all editable inline: date, vendor, category, amount, notes. The year
+  total and per-category breakdown are shown at the top.
+
+### Review queue
+Receipts the AI wasn't confident about are held here. Each card shows:
+- The reason for review (e.g. "property number unclear", "amount disagreement").
+- The three individual AI reads side-by-side so discrepancies are obvious.
+- The receipt scan image for visual verification.
+
+Fix any wrong fields, then click **Confirm** to file it. Until confirmed, the
+receipt still counts in totals but is marked as unreviewed.
+
+### Categories
+The list of expense types the AI is allowed to assign. Edit this to match the
+words the property manager actually writes on receipts — wrong defaults will cause
+receipts to land in Review. Each category supports **aliases** (alternate spellings
+the AI might return) and one category can be set as the **catch-all** fallback for
+anything unrecognized.
 
 ## Receipt images & audit
 
