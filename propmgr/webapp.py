@@ -30,6 +30,7 @@ def create_app() -> Flask:
         return {
             "now_year": datetime.now().year,
             "global_review_count": len(storage.needs_review_records()),
+            "property_statuses": storage.PROPERTY_STATUSES,
         }
 
     def _current_year() -> str:
@@ -59,10 +60,12 @@ def create_app() -> Flask:
                          key=lambda r: r.get("receipt_date") or "", reverse=True)
         entry = storage.get_property(prop) or {}
         totals = storage.year_summary(year).get(prop, {})
+        rent = storage.load_rent_year(prop, year)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
+            rent=rent,
         )
 
     # ---- Properties (manual registry) -----------------------------------
@@ -91,7 +94,8 @@ def create_app() -> Flask:
         storage.update_property(number,
                                 address=f.get("address") or None,
                                 owner=f.get("owner") or None,
-                                notes=f.get("notes") or None)
+                                notes=f.get("notes") or None,
+                                status=f.get("status") or None)
         flash(f"Property #{number} {'updated' if existed else 'added'}.")
         return redirect(url_for("properties"))
 
@@ -181,6 +185,37 @@ def create_app() -> Flask:
         flash("Receipt updated.")
         return redirect(request.referrer or url_for("review"))
 
+    # ---- Rent payments --------------------------------------------------
+    @app.route("/property/<prop>/rent", methods=["POST"])
+    def save_rent(prop):
+        f = request.form
+        month = (f.get("month") or "").strip()
+        if not month or len(month) != 7:
+            flash("Invalid month.")
+            return redirect(url_for("property_detail", prop=prop))
+        year = month[:4]
+        amount_raw = (f.get("amount") or "").strip()
+        try:
+            amount = round(float(amount_raw), 2) if amount_raw else None
+        except ValueError:
+            amount = None
+        record = {
+            "amount": amount,
+            "date_received": (f.get("date_received") or "").strip() or None,
+            "format": (f.get("format") or "").strip() or None,
+            "late": f.get("late") == "1",
+        }
+        storage.upsert_rent(prop, year, month, record)
+        flash("Rent saved.")
+        return redirect(url_for("property_detail", prop=prop, year=year))
+
+    @app.route("/property/<prop>/rent/<month>/delete", methods=["POST"])
+    def delete_rent(prop, month):
+        year = month[:4]
+        storage.delete_rent(prop, year, month)
+        flash("Rent record deleted.")
+        return redirect(url_for("property_detail", prop=prop, year=year))
+
     @app.route("/receipt/<rid>/delete", methods=["POST"])
     def delete_receipt(rid):
         storage.delete_receipt(rid)
@@ -193,21 +228,33 @@ def create_app() -> Flask:
         storage.update_property(prop,
                                 address=f.get("address", ""),
                                 owner=f.get("owner", ""),
-                                notes=f.get("notes", ""))
+                                notes=f.get("notes", ""),
+                                status=f.get("status") or None)
         flash("Property updated.")
         # Return to wherever the edit was made (properties list or detail page).
         return redirect(request.referrer
                         or url_for("property_detail", prop=prop, year=request.args.get("year")))
 
     # ---- Export ---------------------------------------------------------
+    _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
     @app.route("/export.xlsx")
     def export():
+        from io import BytesIO
         year = request.args.get("year") or str(datetime.now().year)
         data = export_excel.export_bytes(year)
-        from io import BytesIO
         return send_file(BytesIO(data), as_attachment=True,
                          download_name=f"property-expenses-{year}.xlsx",
-                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                         mimetype=_XLSX_MIME)
+
+    @app.route("/export-full.xlsx")
+    def export_full():
+        from io import BytesIO
+        data = export_excel.export_full_bytes()
+        ts = datetime.now().strftime("%Y%m%d")
+        return send_file(BytesIO(data), as_attachment=True,
+                         download_name=f"property-manager-full-{ts}.xlsx",
+                         mimetype=_XLSX_MIME)
 
     # ---- Images ---------------------------------------------------------
     @app.route("/image/<path:rel>")

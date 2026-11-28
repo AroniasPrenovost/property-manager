@@ -7,6 +7,7 @@
     <h1>Properties</h1>
     <p class="sub">The list the manager writes on receipts. Scanned receipts are matched to these numbers.</p>
   </div>
+  <a class="btn" href="{{ url_for('export_full') }}">⬇ Full Export</a>
 </div>
 
 <details class="prop-edit" {% if not props %}open{% endif %}>
@@ -17,6 +18,14 @@
     </label>
     <label>Owner <input name="owner" placeholder="optional"></label>
     <label class="wide">Address <input name="address" placeholder="optional — can fill in later"></label>
+    <label>Status
+      <select name="status">
+        <option value="">—</option>
+        {% for key, label in property_statuses.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label class="wide">Notes <input name="notes" placeholder="optional"></label>
     <div class="actions"><button class="btn primary">Add property</button></div>
   </form>
@@ -32,6 +41,7 @@
       <th>Number</th>
       <th>Address</th>
       <th>Owner</th>
+      <th>Status</th>
       <th class="num">Receipts</th>
       <th>Edit</th>
     </tr>
@@ -42,6 +52,7 @@
       <td><a href="{{ url_for('property_detail', prop=num) }}"><strong>{{ num }}</strong></a></td>
       <td>{{ info.address or '' }}{% if not info.address %}<span class="sub">address not set</span>{% endif %}</td>
       <td>{{ info.owner or '' }}</td>
+      <td>{% if info.status %}<span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>{% endif %}</td>
       <td class="num">{{ counts.get(num, 0) }}</td>
       <td>
         <details class="prop-edit">
@@ -49,6 +60,14 @@
           <form method="post" action="{{ url_for('update_property', prop=num) }}" class="fields">
             <label class="wide">Address <input name="address" value="{{ info.address or '' }}"></label>
             <label>Owner <input name="owner" value="{{ info.owner or '' }}"></label>
+            <label>Status
+              <select name="status">
+                <option value="">—</option>
+                {% for key, label in property_statuses.items() %}
+                <option value="{{ key }}" {{ 'selected' if info.status == key }}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </label>
             <label class="wide">Notes <input name="notes" value="{{ info.notes or '' }}"></label>
             <div class="actions">
               <button class="btn primary">Save</button>

@@ -10,7 +10,8 @@
         {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
       </select>
     </label>
-    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ Export Excel</a>
+    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ {{ year }} Export</a>
+    <a class="btn" href="{{ url_for('export_full') }}">⬇ Full Export</a>
   </form>
 </div>
 

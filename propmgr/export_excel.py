@@ -1,8 +1,12 @@
 """Export receipts to an Excel workbook geared toward year-end taxes.
 
-Layout for a given year:
-  - "Summary" sheet: one row per property, one column per category + total.
+Year export layout:
+  - "Properties" sheet: registry snapshot with status.
+  - "Rent — YYYY" sheet: rent payments for the year.
+  - "Summary" sheet: one row per property, one column per expense category + total.
   - one sheet per property: every receipt itemized.
+
+Full export adds all years' rent and receipts in one workbook.
 """
 import io
 import re
@@ -18,6 +22,12 @@ _HEADER_FILL = PatternFill("solid", fgColor="2F5496")
 _HEADER_FONT = Font(bold=True, color="FFFFFF")
 _TOTAL_FONT = Font(bold=True)
 _MONEY = "$#,##0.00"
+
+_MONTH_NAMES = {
+    "01": "January", "02": "February", "03": "March", "04": "April",
+    "05": "May", "06": "June", "07": "July", "08": "August",
+    "09": "September", "10": "October", "11": "November", "12": "December",
+}
 
 
 def _safe_sheet_name(name: str) -> str:
@@ -39,18 +49,74 @@ def _autosize(ws) -> None:
         ws.column_dimensions[get_column_letter(col[0].column)].width = min(width + 3, 55)
 
 
+def _add_properties_sheet(wb: Workbook) -> None:
+    ws = wb.create_sheet("Properties", 0)
+    headers = ["Property #", "Address", "Owner", "Status", "Notes"]
+    ws.append(headers)
+    _style_header(ws, len(headers))
+    reg = storage.load_registry()
+    for num in sorted(reg.keys()):
+        info = reg[num]
+        status_key = info.get("status") or ""
+        status_label = storage.PROPERTY_STATUSES.get(status_key, "")
+        ws.append([
+            num,
+            info.get("address") or "",
+            info.get("owner") or "",
+            status_label,
+            info.get("notes") or "",
+        ])
+    _autosize(ws)
+
+
+def _add_rent_sheet(wb: Workbook, rent_records: list, title: str) -> None:
+    ws = wb.create_sheet(title)
+    headers = ["Property #", "Address", "Year", "Month", "Amount", "Date Received", "Format", "Late"]
+    ws.append(headers)
+    _style_header(ws, len(headers))
+    reg = storage.load_registry()
+    for rec in rent_records:
+        prop = rec.get("property_number", "")
+        address = (reg.get(prop) or {}).get("address") or ""
+        month_key = (rec.get("month") or "")[-2:]  # last two chars = MM
+        month_name = _MONTH_NAMES.get(month_key, rec.get("month", ""))
+        ws.append([
+            prop,
+            address,
+            rec.get("year") or "",
+            month_name,
+            rec.get("amount") if rec.get("amount") is not None else "",
+            rec.get("date_received") or "",
+            (rec.get("format") or "").title(),
+            "Yes" if rec.get("late") else "No",
+        ])
+    # money format on Amount column (col 5)
+    for r in range(2, ws.max_row + 1):
+        ws.cell(row=r, column=5).number_format = _MONEY
+    _autosize(ws)
+
+
 def build_workbook(year) -> Workbook:
     wb = Workbook()
-    summary = wb.active
-    summary.title = "Summary"
+    # Remove the default empty sheet; we'll add named sheets in order.
+    default = wb.active
+    wb.remove(default)
 
+    _add_properties_sheet(wb)
+
+    # Rent sheet for this year
+    rent_all = storage.all_rent_records()
+    rent_year = [r for r in rent_all if r.get("year") == str(year)]
+    _add_rent_sheet(wb, rent_year, f"Rent — {year}")
+
+    # Expense summary
+    summary = wb.create_sheet("Summary")
     cats = storage.category_names()
     headers = ["Property #", "Address"] + [c.title() for c in cats] + ["Total", "Receipts", "Needs review"]
     summary.append(headers)
     _style_header(summary, len(headers))
 
     data = storage.year_summary(year)
-
     for prop in sorted(data.keys()):
         entry = data[prop]
         row = [prop, entry.get("address") or ""]
@@ -58,29 +124,23 @@ def build_workbook(year) -> Workbook:
         row += [entry["total"], entry["count"], entry["needs_review"]]
         summary.append(row)
 
-    # Grand total row — summed in integer cents so it's exact to the penny.
-    grand = {c: storage.sum_amounts(data[p]["categories"].get(c, 0.0) for p in data)
-             for c in cats}
+    grand = {c: storage.sum_amounts(data[p]["categories"].get(c, 0.0) for p in data) for c in cats}
     grand_total = storage.sum_amounts(data[p]["total"] for p in data)
     grand_count = sum(data[p]["count"] for p in data)
     grand_review = sum(data[p]["needs_review"] for p in data)
-    total_row = ["TOTAL", ""] + [grand[c] for c in cats] + \
-                [grand_total, grand_count, grand_review]
+    total_row = ["TOTAL", ""] + [grand[c] for c in cats] + [grand_total, grand_count, grand_review]
     summary.append(total_row)
     last = summary.max_row
     for c in range(1, len(headers) + 1):
         summary.cell(row=last, column=c).font = _TOTAL_FONT
 
-    # money formatting on summary (cols 3..3+len(cats) inclusive of Total)
-    money_first = 3
-    money_last = 3 + len(cats)  # last category col + Total col
+    money_first, money_last = 3, 3 + len(cats)
     for r in range(2, summary.max_row + 1):
         for c in range(money_first, money_last + 1):
             summary.cell(row=r, column=c).number_format = _MONEY
     _autosize(summary)
 
-    # Per-property detail sheets. "Receipt" is a clickable link to the stored
-    # scan on disk, so an auditor can open the original from the spreadsheet.
+    # Per-property detail sheets
     detail_headers = ["Date", "Vendor", "Category", "Amount", "Basis",
                       "Needs review", "Notes", "Receipt", "Scanned", "Source file"]
     img_col = detail_headers.index("Receipt") + 1
@@ -102,7 +162,7 @@ def build_workbook(year) -> Workbook:
                 rec.get("amount_basis") or "",
                 "YES" if rec.get("needs_review") else "",
                 rec.get("notes") or "",
-                "",  # Receipt link filled in below
+                "",
                 rec.get("scanned_at") or "",
                 rec.get("source_filename") or "",
             ])
@@ -123,8 +183,54 @@ def build_workbook(year) -> Workbook:
     return wb
 
 
+def build_full_workbook() -> Workbook:
+    """All data across all years: properties, all rent, all receipts."""
+    wb = Workbook()
+    default = wb.active
+    wb.remove(default)
+
+    _add_properties_sheet(wb)
+    _add_rent_sheet(wb, storage.all_rent_records(), "All Rent")
+
+    # One flat receipts sheet across all years
+    ws = wb.create_sheet("All Receipts")
+    detail_headers = ["Year", "Property #", "Address", "Date", "Vendor", "Category",
+                      "Amount", "Basis", "Needs review", "Notes", "Scanned"]
+    ws.append(detail_headers)
+    _style_header(ws, len(detail_headers))
+    link_font = Font(color="2F5496", underline="single")
+    reg = storage.load_registry()
+    for rec in sorted(storage.all_records(), key=lambda r: (r.get("year") or "", r.get("receipt_date") or "")):
+        prop = str(rec.get("property_number") or "")
+        address = (reg.get(prop) or {}).get("address") or ""
+        ws.append([
+            rec.get("year") or "",
+            prop,
+            address,
+            rec.get("receipt_date") or "",
+            rec.get("vendor") or "",
+            rec.get("category") or "",
+            rec.get("amount") if rec.get("amount") is not None else "",
+            rec.get("amount_basis") or "",
+            "YES" if rec.get("needs_review") else "",
+            rec.get("notes") or "",
+            rec.get("scanned_at") or "",
+        ])
+        ws.cell(row=ws.max_row, column=7).number_format = _MONEY
+    _autosize(ws)
+
+    return wb
+
+
 def export_bytes(year) -> bytes:
     wb = build_workbook(year)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def export_full_bytes() -> bytes:
+    wb = build_full_workbook()
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

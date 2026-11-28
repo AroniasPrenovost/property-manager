@@ -5,7 +5,7 @@
 
 <div class="page-head">
   <div>
-    <h1>Property {{ prop }}</h1>
+    <h1>Property {{ prop }}{% if entry.status %} <span class="status-badge status-{{ entry.status }}">{{ property_statuses.get(entry.status, entry.status) }}</span>{% endif %}</h1>
     <p class="sub">{{ entry.address or 'No address set' }}{% if entry.owner %} · owner: {{ entry.owner }}{% endif %}</p>
   </div>
   <form method="get" class="inline">
@@ -23,6 +23,14 @@
   <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
     <label class="wide">Address <input name="address" value="{{ entry.address or '' }}"></label>
     <label>Owner <input name="owner" value="{{ entry.owner or '' }}"></label>
+    <label>Status
+      <select name="status">
+        <option value="">—</option>
+        {% for key, label in property_statuses.items() %}
+        <option value="{{ key }}" {{ 'selected' if entry.status == key }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label class="wide">Notes <input name="notes" value="{{ entry.notes or '' }}"></label>
     <div class="actions"><button class="btn primary">Save</button></div>
   </form>
@@ -36,6 +44,56 @@
   <div class="chip total"><span>{{ year }} total</span><b>{{ totals.total | money }}</b></div>
 </div>
 {% endif %}
+
+<h2>Rent — {{ year }}</h2>
+{% set months = [
+  ("01","Jan"),("02","Feb"),("03","Mar"),("04","Apr"),
+  ("05","May"),("06","Jun"),("07","Jul"),("08","Aug"),
+  ("09","Sep"),("10","Oct"),("11","Nov"),("12","Dec")
+] %}
+<div class="rent-table">
+  <div class="rent-head">
+    <span>Month</span><span>Amount</span><span>Date Received</span><span>Format</span><span>Late</span><span></span>
+  </div>
+  {% for m_num, m_name in months %}
+    {% set mk = year ~ "-" ~ m_num %}
+    {% set r = rent.get(mk) %}
+    <form method="post" action="{{ url_for('save_rent', prop=prop) }}" class="rent-row{% if r %} rent-paid{% endif %}{% if r and r.late %} rent-late{% endif %}">
+      <input type="hidden" name="month" value="{{ mk }}">
+      <span class="rent-mname">{{ m_name }}</span>
+      <span>
+        <input class="rent-input" type="number" name="amount" step="0.01" min="0"
+               value="{{ r.amount if r and r.amount is not none else '' }}" placeholder="—">
+      </span>
+      <span>
+        <input class="rent-input" type="date" name="date_received"
+               value="{{ r.date_received if r and r.date_received else '' }}">
+      </span>
+      <span>
+        <select class="rent-input" name="format">
+          <option value="">—</option>
+          <option value="bank"  {{ 'selected' if r and r.format == 'bank'  }}>Bank</option>
+          <option value="check" {{ 'selected' if r and r.format == 'check' }}>Check</option>
+          <option value="cash"  {{ 'selected' if r and r.format == 'cash'  }}>Cash</option>
+        </select>
+      </span>
+      <span class="rent-late-cell">
+        <label class="rent-late-lbl">
+          <input type="checkbox" name="late" value="1" {{ 'checked' if r and r.late }}>
+          <span class="pill warn" style="{{ '' if r and r.late else 'display:none' }}">Late</span>
+        </label>
+      </span>
+      <span class="rent-actions">
+        <button class="btn primary" style="padding:5px 10px;font-size:13px">Save</button>
+        {% if r %}
+        <button class="btn danger" formaction="{{ url_for('delete_rent', prop=prop, month=mk) }}"
+                style="padding:5px 10px;font-size:13px"
+                onclick="return confirm('Delete {{ m_name }} rent record?')">Del</button>
+        {% endif %}
+      </span>
+    </form>
+  {% endfor %}
+</div>
 
 <h2>Receipts ({{ records|length }})</h2>
 {% if not records %}

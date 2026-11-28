@@ -34,6 +34,7 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
 WATCH_DIR = _expand(os.getenv("WATCH_DIR", "~/PropertyReceipts/inbox"))
 DATA_DIR = _expand(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
 RECEIPTS_DIR = DATA_DIR / "receipts"
+RENT_DIR = DATA_DIR / "rent"
 REGISTRY_PATH = DATA_DIR / "properties.json"
 CATEGORIES_PATH = DATA_DIR / "categories.json"
 
@@ -85,6 +86,6 @@ SUPPORTED_EXTS = {
 
 def ensure_dirs() -> None:
     """Create every folder the app writes to."""
-    for d in (WATCH_DIR, DATA_DIR, RECEIPTS_DIR, IMAGES_DIR,
+    for d in (WATCH_DIR, DATA_DIR, RECEIPTS_DIR, RENT_DIR, IMAGES_DIR,
               PROCESSED_DIR, FAILED_DIR, DUPLICATES_DIR, LOGS_DIR):
         d.mkdir(parents=True, exist_ok=True)

@@ -52,17 +52,27 @@ def ensure_property(number: str) -> dict:
         return reg[number]
 
 
-def update_property(number: str, address=None, owner=None, notes=None) -> dict:
+PROPERTY_STATUSES = {
+    "vacant":    "Vacant",
+    "late_rent": "Late on Rent",
+    "notice_14": "14 Day Notice",
+    "eviction":  "Eviction in Progress",
+}
+
+
+def update_property(number: str, address=None, owner=None, notes=None, status=None) -> dict:
     number = str(number)
     with _LOCK:
         reg = load_registry()
-        entry = reg.get(number, {"address": None, "owner": None, "notes": None})
+        entry = reg.get(number, {"address": None, "owner": None, "notes": None, "status": None})
         if address is not None:
             entry["address"] = address or None
         if owner is not None:
             entry["owner"] = owner or None
         if notes is not None:
             entry["notes"] = notes or None
+        if status is not None:
+            entry["status"] = status or None
         reg[number] = entry
         save_registry(reg)
         return entry
@@ -294,6 +304,62 @@ def delete_receipt(receipt_id: str) -> bool:
         records = [r for r in load_year(prop, year) if r.get("id") != receipt_id]
         _save_year(prop, year, records)
         return True
+
+
+# ----------------------------------------------------------------------------
+# Rent payments  (data/rent/<property>/<year>.json  keyed by "YYYY-MM")
+# ----------------------------------------------------------------------------
+def _rent_path(property_number: str, year) -> Path:
+    return config.RENT_DIR / str(property_number) / f"{year}.json"
+
+
+def load_rent_year(property_number: str, year) -> dict:
+    p = _rent_path(property_number, year)
+    if p.exists():
+        with open(p) as f:
+            return json.load(f)
+    return {}
+
+
+def _save_rent_year(property_number: str, year, data: dict) -> None:
+    p = _rent_path(property_number, year)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write(p, data)
+
+
+def upsert_rent(property_number: str, year, month: str, record: dict) -> None:
+    with _LOCK:
+        data = load_rent_year(property_number, year)
+        data[month] = record
+        _save_rent_year(property_number, year, data)
+
+
+def all_rent_records() -> list:
+    """Flat list of all rent records across all properties and years."""
+    out = []
+    if not config.RENT_DIR.exists():
+        return out
+    for prop_dir in sorted(config.RENT_DIR.iterdir()):
+        if not prop_dir.is_dir():
+            continue
+        prop = prop_dir.name
+        for year_file in sorted(prop_dir.glob("*.json")):
+            year = year_file.stem
+            with open(year_file) as f:
+                data = json.load(f)
+            for month, rec in sorted(data.items()):
+                out.append({"property_number": prop, "year": year, "month": month, **rec})
+    return out
+
+
+def delete_rent(property_number: str, year, month: str) -> bool:
+    with _LOCK:
+        data = load_rent_year(property_number, year)
+        if month in data:
+            del data[month]
+            _save_rent_year(property_number, year, data)
+            return True
+        return False
 
 
 # ----------------------------------------------------------------------------

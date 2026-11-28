@@ -3,6 +3,25 @@
 Reads scanned repair receipts with an AI vision model and files them by property
 and year, so year-end tax totals (per property, per category) are one click away.
 
+## Screenshots
+
+**Dashboard** — per-property expense totals by category, year selector, and one-click export.
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Properties** — registry of managed properties with status badges (Vacant, Late on Rent, 14 Day Notice, Eviction in Progress) and Full Export.
+![Properties](docs/screenshots/properties.png)
+
+**Property detail** — rent tracker (amount, date received, format, late flag) alongside the receipt history.
+![Property detail](docs/screenshots/property-detail.png)
+
+**Review queue** — receipts the AI flagged; fix and confirm before filing.
+![Review queue](docs/screenshots/review.png)
+
+**Categories** — editable work-type list with aliases and a catch-all fallback.
+![Categories](docs/screenshots/categories.png)
+
+---
+
 ## The flow (your dad's side)
 
 1. He fixes something, writes the **property number** (e.g. `3445`) and a
@@ -218,13 +237,15 @@ columns in the Excel export. Like properties, you can hand-edit the file (a bare
 ## Where everything lives
 
 ```
-data/properties.json            property registry (number -> address)
-data/categories.json            category list + aliases + catch-all
-data/receipts/<prop>/<year>.json one JSON file per property per year
-images/processed/                archived scans + previews
-images/failed/                   scans that errored (e.g. unreadable) — reprocess from here
-logs/app.log                     service logs
-.env                             config + OpenAI key
+data/properties.json              property registry (number -> address, status)
+data/categories.json              category list + aliases + catch-all
+data/receipts/<prop>/<year>.json  one JSON file per property per year
+data/rent/<prop>/<year>.json      monthly rent payments per property per year
+images/processed/                 archived scans + previews
+images/failed/                    scans that errored (e.g. unreadable) — reprocess from here
+logs/app.log                      service logs
+.env                              config + OpenAI key
+docs/screenshots/                 UI screenshots (regenerate: ./venv/bin/python tools/screenshots.py)
 ```
 
 All data is plain local JSON — easy to back up, no cloud, no database.
