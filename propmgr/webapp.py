@@ -625,6 +625,11 @@ def create_app() -> Flask:
     @app.route("/property/<prop>/appliances/add", methods=["POST"])
     def add_appliance(prop):
         f = request.form
+        raw_cost = (f.get("cost") or "").strip()
+        try:
+            cost = float(raw_cost) if raw_cost else None
+        except ValueError:
+            cost = None
         a = storage.add_appliance(
             prop,
             name=f.get("name", "").strip(),
@@ -634,6 +639,7 @@ def create_app() -> Flask:
             serial=f.get("serial", "").strip() or None,
             manual_url=f.get("manual_url", "").strip() or None,
             purchase_date=f.get("purchase_date") or None,
+            cost=cost,
             notes=f.get("notes", "").strip() or None,
         )
         _audit("add_appliance", "appliance", a["id"], prop=prop,
@@ -645,6 +651,11 @@ def create_app() -> Flask:
     def update_appliance(aid):
         f = request.form
         prop = storage.get_appliance_prop(aid)
+        raw_cost = (f.get("cost") or "").strip()
+        try:
+            cost = float(raw_cost) if raw_cost else None
+        except ValueError:
+            cost = None
         storage.update_appliance(
             aid,
             name=f.get("name", "").strip(),
@@ -654,6 +665,7 @@ def create_app() -> Flask:
             serial=f.get("serial", "").strip() or None,
             manual_url=f.get("manual_url", "").strip() or None,
             purchase_date=f.get("purchase_date") or None,
+            cost=cost,
             status=f.get("status") or "active",
             notes=f.get("notes", "").strip() or None,
         )

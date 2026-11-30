@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS appliances (
     serial          TEXT,
     manual_url      TEXT,
     purchase_date   TEXT,
+    cost            NUMERIC(10,2),
     status          TEXT NOT NULL DEFAULT 'active',
     notes           TEXT
 );
@@ -183,4 +184,7 @@ def init_schema() -> None:
             )
             cur.execute(
                 "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS username TEXT"
+            )
+            cur.execute(
+                "ALTER TABLE appliances ADD COLUMN IF NOT EXISTS cost NUMERIC(10,2)"
             )

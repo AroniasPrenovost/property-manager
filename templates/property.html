@@ -428,6 +428,7 @@
         <label>Model <input name="model" placeholder="Profile 30&quot;…"></label>
         <label>Serial # <input name="serial"></label>
         <label>Purchase date <input name="purchase_date" type="date"></label>
+        <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
         <label class="wide">Manual URL <input name="manual_url" type="url" placeholder="https://…"></label>
         <label class="wide">Notes <input name="notes" placeholder="optional"></label>
         <div class="actions">
@@ -455,10 +456,11 @@
         <div class="appliance-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
         {% endif %}
 
-        {% if a.serial or a.purchase_date or a.manual_url %}
+        {% if a.serial or a.purchase_date or a.cost or a.manual_url %}
         <div class="appliance-meta-row">
           {% if a.serial %}<span>Serial: {{ a.serial }}</span>{% endif %}
           {% if a.purchase_date %}<span>Purchased {{ a.purchase_date }}</span>{% endif %}
+          {% if a.cost %}<span>Cost: {{ a.cost | money }}</span>{% endif %}
           {% if a.manual_url %}<a href="{{ a.manual_url }}" target="_blank" rel="noopener">Manual ↗</a>{% endif %}
         </div>
         {% endif %}
@@ -526,6 +528,7 @@
             <label>Model <input name="model" value="{{ a.model or '' }}"></label>
             <label>Serial # <input name="serial" value="{{ a.serial or '' }}"></label>
             <label>Purchase date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
+            <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" value="{{ a.cost or '' }}"></label>
             <label class="wide">Manual URL <input name="manual_url" type="url" value="{{ a.manual_url or '' }}"></label>
             <label>Status
               <select name="status">
@@ -602,6 +605,7 @@
             <label>Model <input name="model" value="{{ a.model or '' }}"></label>
             <label>Serial # <input name="serial" value="{{ a.serial or '' }}"></label>
             <label>Purchase date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
+            <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" value="{{ a.cost or '' }}"></label>
             <label class="wide">Manual URL <input name="manual_url" type="url" value="{{ a.manual_url or '' }}"></label>
             <label>Status
               <select name="status">
