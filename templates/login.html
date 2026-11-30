@@ -6,30 +6,34 @@
   <title>Log in · Property Manager</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <style>
-    .login-wrap{max-width:360px;margin:80px auto;padding:0 18px}
-    .login-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:32px}
-    .login-card h1{margin:0 0 24px;font-size:22px}
-    .login-card label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-    .login-card input[type=password]{width:100%;margin-bottom:16px}
-    .login-card button{width:100%}
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .login-box {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 14px; padding: 36px 32px; width: 100%; max-width: 360px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+    }
+    .login-box h1 { font-size: 18px; margin: 0 0 6px; }
+    .login-box p  { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+    .login-box label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+    .login-box input { width: 100%; margin-bottom: 16px; }
+    .login-box button { width: 100%; padding: 10px; font-size: 14px; }
   </style>
 </head>
 <body>
-<div class="login-wrap">
-  <div class="login-card">
-    <h1>🏠 Property Manager</h1>
-    {% with messages = get_flashed_messages() %}
-      {% if messages %}
-        <div class="flash">{% for m in messages %}<div>{{ m }}</div>{% endfor %}</div>
-      {% endif %}
-    {% endwith %}
-    <form method="post">
-      <input type="hidden" name="next" value="{{ next }}">
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" autofocus required>
-      <button type="submit" class="btn">Log in</button>
-    </form>
-  </div>
+<div class="login-box">
+  <h1>Property Manager</h1>
+  <p>Enter your password to continue.</p>
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="flash" style="margin-bottom:16px">{% for m in messages %}<span>{{ m }}</span>{% endfor %}</div>
+    {% endif %}
+  {% endwith %}
+  <form method="post">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="pw">Password</label>
+    <input type="password" id="pw" name="password" autofocus required>
+    <button type="submit" class="btn primary">Log in</button>
+  </form>
 </div>
 </body>
 </html>

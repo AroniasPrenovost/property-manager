@@ -8,14 +8,14 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">🏠 Property Manager</a>
+    <a class="brand" href="{{ url_for('index') }}">Property Manager</a>
     <nav>
-      <a href="{{ url_for('index') }}">Dashboard</a>
-      <a href="{{ url_for('properties') }}">Properties</a>
-      <a href="{{ url_for('categories_page') }}">Categories</a>
-      <a href="{{ url_for('review') }}">Review{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('index') }}"            class="{{ 'active' if request.endpoint == 'index' }}">Dashboard</a>
+      <a href="{{ url_for('properties') }}"       class="{{ 'active' if request.endpoint in ('properties','property_detail') }}">Properties</a>
+      <a href="{{ url_for('categories_page') }}"  class="{{ 'active' if request.endpoint == 'categories_page' }}">Categories</a>
+      <a href="{{ url_for('review') }}"           class="{{ 'active' if request.endpoint == 'review' }}">Review{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}</a>
       {% if session.get('logged_in') %}
-      <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+      <form method="post" action="{{ url_for('logout') }}" style="display:inline;margin-left:6px">
         <button type="submit" class="btn-link">Log out</button>
       </form>
       {% endif %}
@@ -25,12 +25,12 @@
   <main>
     {% with messages = get_flashed_messages() %}
       {% if messages %}
-        <div class="flash">{% for m in messages %}<div>{{ m }}</div>{% endfor %}</div>
+        <div class="flash">{% for m in messages %}<span>{{ m }}</span>{% endfor %}</div>
       {% endif %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
 
-  <footer>Local data only · stored in <code>data/</code> · {{ now_year }}</footer>
+  <footer>{{ now_year }} · Property Manager</footer>
 </body>
 </html>
