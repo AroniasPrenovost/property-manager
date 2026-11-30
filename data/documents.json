@@ -1,0 +1,146 @@
+{
+  "categories": [
+    {
+      "name": "Eviction Notices",
+      "slug": "eviction",
+      "documents": [
+        {
+          "name": "14-Day Notice to Pay or Vacate",
+          "description": "Demands rent payment or surrender of premises within 14 days (non-payment of rent — RCW 59.18.057).",
+          "filename": "wa-14day-pay-or-vacate.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "10-Day Notice to Comply or Vacate",
+          "description": "Gives tenant 10 days to cure a lease violation or vacate (RCW 59.12.030).",
+          "filename": "wa-10day-comply-or-vacate.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "3-Day Notice to Vacate",
+          "description": "Requires tenant to vacate within 3 days for waste, nuisance, or unlawful activity.",
+          "filename": "wa-3day-vacate.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "20-Day Notice to Terminate Tenancy",
+          "description": "Terminates a month-to-month tenancy with 20 days advance notice.",
+          "filename": "wa-20day-terminate.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        }
+      ]
+    },
+    {
+      "name": "Lease & Rental Agreements",
+      "slug": "lease",
+      "documents": [
+        {
+          "name": "Standard Residential Lease Agreement",
+          "description": "Fixed-term lease for residential properties in Washington state.",
+          "filename": "wa-standard-lease.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "Month-to-Month Rental Agreement",
+          "description": "Rolling monthly tenancy agreement for Washington state.",
+          "filename": "wa-month-to-month-lease.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "Lease Addendum",
+          "description": "General addendum for attaching additional terms to any lease agreement.",
+          "filename": "lease-addendum.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        }
+      ]
+    },
+    {
+      "name": "Move-In / Move-Out",
+      "slug": "move",
+      "documents": [
+        {
+          "name": "Move-In Checklist",
+          "description": "Records the condition of the unit at move-in. Required when a security deposit is collected (RCW 59.18.260).",
+          "filename": "wa-move-in-checklist.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "Move-Out Checklist",
+          "description": "Records the condition of the unit at move-out for security deposit purposes.",
+          "filename": "wa-move-out-checklist.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "Security Deposit Return Letter",
+          "description": "Itemizes any deductions from the security deposit and returns the balance after move-out.",
+          "filename": "security-deposit-return-letter.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        }
+      ]
+    },
+    {
+      "name": "Maintenance & Repairs",
+      "slug": "maintenance",
+      "documents": [
+        {
+          "name": "Maintenance Request Form",
+          "description": "Tenant-facing form to submit repair or maintenance requests.",
+          "filename": "maintenance-request.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "Notice to Enter",
+          "description": "Written notice to tenant of landlord entry for repairs, inspection, or showings (RCW 59.18.150 — 2 days' notice required).",
+          "filename": "wa-notice-to-enter.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        }
+      ]
+    },
+    {
+      "name": "General Notices",
+      "slug": "notices",
+      "documents": [
+        {
+          "name": "Rent Increase Notice",
+          "description": "Formal notice of a rent increase with effective date. Washington requires 60–180 days' notice depending on amount.",
+          "filename": "wa-rent-increase-notice.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        },
+        {
+          "name": "Late Rent Notice",
+          "description": "Courtesy reminder to tenant that rent is past due (not a formal eviction notice).",
+          "filename": "late-rent-notice.pdf",
+          "property_ids": [],
+          "zip_codes": [],
+          "cities": []
+        }
+      ]
+    }
+  ]
+}

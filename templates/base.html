@@ -25,6 +25,7 @@
         Receipts{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}
       </a>
       <a href="{{ url_for('audit_page') }}" class="{{ 'active' if request.endpoint == 'audit_page' }}">Audit</a>
+      <a href="{{ url_for('documents_page') }}" class="{{ 'active' if request.endpoint == 'documents_page' }}">Documents</a>
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
         <span id="theme-icon">☀</span>
       </button>

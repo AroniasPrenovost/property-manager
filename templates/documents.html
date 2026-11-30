@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Documents · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Documents</h1>
+    <p class="sub">Download forms, notices, and templates.</p>
+  </div>
+</div>
+
+{% if props or all_zips or all_cities %}
+<div class="doc-filters">
+  <form method="get" action="{{ url_for('documents_page') }}" class="doc-filter-form">
+    {% if props %}
+    <label>Property
+      <select name="property" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for p in props %}
+        <option value="{{ p }}" {{ 'selected' if prop_filter == p }}>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% if all_cities %}
+    <label>City
+      <select name="city" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for c in all_cities %}
+        <option value="{{ c }}" {{ 'selected' if city_filter == c }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% if all_zips %}
+    <label>ZIP
+      <select name="zip" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for z in all_zips %}
+        <option value="{{ z }}" {{ 'selected' if zip_filter == z }}>{{ z }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% if prop_filter or zip_filter or city_filter %}
+    <a class="btn sm" href="{{ url_for('documents_page') }}">Clear filters</a>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+
+{% if not categories %}
+  <p class="empty">No documents available yet.</p>
+{% else %}
+  {% for cat in categories %}
+  <div class="doc-category">
+    <h2 class="doc-cat-title">{{ cat.name }}</h2>
+    <div class="doc-grid">
+      {% for doc in cat.documents %}
+      <div class="doc-card {{ 'doc-available' if doc.available else 'doc-unavailable' }}">
+        <div class="doc-icon">
+          {% if doc.available %}&#128196;{% else %}&#128462;{% endif %}
+        </div>
+        <div class="doc-body">
+          <div class="doc-name">{{ doc.name }}</div>
+          {% if doc.description %}<div class="doc-desc">{{ doc.description }}</div>{% endif %}
+          {% if doc.property_ids or doc.zip_codes or doc.cities %}
+          <div class="doc-tags">
+            {% for pid in doc.property_ids %}<span class="doc-tag">Prop {{ pid }}</span>{% endfor %}
+            {% for city in doc.cities %}<span class="doc-tag">{{ city }}</span>{% endfor %}
+            {% for z in doc.zip_codes %}<span class="doc-tag">{{ z }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        <div class="doc-action">
+          {% if doc.available %}
+          <a class="btn sm primary" href="{{ url_for('document_download', filename=doc.filename) }}">↓ Download</a>
+          {% else %}
+          <span class="doc-soon">Coming soon</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+{% endblock %}
