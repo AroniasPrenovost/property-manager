@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · Property Manager{% endblock %}
+{% block title %}Dashboard · Prenovost Properties{% endblock %}
 {% block content %}
 
 {% if review_count %}
@@ -92,58 +92,6 @@
 </div>
 {% endif %}
 
-<!-- ── Year-end totals ─────────────────────────────────────────── -->
-<div class="page-head" style="margin-top:40px">
-  <h2 style="margin:0">Year-end totals</h2>
-  <form method="get" class="inline">
-    <label>Year
-      <select name="year" onchange="this.form.submit()">
-        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
-      </select>
-    </label>
-    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ {{ year }} Export</a>
-    <a class="btn" href="{{ url_for('export_full') }}">⬇ Full Export</a>
-  </form>
-</div>
-
-{% if not summary %}
-  <p class="empty">No receipts yet for {{ year }}. Scan one and it'll show up here automatically.</p>
-{% else %}
-<table class="grid">
-  <thead>
-    <tr>
-      <th>Property</th>
-      {% for c in categories %}<th class="num">{{ c|capitalize }}</th>{% endfor %}
-      <th class="num">Total</th>
-      <th class="num">#</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for prop, e in summary.items() %}
-    <tr>
-      <td>
-        <a href="{{ url_for('property_detail', prop=prop, year=year) }}"><strong>{{ prop }}</strong></a>
-        <div class="sub">{{ e.address or 'address not set' }}</div>
-        {% if e.needs_review %}<span class="pill warn">{{ e.needs_review }} to review</span>{% endif %}
-      </td>
-      {% for c in categories %}<td class="num">{{ e.categories.get(c, 0) | money }}</td>{% endfor %}
-      <td class="num"><strong>{{ e.total | money }}</strong></td>
-      <td class="num">{{ e.count }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-  <tfoot>
-    <tr>
-      <td>All properties</td>
-      {% for c in categories %}
-        <td class="num">{{ (summary.values() | sum(attribute='categories.' ~ c)) | money }}</td>
-      {% endfor %}
-      <td class="num"><strong>{{ grand_total | money }}</strong></td>
-      <td class="num">{{ summary.values() | sum(attribute='count') }}</td>
-    </tr>
-  </tfoot>
-</table>
-{% endif %}
 
 
 {% endblock %}

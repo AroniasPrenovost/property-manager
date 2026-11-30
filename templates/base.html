@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Property Manager{% endblock %}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Prenovost Properties — private property management dashboard for tracking receipts, expenses, rent, and documents.">
+  <title>{% block title %}Prenovost Properties{% endblock %}</title>
   <!-- Restore theme before first paint to avoid flash -->
   <script>
     (function(){
@@ -58,7 +60,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer>{{ now_year }} · Property Manager</footer>
+  <footer>&copy; {{ now_year }} Prenovost Properties</footer>
 
   <script>
     // Sync icon with current theme on load

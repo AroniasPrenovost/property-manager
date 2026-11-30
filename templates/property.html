@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
-{% block title %}{{ prop }} · Property Manager{% endblock %}
+{% block title %}{{ prop }} · Prenovost Properties{% endblock %}
 {% block content %}
 
 {%- set state_zip = [entry.state, entry.zip] | select | join(' ') -%}
