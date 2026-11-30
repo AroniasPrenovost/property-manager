@@ -112,6 +112,29 @@ CREATE TABLE IF NOT EXISTS mortgages (
     origination_date TEXT,
     notes            TEXT
 );
+
+CREATE TABLE IF NOT EXISTS appliances (
+    id              TEXT PRIMARY KEY,
+    property_number TEXT NOT NULL,
+    name            TEXT NOT NULL,
+    location        TEXT,
+    make            TEXT,
+    model           TEXT,
+    serial          TEXT,
+    manual_url      TEXT,
+    purchase_date   TEXT,
+    status          TEXT NOT NULL DEFAULT 'active',
+    notes           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS appliance_service (
+    id           TEXT PRIMARY KEY,
+    appliance_id TEXT NOT NULL REFERENCES appliances(id) ON DELETE CASCADE,
+    service_date TEXT NOT NULL,
+    description  TEXT,
+    cost         NUMERIC(10,2),
+    notes        TEXT
+);
 """
 
 

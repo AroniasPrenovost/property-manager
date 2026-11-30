@@ -140,13 +140,16 @@ def create_app() -> Flask:
         rent_history = storage.get_rent_history(prop)
         current_rate = storage.get_current_rent_rate(prop)
         mortgage = storage.get_mortgage(prop)
+        appliances = storage.get_appliances(prop)
+        for a in appliances:
+            a["service"] = storage.get_appliance_service(a["id"])
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
-            mortgage=mortgage,
+            mortgage=mortgage, appliances=appliances,
         )
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
@@ -617,6 +620,84 @@ def create_app() -> Flask:
         if not path.exists():
             abort(404)
         return send_from_directory(config.DOCUMENTS_DIR, safe, as_attachment=True)
+
+    # ---- Appliances --------------------------------------------------------
+    @app.route("/property/<prop>/appliances/add", methods=["POST"])
+    def add_appliance(prop):
+        f = request.form
+        a = storage.add_appliance(
+            prop,
+            name=f.get("name", "").strip(),
+            location=f.get("location", "").strip() or None,
+            make=f.get("make", "").strip() or None,
+            model=f.get("model", "").strip() or None,
+            serial=f.get("serial", "").strip() or None,
+            manual_url=f.get("manual_url", "").strip() or None,
+            purchase_date=f.get("purchase_date") or None,
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("add_appliance", "appliance", a["id"], prop=prop,
+               details={"name": f.get("name")})
+        flash("Appliance added.")
+        return redirect(url_for("property_detail", prop=prop) + "#appliances")
+
+    @app.route("/appliance/<aid>/update", methods=["POST"])
+    def update_appliance(aid):
+        f = request.form
+        prop = storage.get_appliance_prop(aid)
+        storage.update_appliance(
+            aid,
+            name=f.get("name", "").strip(),
+            location=f.get("location", "").strip() or None,
+            make=f.get("make", "").strip() or None,
+            model=f.get("model", "").strip() or None,
+            serial=f.get("serial", "").strip() or None,
+            manual_url=f.get("manual_url", "").strip() or None,
+            purchase_date=f.get("purchase_date") or None,
+            status=f.get("status") or "active",
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("update_appliance", "appliance", aid, prop=prop,
+               details={"name": f.get("name"), "status": f.get("status")})
+        flash("Appliance updated.")
+        return redirect(request.referrer or url_for("property_detail", prop=prop))
+
+    @app.route("/appliance/<aid>/delete", methods=["POST"])
+    def delete_appliance(aid):
+        prop = storage.get_appliance_prop(aid)
+        storage.delete_appliance(aid)
+        _audit("delete_appliance", "appliance", aid, prop=prop)
+        flash("Appliance removed.")
+        return redirect(url_for("property_detail", prop=prop) + "#appliances")
+
+    @app.route("/appliance/<aid>/service/add", methods=["POST"])
+    def add_appliance_service(aid):
+        f = request.form
+        prop = storage.get_appliance_prop(aid)
+        raw_cost = (f.get("cost") or "").strip()
+        try:
+            cost = float(raw_cost) if raw_cost else None
+        except ValueError:
+            cost = None
+        s = storage.add_appliance_service(
+            aid,
+            service_date=f.get("service_date", ""),
+            description=f.get("description", "").strip() or None,
+            cost=cost,
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("add_appliance_service", "appliance", aid, prop=prop,
+               details={"service_date": f.get("service_date")})
+        flash("Service record added.")
+        return redirect(request.referrer or url_for("property_detail", prop=prop))
+
+    @app.route("/appliance-service/<sid>/delete", methods=["POST"])
+    def delete_appliance_service(sid):
+        prop = storage.get_appliance_service_prop(sid)
+        storage.delete_appliance_service(sid)
+        _audit("delete_appliance_service", "appliance_service", sid, prop=prop)
+        flash("Service record removed.")
+        return redirect(request.referrer or url_for("index"))
 
     @app.route("/health")
     def health():
