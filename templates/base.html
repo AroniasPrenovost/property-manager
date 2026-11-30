@@ -20,7 +20,7 @@
       <span class="brand-name">Property Manager</span>
     </a>
     <nav>
-      <a href="{{ url_for('index') }}"           class="{{ 'active' if request.endpoint == 'index' }}">Dashboard</a>
+      <a href="{{ url_for('index') }}"           class="{{ 'active' if request.endpoint == 'index' }}">Properties</a>
       <a href="{{ url_for('receipts_page') }}" class="{{ 'active' if request.endpoint in ('receipts_page','categories_page','review') }}">
         Receipts{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}
       </a>
@@ -30,6 +30,7 @@
         <span id="theme-icon">☀</span>
       </button>
       {% if session.get('logged_in') %}
+      <span class="muted" style="font-size:12px">{{ session.get('username') }}</span>
       <form method="post" action="{{ url_for('logout') }}" style="display:inline;margin-left:4px">
         <button type="submit" class="btn-link">Log out</button>
       </form>

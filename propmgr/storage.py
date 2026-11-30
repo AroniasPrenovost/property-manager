@@ -621,7 +621,7 @@ def delete_rent_rate(rid: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def log_audit(action: str, entity_type: str, entity_id: str = None,
-              prop: str = None, details: dict = None) -> None:
+              prop: str = None, details: dict = None, username: str = None) -> None:
     import uuid, sys
     try:
         aid = str(uuid.uuid4())
@@ -629,11 +629,11 @@ def log_audit(action: str, entity_type: str, entity_id: str = None,
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO audit_log (id, action, entity_type, entity_id, prop, details)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    INSERT INTO audit_log (id, action, entity_type, entity_id, prop, details, username)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """,
                     (aid, action, entity_type, entity_id, prop,
-                     _json(details) if details else None),
+                     _json(details) if details else None, username),
                 )
     except Exception as exc:
         print(f"[audit] log_audit failed: {exc}", file=sys.stderr)

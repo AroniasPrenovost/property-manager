@@ -25,13 +25,25 @@ def create_app() -> Flask:
 
     db.init_schema()
 
-    _PASSWORD = os.environ.get("APP_PASSWORD")
+    # Build user table from env vars: APP_USER_1_NAME / APP_USER_1_PASS (slots 1–3)
+    _USERS = {}
+    for _i in ("1", "2", "3"):
+        _n = os.environ.get(f"APP_USER_{_i}_NAME", "").strip()
+        _p = os.environ.get(f"APP_USER_{_i}_PASS", "").strip()
+        if _n and _p:
+            _USERS[_n] = _p
+
+    _AUTH_ENABLED = bool(_USERS)
 
     _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static"}
 
+    def _audit(action, entity_type, entity_id=None, prop=None, details=None):
+        storage.log_audit(action, entity_type, entity_id, prop=prop,
+                          details=details, username=session.get("username"))
+
     @app.before_request
     def require_login():
-        if not _PASSWORD:
+        if not _AUTH_ENABLED:
             return
         if request.endpoint in _PUBLIC_ENDPOINTS:
             return
@@ -40,13 +52,16 @@ def create_app() -> Flask:
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
-        if not _PASSWORD:
+        if not _AUTH_ENABLED:
             return redirect(url_for("index"))
         if request.method == "POST":
-            if request.form.get("password") == _PASSWORD:
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            if _USERS.get(username) == password:
                 session["logged_in"] = True
+                session["username"] = username
                 return redirect(request.form.get("next") or url_for("index"))
-            flash("Incorrect password.")
+            flash("Incorrect username or password.")
         return render_template("login.html", next=request.args.get("next", ""))
 
     @app.route("/logout", methods=["POST"])
@@ -150,7 +165,7 @@ def create_app() -> Flask:
                                 owner=f.get("owner") or None,
                                 notes=f.get("notes") or None,
                                 status=f.get("status") or None)
-        storage.log_audit("update_property" if existed else "add_property",
+        _audit("update_property" if existed else "add_property",
                           "property", number, prop=number,
                           details={"address": f.get("address"), "owner": f.get("owner")})
         flash(f"Property #{number} {'updated' if existed else 'added'}.")
@@ -159,7 +174,7 @@ def create_app() -> Flask:
     @app.route("/properties/<prop>/delete", methods=["POST"])
     def remove_property(prop):
         if storage.delete_property(prop):
-            storage.log_audit("delete_property", "property", prop, prop=prop)
+            _audit("delete_property", "property", prop, prop=prop)
             flash(f"Property #{prop} removed from the list.")
         else:
             flash(f"Property #{prop} not found.")
@@ -248,7 +263,7 @@ def create_app() -> Flask:
             return redirect(url_for("receipts_page") + "?tab=categories")
         existed = name in [c["name"].lower() for c in storage.load_categories()["categories"]]
         storage.add_or_update_category(name, _parse_aliases(f.get("aliases")))
-        storage.log_audit("update_category" if existed else "add_category",
+        _audit("update_category" if existed else "add_category",
                           "category", name,
                           details={"aliases": f.get("aliases")})
         flash(f"Category '{name}' {'updated' if existed else 'added'}.")
@@ -257,7 +272,7 @@ def create_app() -> Flask:
     @app.route("/categories/<name>/update", methods=["POST"])
     def update_category(name):
         storage.add_or_update_category(name, _parse_aliases(request.form.get("aliases")))
-        storage.log_audit("update_category", "category", name,
+        _audit("update_category", "category", name,
                           details={"aliases": request.form.get("aliases")})
         flash(f"Category '{name}' updated.")
         return redirect(url_for("receipts_page") + "?tab=categories")
@@ -265,7 +280,7 @@ def create_app() -> Flask:
     @app.route("/categories/<name>/delete", methods=["POST"])
     def delete_category(name):
         if storage.delete_category(name):
-            storage.log_audit("delete_category", "category", name)
+            _audit("delete_category", "category", name)
             flash(f"Category '{name}' removed.")
         else:
             flash(f"Category '{name}' not found.")
@@ -275,7 +290,7 @@ def create_app() -> Flask:
     def set_category_fallback():
         fallback_val = request.form.get("fallback")
         storage.set_category_fallback(fallback_val)
-        storage.log_audit("update_fallback", "category", fallback_val or "none",
+        _audit("update_fallback", "category", fallback_val or "none",
                           details={"fallback": fallback_val})
         flash("Catch-all category updated.")
         return redirect(url_for("receipts_page") + "?tab=categories")
@@ -321,7 +336,7 @@ def create_app() -> Flask:
                     log_detail[k] = str(fields[k])
             if fields.get("amount") is not None:
                 log_detail["amount"] = str(fields["amount"])
-            storage.log_audit(action, "receipt", rid, prop=prop_num,
+            _audit(action, "receipt", rid, prop=prop_num,
                               details=log_detail or None)
             flash("Receipt updated.")
         return redirect(request.referrer or url_for("receipts_page"))
@@ -347,7 +362,7 @@ def create_app() -> Flask:
             "late": f.get("late") == "1",
         }
         storage.upsert_rent(prop, year, month, record)
-        storage.log_audit("save_rent", "rent", f"{prop}/{month}", prop=prop,
+        _audit("save_rent", "rent", f"{prop}/{month}", prop=prop,
                           details={"month": month,
                                    "amount": str(record["amount"]) if record.get("amount") is not None else None})
         flash("Rent saved.")
@@ -359,7 +374,7 @@ def create_app() -> Flask:
             abort(400)
         year = month[:4]
         if storage.delete_rent(prop, year, month):
-            storage.log_audit("delete_rent", "rent", f"{prop}/{month}", prop=prop,
+            _audit("delete_rent", "rent", f"{prop}/{month}", prop=prop,
                               details={"month": month})
             flash("Rent record deleted.")
         else:
@@ -382,7 +397,7 @@ def create_app() -> Flask:
             return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
         storage.add_rent_rate(prop, amount, effective_date,
                               (f.get("notes") or "").strip())
-        storage.log_audit("add_rent_rate", "rent_rate", f"{prop}/{effective_date}", prop=prop,
+        _audit("add_rent_rate", "rent_rate", f"{prop}/{effective_date}", prop=prop,
                           details={"monthly_amount": str(amount), "effective_date": effective_date})
         flash("Rent rate saved.")
         return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
@@ -390,7 +405,7 @@ def create_app() -> Flask:
     @app.route("/rent-rate/<rid>/delete", methods=["POST"])
     def delete_rent_rate(rid):
         storage.delete_rent_rate(rid)
-        storage.log_audit("delete_rent_rate", "rent_rate", rid)
+        _audit("delete_rent_rate", "rent_rate", rid)
         flash("Rent rate entry removed.")
         return redirect(request.referrer or url_for("index"))
 
@@ -404,7 +419,7 @@ def create_app() -> Flask:
             phone=(f.get("phone") or "").strip(),
             email=(f.get("email") or "").strip(),
         )
-        storage.log_audit("add_tenant", "tenant", tenant["id"], prop=prop,
+        _audit("add_tenant", "tenant", tenant["id"], prop=prop,
                           details={"name": f.get("name")})
         flash("Tenant added.")
         return redirect(url_for("property_detail", prop=prop) + "#tenants")
@@ -418,7 +433,7 @@ def create_app() -> Flask:
             phone=(f.get("phone") or "").strip(),
             email=(f.get("email") or "").strip(),
         )
-        storage.log_audit("update_tenant", "tenant", tid,
+        _audit("update_tenant", "tenant", tid,
                           details={"name": f.get("name")})
         flash("Tenant updated.")
         return redirect(request.referrer or url_for("index"))
@@ -426,7 +441,7 @@ def create_app() -> Flask:
     @app.route("/tenant/<tid>/delete", methods=["POST"])
     def delete_tenant(tid):
         storage.delete_tenant(tid)
-        storage.log_audit("delete_tenant", "tenant", tid)
+        _audit("delete_tenant", "tenant", tid)
         flash("Tenant removed.")
         return redirect(request.referrer or url_for("index"))
 
@@ -434,7 +449,7 @@ def create_app() -> Flask:
     def delete_receipt(rid):
         rec, prop_num, _year = storage.find_receipt(rid)
         if storage.delete_receipt(rid):
-            storage.log_audit("delete_receipt", "receipt", rid, prop=prop_num,
+            _audit("delete_receipt", "receipt", rid, prop=prop_num,
                               details={"property_number": prop_num} if prop_num else None)
             flash("Receipt deleted.")
         else:
@@ -466,7 +481,7 @@ def create_app() -> Flask:
             except ValueError:
                 pass
         storage.update_property(prop, **kwargs)
-        storage.log_audit("update_property", "property", prop, prop=prop,
+        _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})
         flash("Property updated.")
         return redirect(request.referrer
@@ -497,7 +512,7 @@ def create_app() -> Flask:
             origination_date=f.get("origination_date") or None,
             notes=f.get("notes") or None,
         )
-        storage.log_audit("save_mortgage", "mortgage", prop, prop=prop,
+        _audit("save_mortgage", "mortgage", prop, prop=prop,
                           details={"lender": f.get("lender"),
                                    "rate": f.get("interest_rate")})
         flash("Mortgage info saved.")
@@ -506,7 +521,7 @@ def create_app() -> Flask:
     @app.route("/property/<prop>/mortgage/delete", methods=["POST"])
     def delete_mortgage_route(prop):
         storage.delete_mortgage(prop)
-        storage.log_audit("delete_mortgage", "mortgage", prop, prop=prop)
+        _audit("delete_mortgage", "mortgage", prop, prop=prop)
         flash("Mortgage info removed.")
         return redirect(url_for("property_detail", prop=prop))
 

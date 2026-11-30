@@ -44,6 +44,7 @@
   <thead>
     <tr>
       <th>Time</th>
+      <th>User</th>
       <th>Action</th>
       <th>Type</th>
       <th>Entity</th>
@@ -54,6 +55,7 @@
     {% for row in rows %}
     <tr>
       <td class="audit-ts">{{ row.ts | ts_fmt }}</td>
+      <td class="muted">{{ row.username or '—' }}</td>
       <td>
         <span class="audit-action {% if 'delete' in row.action %}danger{% elif 'add' in row.action or 'confirm' in row.action %}ok{% else %}info{% endif %}">
           {{ action_labels.get(row.action, row.action) }}

@@ -92,7 +92,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
     entity_type TEXT NOT NULL,
     entity_id   TEXT,
     prop        TEXT,
-    details     JSONB
+    details     JSONB,
+    username    TEXT
 );
 
 CREATE INDEX IF NOT EXISTS audit_log_ts_idx   ON audit_log (ts DESC);
@@ -156,4 +157,7 @@ def init_schema() -> None:
                 )
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit NUMERIC(10,2)"
+            )
+            cur.execute(
+                "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS username TEXT"
             )
