@@ -571,7 +571,7 @@ def create_app() -> Flask:
             if docs:
                 categories.append({**cat, "documents": docs})
 
-        props = db.list_properties()
+        props = storage.load_registry()
         all_zips   = sorted({p.get("zip", "") for p in props.values() if p.get("zip")})
         all_cities = sorted({p.get("city", "") for p in props.values() if p.get("city")})
 
