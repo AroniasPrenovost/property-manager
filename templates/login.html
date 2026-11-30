@@ -6,34 +6,50 @@
   <title>Log in · Property Manager</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <style>
-    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .login-box {
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: 14px; padding: 36px 32px; width: 100%; max-width: 360px;
-      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .login-wrap { width: 100%; max-width: 380px; padding: 24px; }
+    .login-card {
+      background: var(--surface); border-radius: var(--radius-xl);
+      box-shadow: var(--elev-3); padding: 40px 36px;
     }
-    .login-box h1 { font-size: 18px; margin: 0 0 6px; }
-    .login-box p  { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
-    .login-box label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
-    .login-box input { width: 100%; margin-bottom: 16px; }
-    .login-box button { width: 100%; padding: 10px; font-size: 14px; }
+    .login-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700; margin-bottom: 20px;
+    }
+    .login-card h1 { font-size: 20px; margin-bottom: 4px; }
+    .login-card p  { color: var(--muted); font-size: 13.5px; margin-bottom: 28px; }
+    .login-card label {
+      display: block; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); margin-bottom: 5px;
+    }
+    .login-card input { width: 100%; margin-bottom: 20px; }
+    .login-card .btn  { width: 100%; justify-content: center; padding: 11px; font-size: 14px; }
+    .flash { margin-bottom: 20px; }
   </style>
 </head>
 <body>
-<div class="login-box">
-  <h1>Property Manager</h1>
-  <p>Enter your password to continue.</p>
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      <div class="flash" style="margin-bottom:16px">{% for m in messages %}<span>{{ m }}</span>{% endfor %}</div>
-    {% endif %}
-  {% endwith %}
-  <form method="post">
-    <input type="hidden" name="next" value="{{ next }}">
-    <label for="pw">Password</label>
-    <input type="password" id="pw" name="password" autofocus required>
-    <button type="submit" class="btn primary">Log in</button>
-  </form>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-icon">P</div>
+    <h1>Property Manager</h1>
+    <p>Sign in to continue</p>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash" style="background:var(--danger-tonal);color:var(--danger)">
+          {% for m in messages %}<span>{{ m }}</span>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <form method="post">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="pw">Password</label>
+      <input type="password" id="pw" name="password" autofocus required>
+      <button type="submit" class="btn primary">Sign in</button>
+    </form>
+  </div>
 </div>
 </body>
 </html>
