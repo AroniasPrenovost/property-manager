@@ -316,34 +316,42 @@ table.grid {
 .prop-item {
   background: var(--surface); border-radius: var(--radius-lg);
   box-shadow: var(--elev-1); overflow: hidden;
-  /* Left accent bar: always 3px wide, transparent → colored on hover/edit */
   border-left: 3px solid transparent;
   transition: box-shadow .18s, background .18s, border-color .18s;
 }
 .prop-item:hover {
   box-shadow: var(--elev-2);
-  background: #fafbff;
-  border-left-color: var(--primary);
+  background: var(--surface-1);        /* subtle grey, not bright blue */
+  border-left-color: var(--outline);   /* soft grey accent, not vivid blue */
 }
 .prop-item.editing {
   border-left-color: var(--primary-dark);
   box-shadow: 0 0 0 1px var(--primary-dark), var(--elev-2);
-  background: #fafbff;
+  background: var(--surface-1);
 }
 
 .prop-row {
+  position: relative;                  /* anchor for stretch link */
   display: grid;
   grid-template-columns: 68px 1fr 160px 90px 80px;
   gap: 20px; align-items: center;
-  padding: 15px 20px;
+  padding: 15px 20px; cursor: pointer;
+}
+
+/* Invisible full-row link — sits behind everything */
+.prop-row-link {
+  position: absolute; inset: 0; z-index: 0;
+  border-radius: var(--radius-lg);
 }
 
 .prop-num-link {
+  position: relative; z-index: 1;     /* sits above the stretch link */
   font-size: 20px; font-weight: 700; letter-spacing: -.03em;
-  color: var(--ink); text-decoration: none;
-  transition: color .15s;
+  color: var(--ink);
 }
-.prop-num-link:hover { color: var(--primary); text-decoration: none; }
+
+/* Edit button floats above the stretch link */
+.prop-actions-col { position: relative; z-index: 1; }
 
 .prop-addr-line { font-size: 14px; color: var(--ink-2); }
 .prop-meta-line { font-size: 12px; color: var(--muted); margin-top: 2px; }

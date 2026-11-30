@@ -54,9 +54,10 @@
   {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
   <div class="prop-item" id="dash-prop-{{ num }}">
     <div class="prop-row">
+      <a class="prop-row-link" href="{{ url_for('property_detail', prop=num) }}"
+         aria-label="View property {{ num }}{% if full_addr %} — {{ full_addr }}{% endif %}"></a>
       <div class="prop-num-col">
-        <a class="prop-num-link" href="{{ url_for('property_detail', prop=num) }}"
-           data-tip="{{ full_addr or 'No address set' }}">{{ num }}</a>
+        <span class="prop-num-link" data-tip="{{ full_addr or 'No address set' }}">{{ num }}</span>
       </div>
       <div class="prop-info-col">
         <div class="prop-addr-line">{{ full_addr or '—' }}</div>
@@ -69,8 +70,8 @@
       </div>
       <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
       <div class="prop-actions-col">
-        <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}')" data-prop="{{ num }}"
-                data-tip="Edit property #{{ num }}">Edit</button>
+        <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}'); event.preventDefault();"
+                data-prop="{{ num }}" data-tip="Edit property #{{ num }}">Edit</button>
       </div>
     </div>
     <div class="prop-edit-panel" id="dash-edit-panel-{{ num }}" hidden>
