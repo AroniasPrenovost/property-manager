@@ -464,6 +464,49 @@ def delete_rent(property_number: str, year, month: str) -> bool:
             return cur.rowcount > 0
 
 
+def get_month_rent_summary(year: str, month: str) -> dict:
+    """Return {property_number: {paid, late, amount, date_received}} for a given month."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT property_number, amount, date_received, late
+                FROM rent_payments
+                WHERE year = %s AND month = %s
+                """,
+                (str(year), str(month)),
+            )
+            return {
+                r["property_number"]: {
+                    "paid": True,
+                    "late": bool(r["late"]),
+                    "amount": r["amount"],
+                    "date_received": r["date_received"],
+                }
+                for r in cur.fetchall()
+            }
+
+
+def get_rent_tracked_properties() -> set:
+    """Return property numbers where rent status should be shown.
+
+    Includes rented/active-status properties plus any with rate history or payments.
+    """
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT number FROM properties
+                WHERE status IN ('rented', 'late_rent', 'notice_14', 'eviction')
+                UNION
+                SELECT DISTINCT property_number FROM rent_history
+                UNION
+                SELECT DISTINCT property_number FROM rent_payments
+                """
+            )
+            return {r["number"] for r in cur.fetchall()}
+
+
 # ---------------------------------------------------------------------------
 # Aggregations (logic unchanged — now backed by SQL queries above)
 # ---------------------------------------------------------------------------

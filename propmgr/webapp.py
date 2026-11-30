@@ -110,12 +110,20 @@ def create_app() -> Flask:
             p = str(r.get("property_number") or "_unknown")
             counts[p] = counts.get(p, 0) + 1
         props = sorted(reg.items(), key=lambda kv: kv[0])
+        today = datetime.now()
+        curr_year = today.strftime("%Y")
+        curr_month = today.strftime("%Y-%m")
+        rent_this_month = storage.get_month_rent_summary(curr_year, curr_month)
+        rent_tracked = storage.get_rent_tracked_properties()
         return render_template(
             "index.html",
             year=year, years=storage.available_years(),
             summary=summary, categories=storage.category_names(),
             grand_total=grand_total, review_count=review_count,
             props=props, counts=counts,
+            rent_this_month=rent_this_month,
+            rent_tracked=rent_tracked,
+            day_of_month=today.day,
         )
 
     # ---- Property detail ------------------------------------------------

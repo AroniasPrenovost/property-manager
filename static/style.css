@@ -333,7 +333,7 @@ table.grid {
 .prop-row {
   position: relative;                  /* anchor for stretch link */
   display: grid;
-  grid-template-columns: 68px 1fr 160px 90px 80px;
+  grid-template-columns: 68px 1fr 160px 90px 90px 80px;
   gap: 20px; align-items: center;
   padding: 15px 20px; cursor: pointer;
 }
@@ -555,6 +555,18 @@ table.grid {
 .status-notice_14 { background: #fce8d5; color: #9a3412; }
 .status-eviction  { background: var(--danger-tonal); color: var(--danger); }
 
+/* ── RENT STATUS (dashboard property list) ───────────────────── */
+.prop-rent-col { font-size: 12px; white-space: nowrap; }
+.rent-status-badge {
+  display: inline-flex; align-items: center;
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: .01em;
+  white-space: nowrap;
+}
+.rsb-paid    { background: #e6f4ea; color: #137333; }
+.rsb-late    { background: #fff3e0; color: #b06000; }
+.rsb-due     { background: #fff8e1; color: #8a6500; }
+.rsb-overdue { background: var(--danger-tonal); color: var(--danger); }
 
 /* ── RENT TABLE ──────────────────────────────────────────────── */
 .rent-table {

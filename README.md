@@ -5,9 +5,9 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 ## Screenshots
 
-**Dashboard** — year-end expense totals by property and category, year selector, one-click exports, and the full properties list with inline Add/Edit/Delete.
+**Dashboard** — the full properties list with per-property rent status indicators (**Paid** · **Late** · **Due** · **Overdue**), property status badges, receipt counts, and inline Add/Edit/Delete. Below the list: year-end expense totals by property and category, with year selector and one-click exports.
 
-**Property detail** — per-property deep-dive with mortgage info, lease details, rent tracker, tenant list, and expense receipts.
+**Property detail** — per-property deep-dive with mortgage info, lease details, monthly rent tracker (payment log, late flags, format), tenant list, and expense receipts.
 
 **Receipts** — two sub-tabs: *Review Queue* (AI-flagged receipts to confirm) and *Categories* (editable work-type list with aliases and catch-all fallback).
 
