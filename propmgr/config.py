@@ -26,6 +26,9 @@ def _expand(p: str) -> Path:
     return Path(os.path.expanduser(p)).resolve()
 
 
+# --- Database ---
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+
 # --- OpenAI ---
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
@@ -73,8 +76,9 @@ SCANNER_VOLUME = os.getenv("SCANNER_VOLUME", "").strip()
 IMPORT_POLL_SECONDS = int(os.getenv("IMPORT_POLL_SECONDS", "4"))
 
 # --- Web UI ---
-WEB_HOST = os.getenv("WEB_HOST", "127.0.0.1")
-WEB_PORT = int(os.getenv("WEB_PORT", "5000"))
+# Railway injects PORT; fall back to WEB_PORT for local dev.
+WEB_HOST = os.getenv("WEB_HOST", "0.0.0.0")
+WEB_PORT = int(os.getenv("PORT", os.getenv("WEB_PORT", "5000")))
 
 # --- Misc ---
 NOTIFY = os.getenv("NOTIFY", "true").lower() in ("1", "true", "yes", "on")

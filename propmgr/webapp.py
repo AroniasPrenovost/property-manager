@@ -1,11 +1,12 @@
 """Simple local web UI: dashboard, per-property detail, review queue, Excel export."""
+import os
 import re
 from datetime import datetime
 
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_file, send_from_directory, url_for)
 
-from . import config, export_excel, storage
+from . import config, db, export_excel, storage
 
 _MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 
@@ -19,7 +20,9 @@ def create_app() -> Flask:
     app = Flask(__name__,
                 template_folder=str(config.BASE_DIR / "templates"),
                 static_folder=str(config.BASE_DIR / "static"))
-    app.secret_key = "property-manager-local"  # local single-user app
+    app.secret_key = os.environ.get("SECRET_KEY", "property-manager-local")
+
+    db.init_schema()
 
     @app.template_filter("money")
     def money(v):

@@ -7,3 +7,4 @@ python-dotenv>=1.0
 pillow>=10.0
 pillow-heif>=0.16
 pymupdf>=1.24
+psycopg2-binary>=2.9

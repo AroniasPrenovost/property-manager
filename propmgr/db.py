@@ -1,0 +1,105 @@
+"""Database connection pool and schema bootstrap.
+
+Requires DATABASE_URL in the environment (set via .env locally or Railway's
+injected env var in production).
+"""
+import os
+from contextlib import contextmanager
+
+import psycopg2
+import psycopg2.extras
+import psycopg2.pool
+
+_pool = None
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS properties (
+    number  TEXT PRIMARY KEY,
+    address TEXT,
+    owner   TEXT,
+    notes   TEXT,
+    status  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+    name        TEXT PRIMARY KEY,
+    aliases     JSONB    NOT NULL DEFAULT '[]',
+    is_fallback BOOLEAN  NOT NULL DEFAULT FALSE,
+    position    INTEGER  NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS receipts (
+    id               TEXT PRIMARY KEY,
+    property_number  TEXT,
+    property_address TEXT,
+    property_known   BOOLEAN,
+    year             TEXT,
+    category         TEXT,
+    amount           NUMERIC(12,2),
+    amount_basis     TEXT,
+    is_item_circled  BOOLEAN,
+    vendor           TEXT,
+    receipt_date     TEXT,
+    confidence       NUMERIC,
+    notes            TEXT,
+    needs_review     BOOLEAN NOT NULL DEFAULT FALSE,
+    review_reasons   JSONB   NOT NULL DEFAULT '[]',
+    agreement        NUMERIC,
+    runs             JSONB,
+    source_image     TEXT,
+    preview_image    TEXT,
+    source_filename  TEXT,
+    source_hash      TEXT,
+    model            TEXT,
+    scanned_at       TEXT,
+    edited           BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS rent_payments (
+    property_number TEXT    NOT NULL,
+    year            TEXT    NOT NULL,
+    month           TEXT    NOT NULL,
+    amount          NUMERIC(12,2),
+    date_received   TEXT,
+    format          TEXT,
+    late            BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (property_number, year, month)
+);
+"""
+
+
+def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
+    global _pool
+    if _pool is None:
+        url = os.environ.get("DATABASE_URL")
+        if not url:
+            raise RuntimeError(
+                "DATABASE_URL is not set. Add it to your .env file or Railway environment."
+            )
+        _pool = psycopg2.pool.ThreadedConnectionPool(
+            1, 10, url,
+            cursor_factory=psycopg2.extras.RealDictCursor,
+        )
+    return _pool
+
+
+@contextmanager
+def get_conn():
+    """Yield a connection from the pool; commit on success, rollback on error."""
+    pool = _get_pool()
+    conn = pool.getconn()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        pool.putconn(conn)
+
+
+def init_schema() -> None:
+    """Create tables if they don't exist. Safe to call on every startup."""
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(_SCHEMA)
