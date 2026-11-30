@@ -77,6 +77,16 @@ def create_app() -> Flask:
         except (ValueError, TypeError):
             return "—"
 
+    @app.template_filter("fmt_date")
+    def fmt_date(v):
+        if not v:
+            return "—"
+        try:
+            from datetime import date as _date
+            return _date.fromisoformat(str(v)).strftime("%b %-d, %Y")
+        except (ValueError, TypeError):
+            return str(v)
+
     @app.template_filter("appliance_age")
     def appliance_age(purchase_date):
         if not purchase_date:
