@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Receipts · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <h1>Receipt Mgmt</h1>
+</div>
+
+<div class="rtab-bar">
+  <button class="rtab-btn" data-tab="review" onclick="switchTab('review')">
+    Review Queue{% if records %} <span class="badge">{{ records|length }}</span>{% endif %}
+  </button>
+  <button class="rtab-btn" data-tab="categories" onclick="switchTab('categories')">
+    Categories
+  </button>
+</div>
+
+<!-- ── Review Queue ────────────────────────────────────────────── -->
+<div class="rtab-panel" id="rtab-review">
+  {% if not records %}
+    <p class="empty">Nothing to review — every receipt was read confidently.</p>
+  {% else %}
+    <p class="sub" style="margin-bottom:16px">The 3 reads disagreed on these. Check the image, fix anything wrong, then Confirm.</p>
+    <div class="cards">
+      {% for rec in records %}{{ m.receipt_card(rec, category_names) }}{% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- ── Categories ─────────────────────────────────────────────── -->
+<div class="rtab-panel" id="rtab-categories">
+  <p class="sub" style="margin-bottom:20px">The work types written on receipts — these drive the columns, the Excel export, and what the AI is allowed to pick.</p>
+
+  <details class="prop-edit" {% if not categories %}open{% endif %}>
+    <summary>+ Add a category</summary>
+    <form method="post" action="{{ url_for('add_category') }}" class="fields" style="margin-top:16px">
+      <label>Name <input name="name" placeholder="e.g. roofing" required></label>
+      <label class="wide">Aliases <span class="hint">comma-separated words the AI might read instead</span>
+        <input name="aliases" placeholder="roof, shingles">
+      </label>
+      <div class="actions"><button class="btn primary">Add category</button></div>
+    </form>
+  </details>
+
+  {% if not categories %}
+    <p class="empty">No categories yet. Add one above.</p>
+  {% else %}
+
+  <form method="post" action="{{ url_for('set_category_fallback') }}" class="inline" style="margin:0 0 14px">
+    <label>Catch-all category
+      <select name="fallback" onchange="this.form.submit()">
+        <option value="">— none (flag for review) —</option>
+        {% for c in categories %}
+          <option value="{{ c.name }}" {{ 'selected' if fallback == c.name }}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <span class="sub">Anything the AI can't match goes here.</span>
+  </form>
+
+  <table class="grid">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Aliases</th>
+        <th>Edit</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in categories %}
+      <tr>
+        <td>
+          <strong>{{ c.name|capitalize }}</strong>
+          {% if fallback == c.name %}<span class="pill warn">catch-all</span>{% endif %}
+        </td>
+        <td>{{ c.aliases|join(', ') }}{% if not c.aliases %}<span class="sub">none</span>{% endif %}</td>
+        <td>
+          <details class="prop-edit">
+            <summary>Edit</summary>
+            <form method="post" action="{{ url_for('update_category', name=c.name) }}" class="fields" style="margin-top:12px">
+              <label class="wide">Aliases <span class="hint">comma-separated</span>
+                <input name="aliases" value="{{ c.aliases|join(', ') }}">
+              </label>
+              <div class="actions">
+                <button class="btn primary">Save</button>
+                <button class="btn danger" formaction="{{ url_for('delete_category', name=c.name) }}"
+                        formmethod="post"
+                        onclick="return confirm('Remove the \'{{ c.name }}\' category? Existing receipts keep their label but it drops off the totals columns.')">
+                  Delete
+                </button>
+              </div>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.rtab-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  document.querySelectorAll('.rtab-panel').forEach(function(p) {
+    p.style.display = p.id === 'rtab-' + name ? '' : 'none';
+  });
+  history.replaceState(null, '', location.pathname + '?tab=' + name);
+}
+var initTab = new URLSearchParams(location.search).get('tab') || 'review';
+switchTab(initTab);
+</script>
+
+{% endblock %}

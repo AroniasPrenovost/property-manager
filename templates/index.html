@@ -18,7 +18,7 @@
 {% if review_count %}
 <div class="callout">
   ⚠ {{ review_count }} receipt(s) need review.
-  <a href="{{ url_for('review') }}">Review them →</a>
+  <a href="{{ url_for('receipts_page') }}">Review them →</a>
 </div>
 {% endif %}
 
@@ -60,5 +60,110 @@
   </tfoot>
 </table>
 {% endif %}
+
+<!-- ── Properties ─────────────────────────────────────────────── -->
+<div class="page-head" style="margin-top:40px">
+  <div>
+    <h2 style="margin:0">Properties</h2>
+    <p class="sub">Matched to the number your manager writes on receipts.</p>
+  </div>
+  <button class="btn primary" onclick="document.getElementById('dash-add-form').toggleAttribute('hidden')">+ Add property</button>
+</div>
+
+<div id="dash-add-form" {% if props %}hidden{% endif %} style="background:var(--surface);border:1px solid var(--outline-2);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:20px;box-shadow:var(--elev-1)">
+  <h2 style="margin:0 0 16px">Add a property</h2>
+  <form method="post" action="{{ url_for('add_property') }}" class="fields">
+    <label>Number <span class="hint">digits on receipt</span>
+      <input name="number" inputmode="numeric" placeholder="3445" required>
+    </label>
+    <label>Owner <input name="owner" placeholder="optional"></label>
+    <label class="wide">Street address <input name="address" placeholder="123 Main St"></label>
+    <label>City <input name="city" placeholder=""></label>
+    <label>State <input name="state" placeholder="WA"></label>
+    <label>ZIP <input name="zip" placeholder="98406"></label>
+    <label>Status
+      <select name="status">
+        <option value="">—</option>
+        {% for key, label in property_statuses.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+    <div class="actions">
+      <button class="btn primary">Add property</button>
+      <button type="button" class="btn" onclick="document.getElementById('dash-add-form').setAttribute('hidden','')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+{% if not props %}
+  <p class="empty" style="padding:32px 0">No properties yet — add the first one above.</p>
+{% else %}
+<div class="prop-list">
+  {% for num, info in props %}
+  {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
+  {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
+  <div class="prop-item" id="dash-prop-{{ num }}">
+    <div class="prop-row">
+      <div class="prop-num-col">
+        <a class="prop-num-link" href="{{ url_for('property_detail', prop=num) }}">{{ num }}</a>
+      </div>
+      <div class="prop-info-col">
+        <div class="prop-addr-line">{{ full_addr or '—' }}</div>
+        {% if info.owner %}<div class="prop-meta-line">{{ info.owner }}</div>{% endif %}
+      </div>
+      <div class="prop-status-col">
+        {% if info.status %}
+        <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
+        {% endif %}
+      </div>
+      <div class="prop-count-col">{{ counts.get(num, 0) }} receipts</div>
+      <div class="prop-actions-col">
+        <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}')" data-prop="{{ num }}">Edit</button>
+      </div>
+    </div>
+    <div class="prop-edit-panel" id="dash-edit-panel-{{ num }}" hidden>
+      <form method="post" action="{{ url_for('update_property', prop=num) }}" class="fields">
+        <label class="wide">Street address <input name="address" value="{{ info.address or '' }}"></label>
+        <label>City <input name="city" value="{{ info.city or '' }}"></label>
+        <label>State <input name="state" value="{{ info.state or '' }}"></label>
+        <label>ZIP <input name="zip" value="{{ info.zip or '' }}"></label>
+        <label>Owner <input name="owner" value="{{ info.owner or '' }}"></label>
+        <label>Status
+          <select name="status">
+            <option value="">—</option>
+            {% for key, label in property_statuses.items() %}
+            <option value="{{ key }}" {{ 'selected' if info.status == key }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="wide">Notes <input name="notes" value="{{ info.notes or '' }}"></label>
+        <div class="actions">
+          <button class="btn primary">Save</button>
+          <button type="button" class="btn" onclick="toggleDashEdit('{{ num }}')">Cancel</button>
+          <button class="btn danger" style="margin-left:auto"
+                  formaction="{{ url_for('remove_property', prop=num) }}"
+                  formmethod="post"
+                  onclick="return confirm('Remove property #{{ num }}? Its receipts stay on file.')">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script>
+function toggleDashEdit(num) {
+  var panel = document.getElementById('dash-edit-panel-' + num);
+  var item  = document.getElementById('dash-prop-' + num);
+  var btn   = item.querySelector('.btn-edit');
+  var hidden = panel.hasAttribute('hidden');
+  panel.toggleAttribute('hidden', !hidden);
+  item.classList.toggle('editing', hidden);
+  btn.textContent = hidden ? 'Close' : 'Edit';
+}
+</script>
 
 {% endblock %}

@@ -397,6 +397,26 @@ table.grid {
   .tenant-actions { justify-content: flex-start; }
 }
 
+/* ── RECEIPT MGMT TABS ───────────────────────────────────────── */
+.rtab-bar {
+  display: flex; gap: 2px;
+  border-bottom: 2px solid var(--outline-2);
+  margin-bottom: 24px;
+}
+.rtab-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 500 14px 'Roboto', sans-serif;
+  padding: 10px 20px; border: none; background: none;
+  color: var(--muted); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.rtab-btn:hover { color: var(--ink); background: var(--surface-1); }
+.rtab-btn.active { color: var(--primary-dark); font-weight: 700; border-bottom-color: var(--primary); }
+
+
 /* ── RECEIPT CARDS ───────────────────────────────────────────── */
 .cards { display: flex; flex-direction: column; gap: 12px; }
 .card {

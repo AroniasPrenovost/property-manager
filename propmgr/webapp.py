@@ -80,11 +80,18 @@ def create_app() -> Flask:
         summary = storage.year_summary(year)
         review_count = len(storage.needs_review_records())
         grand_total = storage.sum_amounts(e["total"] for e in summary.values())
+        reg = storage.load_registry()
+        counts = {}
+        for r in storage.all_records():
+            p = str(r.get("property_number") or "_unknown")
+            counts[p] = counts.get(p, 0) + 1
+        props = sorted(reg.items(), key=lambda kv: kv[0])
         return render_template(
             "index.html",
             year=year, years=storage.available_years(),
             summary=summary, categories=storage.category_names(),
             grand_total=grand_total, review_count=review_count,
+            props=props, counts=counts,
         )
 
     # ---- Property detail ------------------------------------------------
@@ -149,13 +156,26 @@ def create_app() -> Flask:
             flash(f"Property #{prop} not found.")
         return redirect(url_for("properties"))
 
-    # ---- Categories (user-editable) -------------------------------------
+    # ---- Receipts (review queue + categories) ---------------------------
+    @app.route("/receipts")
+    def receipts_page():
+        records = storage.needs_review_records()
+        records.sort(key=lambda r: r.get("scanned_at") or "", reverse=True)
+        data = storage.load_categories()
+        return render_template("receipts.html",
+                               records=records,
+                               categories=data["categories"],
+                               category_names=storage.category_names(),
+                               fallback=data.get("fallback"))
+
+    # Legacy redirects so old bookmarks keep working
     @app.route("/categories")
     def categories_page():
-        data = storage.load_categories()
-        return render_template("categories.html",
-                               categories=data["categories"],
-                               fallback=data.get("fallback"))
+        return redirect(url_for("receipts_page") + "?tab=categories")
+
+    @app.route("/review")
+    def review():
+        return redirect(url_for("receipts_page"))
 
     @app.route("/categories/add", methods=["POST"])
     def add_category():
@@ -163,17 +183,17 @@ def create_app() -> Flask:
         name = (f.get("name") or "").strip().lower()
         if not name:
             flash("Enter a category name.")
-            return redirect(url_for("categories_page"))
+            return redirect(url_for("receipts_page") + "?tab=categories")
         existed = name in [c["name"].lower() for c in storage.load_categories()["categories"]]
         storage.add_or_update_category(name, _parse_aliases(f.get("aliases")))
         flash(f"Category '{name}' {'updated' if existed else 'added'}.")
-        return redirect(url_for("categories_page"))
+        return redirect(url_for("receipts_page") + "?tab=categories")
 
     @app.route("/categories/<name>/update", methods=["POST"])
     def update_category(name):
         storage.add_or_update_category(name, _parse_aliases(request.form.get("aliases")))
         flash(f"Category '{name}' updated.")
-        return redirect(url_for("categories_page"))
+        return redirect(url_for("receipts_page") + "?tab=categories")
 
     @app.route("/categories/<name>/delete", methods=["POST"])
     def delete_category(name):
@@ -181,21 +201,13 @@ def create_app() -> Flask:
             flash(f"Category '{name}' removed.")
         else:
             flash(f"Category '{name}' not found.")
-        return redirect(url_for("categories_page"))
+        return redirect(url_for("receipts_page") + "?tab=categories")
 
     @app.route("/categories/fallback", methods=["POST"])
     def set_category_fallback():
         storage.set_category_fallback(request.form.get("fallback"))
         flash("Catch-all category updated.")
-        return redirect(url_for("categories_page"))
-
-    # ---- Review queue ---------------------------------------------------
-    @app.route("/review")
-    def review():
-        records = storage.needs_review_records()
-        records.sort(key=lambda r: r.get("scanned_at") or "", reverse=True)
-        return render_template("review.html", records=records,
-                               categories=storage.category_names())
+        return redirect(url_for("receipts_page") + "?tab=categories")
 
     # ---- Mutations ------------------------------------------------------
     @app.route("/receipt/<rid>/update", methods=["POST"])
@@ -231,7 +243,7 @@ def create_app() -> Flask:
             flash("Receipt not found.")
         else:
             flash("Receipt updated.")
-        return redirect(request.referrer or url_for("review"))
+        return redirect(request.referrer or url_for("receipts_page"))
 
     # ---- Rent payments --------------------------------------------------
     @app.route("/property/<prop>/rent", methods=["POST"])
