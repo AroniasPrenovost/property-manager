@@ -37,6 +37,17 @@
       </select>
     </label>
     <label class="wide">Notes <input name="notes" value="{{ entry.notes or '' }}"></label>
+    <label>Lease type
+      <select name="lease_type">
+        <option value="">—</option>
+        {% for t in ['Annual', 'Month-to-Month', 'Other'] %}
+        <option value="{{ t }}" {{ 'selected' if entry.lease_type == t }}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Lease start <input name="lease_start" type="date" value="{{ entry.lease_start or '' }}"></label>
+    <label>Lease end <input name="lease_end" type="date" value="{{ entry.lease_end or '' }}"></label>
+    <label>Security deposit ($) <input name="security_deposit" type="number" step="0.01" min="0" value="{{ entry.security_deposit or '' }}"></label>
     <div class="actions"><button class="btn primary">Save</button></div>
   </form>
 </details>
@@ -101,6 +112,98 @@
   {% else %}
   <p style="color:var(--muted);font-size:13.5px;padding:16px 0">No tenants added yet.</p>
   {% endif %}
+</div>
+
+<!-- ── MORTGAGE ──────────────────────────────────────────── -->
+<div id="mortgage" style="margin-bottom:28px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div>
+      <h2 style="margin:0">Mortgage</h2>
+      {% if mortgage %}
+      <p class="sub">{% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-yr {% endif %}{{ mortgage.loan_type or '' }}{% if mortgage.lender %} · {% if mortgage.lender_url %}<a href="{{ mortgage.lender_url }}" target="_blank" rel="noopener">{{ mortgage.lender }}</a>{% else %}{{ mortgage.lender }}{% endif %}{% endif %}</p>
+      {% else %}
+      <p class="sub">No mortgage info on file</p>
+      {% endif %}
+    </div>
+    <button class="btn tonal sm"
+            onclick="document.getElementById('mortgage-form').toggleAttribute('hidden')">
+      {{ '✎ Edit' if mortgage else '+ Add' }} mortgage
+    </button>
+  </div>
+
+  {% if mortgage %}
+  <div class="mort-grid" style="margin-bottom:14px">
+    <div class="mort-stat">
+      <span>Interest Rate</span>
+      <strong>{% if mortgage.interest_rate %}{{ '%.3f'|format(mortgage.interest_rate|float) }}%{% else %}—{% endif %}</strong>
+    </div>
+    <div class="mort-stat">
+      <span>Monthly P&amp;I</span>
+      <strong>{{ mortgage.monthly_payment | money }}</strong>
+    </div>
+    <div class="mort-stat">
+      <span>Original Amount</span>
+      <strong>{{ mortgage.original_amount | money }}</strong>
+    </div>
+    <div class="mort-stat">
+      <span>Loan Type</span>
+      <strong>{{ mortgage.loan_type or '—' }}</strong>
+    </div>
+    <div class="mort-stat">
+      <span>Term</span>
+      <strong>{% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-year{% else %}—{% endif %}</strong>
+    </div>
+    <div class="mort-stat">
+      <span>Originated</span>
+      <strong>{{ mortgage.origination_date or '—' }}</strong>
+    </div>
+    {% if mortgage.notes %}
+    <div class="mort-stat" style="grid-column:1/-1">
+      <span>Notes</span>
+      <strong style="font-size:14px;font-weight:400">{{ mortgage.notes }}</strong>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div id="mortgage-form" {% if mortgage %}hidden{% endif %} style="background:var(--surface-1);border-radius:var(--radius);padding:20px;box-shadow:var(--elev-1)">
+    <form method="post" action="{{ url_for('save_mortgage', prop=prop) }}" class="fields">
+      <label>Lender <input name="lender" value="{{ mortgage.lender or '' if mortgage else '' }}" placeholder="Chase Bank"></label>
+      <label>Lender website <input name="lender_url" type="url" value="{{ mortgage.lender_url or '' if mortgage else '' }}" placeholder="https://chasemortgage.com"></label>
+      <label>Loan type
+        <select name="loan_type">
+          <option value="">—</option>
+          {% for t in ['Conventional', 'FHA', 'VA', 'USDA', 'Jumbo', 'Other'] %}
+          <option value="{{ t }}" {{ 'selected' if mortgage and mortgage.loan_type == t }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Loan term
+        <select name="loan_term_years">
+          <option value="">—</option>
+          {% for t in [10, 15, 20, 25, 30] %}
+          <option value="{{ t }}" {{ 'selected' if mortgage and mortgage.loan_term_years == t }}>{{ t }}-year</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Interest rate (%) <input name="interest_rate" type="number" step="0.001" value="{{ mortgage.interest_rate or '' if mortgage else '' }}" placeholder="6.500"></label>
+      <label>Monthly P&amp;I ($) <input name="monthly_payment" type="number" step="0.01" value="{{ mortgage.monthly_payment or '' if mortgage else '' }}" placeholder="1847.00"></label>
+      <label>Original amount ($) <input name="original_amount" type="number" step="0.01" value="{{ mortgage.original_amount or '' if mortgage else '' }}" placeholder="285000.00"></label>
+      <label>Origination date <input name="origination_date" type="date" value="{{ mortgage.origination_date or '' if mortgage else '' }}"></label>
+      <label class="wide">Notes <input name="notes" value="{{ mortgage.notes or '' if mortgage else '' }}" placeholder="e.g. Refinanced 2022"></label>
+      <div class="actions">
+        <button class="btn primary">Save mortgage</button>
+        <button type="button" class="btn outlined"
+                onclick="document.getElementById('mortgage-form').setAttribute('hidden','')">Cancel</button>
+        {% if mortgage %}
+        <button class="btn danger" style="margin-left:auto"
+                formaction="{{ url_for('delete_mortgage_route', prop=prop) }}"
+                formmethod="post"
+                onclick="return confirm('Remove mortgage info for property {{ prop }}?')">Remove</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- ── MONTHLY RENT RATE ────────────────────────────────── -->

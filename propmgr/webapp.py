@@ -114,12 +114,14 @@ def create_app() -> Flask:
         tenants = storage.get_tenants(prop)
         rent_history = storage.get_rent_history(prop)
         current_rate = storage.get_current_rent_rate(prop)
+        mortgage = storage.get_mortgage(prop)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
+            mortgage=mortgage,
         )
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
@@ -193,6 +195,8 @@ def create_app() -> Flask:
         "delete_tenant":    "Tenant Deleted",
         "add_rent_rate":    "Rent Rate Added",
         "delete_rent_rate": "Rent Rate Deleted",
+        "save_mortgage":    "Mortgage Saved",
+        "delete_mortgage":  "Mortgage Removed",
     }
     _TYPE_LABELS = {
         "receipt":   "Receipt",
@@ -201,6 +205,7 @@ def create_app() -> Flask:
         "rent":      "Rent",
         "rent_rate": "Rent Rate",
         "tenant":    "Tenant",
+        "mortgage":  "Mortgage",
     }
     _AUDIT_LIMIT = 500
 
@@ -438,20 +443,71 @@ def create_app() -> Flask:
     @app.route("/property/<prop>/update", methods=["POST"])
     def update_property(prop):
         f = request.form
-        storage.update_property(prop,
-                                address=f.get("address", ""),
-                                city=f.get("city", ""),
-                                state=f.get("state", ""),
-                                zip=f.get("zip", ""),
-                                owner=f.get("owner", ""),
-                                notes=f.get("notes", ""),
-                                status=f.get("status") or None)
+        kwargs = dict(
+            address=f.get("address", ""),
+            city=f.get("city", ""),
+            state=f.get("state", ""),
+            zip=f.get("zip", ""),
+            owner=f.get("owner", ""),
+            notes=f.get("notes", ""),
+            status=f.get("status") or None,
+        )
+        # Lease fields are only submitted from the property detail form, not the
+        # dashboard edit panel — check presence to avoid wiping them on dashboard saves.
+        if "lease_start" in f:
+            kwargs["lease_start"] = f.get("lease_start") or None
+            kwargs["lease_end"]   = f.get("lease_end") or None
+            kwargs["lease_type"]  = f.get("lease_type") or None
+        if "security_deposit" in f:
+            raw = (f.get("security_deposit") or "").strip()
+            try:
+                kwargs["security_deposit"] = float(raw) if raw else None
+            except ValueError:
+                pass
+        storage.update_property(prop, **kwargs)
         storage.log_audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})
         flash("Property updated.")
-        # Return to wherever the edit was made (properties list or detail page).
         return redirect(request.referrer
                         or url_for("property_detail", prop=prop, year=request.args.get("year")))
+
+    # ---- Mortgage -------------------------------------------------------
+    @app.route("/property/<prop>/mortgage/save", methods=["POST"])
+    def save_mortgage(prop):
+        f = request.form
+
+        def _num(key):
+            v = (f.get(key) or "").strip()
+            try:
+                return float(v) if v else None
+            except ValueError:
+                return None
+
+        term_raw = (f.get("loan_term_years") or "").strip()
+        storage.upsert_mortgage(
+            prop,
+            lender=f.get("lender") or None,
+            lender_url=f.get("lender_url") or None,
+            loan_type=f.get("loan_type") or None,
+            original_amount=_num("original_amount"),
+            interest_rate=_num("interest_rate"),
+            loan_term_years=int(term_raw) if term_raw.isdigit() else None,
+            monthly_payment=_num("monthly_payment"),
+            origination_date=f.get("origination_date") or None,
+            notes=f.get("notes") or None,
+        )
+        storage.log_audit("save_mortgage", "mortgage", prop, prop=prop,
+                          details={"lender": f.get("lender"),
+                                   "rate": f.get("interest_rate")})
+        flash("Mortgage info saved.")
+        return redirect(url_for("property_detail", prop=prop) + "#mortgage")
+
+    @app.route("/property/<prop>/mortgage/delete", methods=["POST"])
+    def delete_mortgage_route(prop):
+        storage.delete_mortgage(prop)
+        storage.log_audit("delete_mortgage", "mortgage", prop, prop=prop)
+        flash("Mortgage info removed.")
+        return redirect(url_for("property_detail", prop=prop))
 
     # ---- Export ---------------------------------------------------------
     _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

@@ -97,6 +97,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 CREATE INDEX IF NOT EXISTS audit_log_ts_idx   ON audit_log (ts DESC);
 CREATE INDEX IF NOT EXISTS audit_log_prop_idx ON audit_log (prop);
+
+CREATE TABLE IF NOT EXISTS mortgages (
+    id               TEXT PRIMARY KEY,
+    property_number  TEXT NOT NULL UNIQUE,
+    lender           TEXT,
+    lender_url       TEXT,
+    loan_type        TEXT,
+    original_amount  NUMERIC(14,2),
+    interest_rate    NUMERIC(7,3),
+    loan_term_years  INTEGER,
+    monthly_payment  NUMERIC(10,2),
+    origination_date TEXT,
+    notes            TEXT
+);
 """
 
 
@@ -136,7 +150,10 @@ def init_schema() -> None:
         with conn.cursor() as cur:
             cur.execute(_SCHEMA)
             # Migration: add columns added after initial deploy
-            for col in ("city", "state", "zip"):
+            for col in ("city", "state", "zip", "lease_start", "lease_end", "lease_type"):
                 cur.execute(
                     f"ALTER TABLE properties ADD COLUMN IF NOT EXISTS {col} TEXT"
                 )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS security_deposit NUMERIC(10,2)"
+            )

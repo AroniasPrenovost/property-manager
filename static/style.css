@@ -440,6 +440,36 @@ table.grid {
 }
 
 
+/* ── MORTGAGE GRID ───────────────────────────────────────────── */
+.mort-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--outline-2);
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--elev-1);
+}
+.mort-stat {
+  background: var(--surface);
+  padding: 16px 20px;
+}
+.mort-stat span {
+  display: block;
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted); margin-bottom: 5px;
+}
+.mort-stat strong {
+  font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--ink);
+}
+.mort-stat strong a { color: var(--primary); font-weight: 700; }
+
+@media (max-width: 720px) {
+  .mort-grid { grid-template-columns: 1fr 1fr; }
+}
+
+
 /* ── AUDIT LOG ───────────────────────────────────────────────── */
 .audit-filters {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;

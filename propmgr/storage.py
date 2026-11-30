@@ -102,13 +102,16 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
+_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type"
+
+
 def get_property(number: str) -> dict | None:
     if not number:
         return None
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT address, city, state, zip, owner, notes, status FROM properties WHERE number = %s",
+                f"SELECT {_PROP_COLS} FROM properties WHERE number = %s",
                 (str(number),),
             )
             return _row(cur.fetchone())
@@ -128,14 +131,16 @@ def ensure_property(number: str) -> dict:
                 (number,),
             )
             cur.execute(
-                "SELECT address, city, state, zip, owner, notes, status FROM properties WHERE number = %s",
+                f"SELECT {_PROP_COLS} FROM properties WHERE number = %s",
                 (number,),
             )
             return _row(cur.fetchone())
 
 
 def update_property(number: str, address=None, city=None, state=None, zip=None,
-                    owner=None, notes=None, status=None) -> dict:
+                    owner=None, notes=None, status=None,
+                    security_deposit=None, lease_start=None, lease_end=None,
+                    lease_type=None) -> dict:
     number = str(number)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -149,14 +154,21 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
             )
             for col, val in [("address", address), ("city", city), ("state", state),
                               ("zip", zip), ("owner", owner), ("notes", notes),
-                              ("status", status)]:
+                              ("status", status), ("lease_start", lease_start),
+                              ("lease_end", lease_end), ("lease_type", lease_type)]:
                 if val is not None:
                     cur.execute(
                         f"UPDATE properties SET {col} = %s WHERE number = %s",
                         (val or None, number),
                     )
+            # Numeric column — handle separately to avoid 0.0 → None coercion
+            if security_deposit is not None:
+                cur.execute(
+                    "UPDATE properties SET security_deposit = %s WHERE number = %s",
+                    (security_deposit, number),
+                )
             cur.execute(
-                "SELECT address, city, state, zip, owner, notes, status FROM properties WHERE number = %s",
+                f"SELECT {_PROP_COLS} FROM properties WHERE number = %s",
                 (number,),
             )
             return _row(cur.fetchone())
@@ -625,6 +637,64 @@ def log_audit(action: str, entity_type: str, entity_id: str = None,
                 )
     except Exception as exc:
         print(f"[audit] log_audit failed: {exc}", file=sys.stderr)
+
+
+# ---------------------------------------------------------------------------
+# Mortgage
+# ---------------------------------------------------------------------------
+
+def get_mortgage(property_number: str) -> dict | None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM mortgages WHERE property_number = %s",
+                (str(property_number),),
+            )
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+
+def upsert_mortgage(property_number: str, lender=None, lender_url=None,
+                    loan_type=None, original_amount=None, interest_rate=None,
+                    loan_term_years=None, monthly_payment=None,
+                    origination_date=None, notes=None) -> dict:
+    import uuid
+    existing = get_mortgage(property_number)
+    mid = existing["id"] if existing else str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO mortgages (id, property_number, lender, lender_url,
+                    loan_type, original_amount, interest_rate, loan_term_years,
+                    monthly_payment, origination_date, notes)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (property_number) DO UPDATE SET
+                    lender           = EXCLUDED.lender,
+                    lender_url       = EXCLUDED.lender_url,
+                    loan_type        = EXCLUDED.loan_type,
+                    original_amount  = EXCLUDED.original_amount,
+                    interest_rate    = EXCLUDED.interest_rate,
+                    loan_term_years  = EXCLUDED.loan_term_years,
+                    monthly_payment  = EXCLUDED.monthly_payment,
+                    origination_date = EXCLUDED.origination_date,
+                    notes            = EXCLUDED.notes
+                """,
+                (mid, str(property_number), lender, lender_url, loan_type,
+                 original_amount, interest_rate, loan_term_years,
+                 monthly_payment, origination_date, notes),
+            )
+    return get_mortgage(property_number)
+
+
+def delete_mortgage(property_number: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM mortgages WHERE property_number = %s",
+                (str(property_number),),
+            )
+            return cur.rowcount > 0
 
 
 def get_audit_log(entity_type=None, prop=None, date_from=None,
