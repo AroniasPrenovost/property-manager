@@ -122,16 +122,10 @@ def create_app() -> Flask:
             rent_history=rent_history, current_rate=current_rate,
         )
 
-    # ---- Properties (manual registry) -----------------------------------
+    # ---- Properties (redirects to dashboard — list lives there now) --------
     @app.route("/properties")
     def properties():
-        reg = storage.load_registry()
-        counts = {}
-        for r in storage.all_records():
-            p = str(r.get("property_number") or "_unknown")
-            counts[p] = counts.get(p, 0) + 1
-        props = sorted(reg.items(), key=lambda kv: kv[0])
-        return render_template("properties.html", props=props, counts=counts)
+        return redirect(url_for("index"))
 
     @app.route("/properties/add", methods=["POST"])
     def add_property():
@@ -140,7 +134,7 @@ def create_app() -> Flask:
         number = "".join(ch for ch in (f.get("number") or "") if ch.isdigit())
         if not number:
             flash("Enter the property number (digits) the manager writes on receipts.")
-            return redirect(url_for("properties"))
+            return redirect(url_for("index"))
         existed = storage.get_property(number) is not None
         # Blank fields mean "leave unchanged" here (None), so re-adding an
         # existing number never wipes its saved fields. Clearing is done from
@@ -157,7 +151,7 @@ def create_app() -> Flask:
                           "property", number, prop=number,
                           details={"address": f.get("address"), "owner": f.get("owner")})
         flash(f"Property #{number} {'updated' if existed else 'added'}.")
-        return redirect(url_for("properties"))
+        return redirect(url_for("index"))
 
     @app.route("/properties/<prop>/delete", methods=["POST"])
     def remove_property(prop):
@@ -166,7 +160,7 @@ def create_app() -> Flask:
             flash(f"Property #{prop} removed from the list.")
         else:
             flash(f"Property #{prop} not found.")
-        return redirect(url_for("properties"))
+        return redirect(url_for("index"))
 
     # ---- Receipts (review queue + categories) ---------------------------
     @app.route("/receipts")

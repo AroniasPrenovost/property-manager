@@ -21,7 +21,6 @@
     </a>
     <nav>
       <a href="{{ url_for('index') }}"           class="{{ 'active' if request.endpoint == 'index' }}">Dashboard</a>
-      <a href="{{ url_for('properties') }}"      class="{{ 'active' if request.endpoint in ('properties','property_detail') }}">Properties</a>
       <a href="{{ url_for('receipts_page') }}" class="{{ 'active' if request.endpoint in ('receipts_page','categories_page','review') }}">
         Receipts{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}
       </a>
