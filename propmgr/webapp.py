@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 
 from flask import (Flask, abort, flash, redirect, render_template, request,
-                   send_file, send_from_directory, url_for)
+                   send_file, send_from_directory, session, url_for)
 
 from . import config, db, export_excel, storage
 
@@ -23,6 +23,35 @@ def create_app() -> Flask:
     app.secret_key = os.environ.get("SECRET_KEY", "property-manager-local")
 
     db.init_schema()
+
+    _PASSWORD = os.environ.get("APP_PASSWORD")
+
+    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static"}
+
+    @app.before_request
+    def require_login():
+        if not _PASSWORD:
+            return
+        if request.endpoint in _PUBLIC_ENDPOINTS:
+            return
+        if not session.get("logged_in"):
+            return redirect(url_for("login", next=request.path))
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if not _PASSWORD:
+            return redirect(url_for("index"))
+        if request.method == "POST":
+            if request.form.get("password") == _PASSWORD:
+                session["logged_in"] = True
+                return redirect(request.form.get("next") or url_for("index"))
+            flash("Incorrect password.")
+        return render_template("login.html", next=request.args.get("next", ""))
+
+    @app.route("/logout", methods=["POST"])
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
 
     @app.template_filter("money")
     def money(v):

@@ -36,6 +36,8 @@ select,input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-ra
 .btn.primary:hover{background:var(--blue-d)}
 .btn.danger{color:var(--danger);border-color:#f0c9c9}
 .btn.danger:hover{background:#fff1f1}
+.btn-link{background:none;border:none;color:#dbe4f5;font:inherit;font-weight:500;cursor:pointer;padding:0;margin-left:18px}
+.btn-link:hover{color:#fff}
 
 .flash{background:#ecfdf5;border:1px solid #a7f3d0;color:var(--ok);padding:10px 14px;border-radius:8px;margin-bottom:16px}
 .callout{background:var(--warn-bg);border:1px solid #fdba74;color:var(--warn);

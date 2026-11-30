@@ -14,6 +14,11 @@
       <a href="{{ url_for('properties') }}">Properties</a>
       <a href="{{ url_for('categories_page') }}">Categories</a>
       <a href="{{ url_for('review') }}">Review{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}</a>
+      {% if session.get('logged_in') %}
+      <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+        <button type="submit" class="btn-link">Log out</button>
+      </form>
+      {% endif %}
     </nav>
   </header>
 
