@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Forms · Prenovost Properties{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Public Forms</h1>
+    <p class="sub">Manage the forms shown at <a href="{{ url_for('apply') }}" target="_blank">/apply ↗</a></p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <a class="btn outlined" href="{{ url_for('apply') }}" target="_blank">Preview public page ↗</a>
+    <button class="btn primary" onclick="document.getElementById('add-form-panel').toggleAttribute('hidden')">+ Add form</button>
+  </div>
+</div>
+
+<div id="add-form-panel" {% if forms %}hidden{% endif %} class="inline-form-panel" style="margin-bottom:24px">
+  <form method="post" action="{{ url_for('add_form') }}" class="fields">
+    <label class="wide">Name <input name="name" placeholder="Rental Application" required></label>
+    <label class="wide">Description <input name="description" placeholder="One-sentence description shown to applicants"></label>
+    <label class="wide">URL <input name="url" type="url" placeholder="https://docs.google.com/…"></label>
+    <label>Order <input name="position" type="number" value="0" min="0" style="max-width:80px"></label>
+    <div class="actions">
+      <button class="btn primary">Add form</button>
+      <button type="button" class="btn outlined"
+              onclick="document.getElementById('add-form-panel').setAttribute('hidden','')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+{% if forms %}
+<div class="prop-list">
+  {% for f in forms %}
+  <div class="prop-item" id="ff-{{ f.id }}">
+    <div class="prop-row" style="cursor:default">
+      <div class="prop-card-top">
+        <span class="prop-num-link" style="cursor:default">{{ f.name }}</span>
+        <div>
+          {% if f.active %}
+          <span class="status-badge status-rented">Active</span>
+          {% else %}
+          <span class="status-badge" style="background:var(--surface-1);color:var(--muted);border:1px solid var(--outline-2)">Hidden</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="prop-info-col">
+        {% if f.description %}<div class="prop-addr-line">{{ f.description }}</div>{% endif %}
+        {% if f.url %}<div class="prop-meta-line"><a href="{{ f.url }}" target="_blank" rel="noopener" style="font-size:12px">{{ f.url }}</a></div>{% endif %}
+      </div>
+      <div class="prop-card-bottom">
+        <div class="prop-count-col" style="font-size:12px;color:var(--muted)">Order: {{ f.position }}</div>
+        <div class="prop-actions-col">
+          <button class="btn btn-edit sm" onclick="toggleFormEdit('{{ f.id }}')">Edit</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="prop-edit-panel" id="fe-{{ f.id }}" hidden>
+      <form method="post" action="{{ url_for('update_form', fid=f.id) }}" class="fields">
+        <label class="wide">Name <input name="name" value="{{ f.name }}" required></label>
+        <label class="wide">Description <input name="description" value="{{ f.description or '' }}"></label>
+        <label class="wide">URL <input name="url" type="url" value="{{ f.url or '' }}"></label>
+        <label>Order <input name="position" type="number" value="{{ f.position }}" min="0" style="max-width:80px"></label>
+        <label style="flex-direction:row;align-items:center;gap:8px;font-size:13px">
+          <input type="checkbox" name="active" value="1" {{ 'checked' if f.active }}> Active (visible on public page)
+        </label>
+        <div class="actions">
+          <button class="btn primary">Save</button>
+          <button type="button" class="btn outlined" onclick="toggleFormEdit('{{ f.id }}')">Cancel</button>
+          <button class="btn danger" style="margin-left:auto"
+                  formaction="{{ url_for('delete_form', fid=f.id) }}"
+                  formmethod="post"
+                  onclick="return confirm('Remove {{ f.name }}?')">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No forms yet — add the first one above.</p>
+{% endif %}
+
+<script>
+function toggleFormEdit(id) {
+  const panel = document.getElementById('fe-' + id);
+  const item  = document.getElementById('ff-' + id);
+  const btn   = item.querySelector('.btn-edit');
+  const hidden = panel.hasAttribute('hidden');
+  panel.toggleAttribute('hidden', !hidden);
+  btn.textContent = hidden ? 'Close' : 'Edit';
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applications &amp; Forms · Prenovost Properties</title>
+  <meta name="description" content="Download rental applications and other forms from Prenovost Properties.">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body { min-height: 100vh; background: var(--bg); }
+    .apply-wrap { max-width: 680px; margin: 0 auto; padding: 48px 24px 80px; }
+    .apply-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
+    .apply-brand-icon {
+      width: 40px; height: 40px; border-radius: 9px;
+      background: var(--primary-dark); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; flex-shrink: 0;
+    }
+    .apply-brand-name { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+    .apply-hero { margin-bottom: 40px; }
+    .apply-hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -.04em; margin-bottom: 8px; }
+    .apply-hero p  { font-size: 15px; color: var(--muted); line-height: 1.6; }
+    .forms-list { display: flex; flex-direction: column; gap: 12px; }
+    .form-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--outline-2);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--elev-1);
+      text-decoration: none; color: inherit;
+      transition: box-shadow .15s, transform .12s;
+    }
+    .form-card:hover { box-shadow: var(--elev-2); transform: translateY(-1px); }
+    .form-card-body { flex: 1; min-width: 0; }
+    .form-card-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; color: var(--ink); }
+    .form-card-desc { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .form-card-arrow { color: var(--primary); flex-shrink: 0; font-size: 18px; }
+    .apply-empty { text-align: center; padding: 60px 0; color: var(--muted); font-size: 14px; }
+    .apply-footer { margin-top: 60px; text-align: center; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="apply-wrap">
+  <div class="apply-brand">
+    <div class="apply-brand-icon">P</div>
+    <span class="apply-brand-name">Prenovost Properties</span>
+  </div>
+
+  <div class="apply-hero">
+    <h1>Applications &amp; Forms</h1>
+    <p>Use the links below to access rental applications and other forms. Contact us if you have any questions.</p>
+  </div>
+
+  {% if forms %}
+  <div class="forms-list">
+    {% for f in forms %}
+    {% if f.url %}
+    <a class="form-card" href="{{ f.url }}" target="_blank" rel="noopener">
+      <div class="form-card-body">
+        <div class="form-card-name">{{ f.name }}</div>
+        {% if f.description %}<div class="form-card-desc">{{ f.description }}</div>{% endif %}
+      </div>
+      <span class="form-card-arrow">↗</span>
+    </a>
+    {% else %}
+    <div class="form-card" style="cursor:default">
+      <div class="form-card-body">
+        <div class="form-card-name">{{ f.name }}</div>
+        {% if f.description %}<div class="form-card-desc">{{ f.description }}</div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="apply-empty">No forms available yet. Check back soon.</div>
+  {% endif %}
+
+  <div class="apply-footer">&copy; {{ now_year }} Prenovost Properties</div>
+</div>
+</body>
+</html>

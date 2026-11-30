@@ -35,7 +35,7 @@ def create_app() -> Flask:
 
     _AUTH_ENABLED = bool(_USERS)
 
-    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static"}
+    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static", "apply"}
 
     def _audit(action, entity_type, entity_id=None, prop=None, details=None):
         storage.log_audit(action, entity_type, entity_id, prop=prop,
@@ -743,6 +743,57 @@ def create_app() -> Flask:
         _audit("delete_appliance_service", "appliance_service", sid, prop=prop)
         flash("Service record removed.")
         return redirect(request.referrer or url_for("index"))
+
+    # ---- Public forms / apply page --------------------------------------
+    @app.route("/apply")
+    def apply():
+        forms = storage.get_public_forms(active_only=True)
+        return render_template("apply.html", forms=forms)
+
+    @app.route("/forms")
+    def forms_admin():
+        forms = storage.get_public_forms(active_only=False)
+        return render_template("forms_admin.html", forms=forms)
+
+    @app.route("/forms/add", methods=["POST"])
+    def add_form():
+        f = request.form
+        try:
+            pos = int(f.get("position") or 0)
+        except ValueError:
+            pos = 0
+        storage.add_public_form(
+            name=f.get("name", "").strip(),
+            description=f.get("description", "").strip() or None,
+            url=f.get("url", "").strip() or None,
+            position=pos,
+        )
+        flash("Form added.")
+        return redirect(url_for("forms_admin"))
+
+    @app.route("/form/<fid>/update", methods=["POST"])
+    def update_form(fid):
+        f = request.form
+        try:
+            pos = int(f.get("position") or 0)
+        except ValueError:
+            pos = 0
+        storage.update_public_form(
+            fid,
+            name=f.get("name", "").strip(),
+            description=f.get("description", "").strip() or None,
+            url=f.get("url", "").strip() or None,
+            position=pos,
+            active="active" in f,
+        )
+        flash("Form updated.")
+        return redirect(url_for("forms_admin"))
+
+    @app.route("/form/<fid>/delete", methods=["POST"])
+    def delete_form(fid):
+        storage.delete_public_form(fid)
+        flash("Form removed.")
+        return redirect(url_for("forms_admin"))
 
     @app.route("/health")
     def health():

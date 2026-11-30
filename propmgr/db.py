@@ -128,6 +128,15 @@ CREATE TABLE IF NOT EXISTS appliances (
     notes           TEXT
 );
 
+CREATE TABLE IF NOT EXISTS public_forms (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    description TEXT,
+    url         TEXT,
+    position    INTEGER NOT NULL DEFAULT 0,
+    active      BOOLEAN NOT NULL DEFAULT TRUE
+);
+
 CREATE TABLE IF NOT EXISTS appliance_service (
     id           TEXT PRIMARY KEY,
     appliance_id TEXT NOT NULL REFERENCES appliances(id) ON DELETE CASCADE,
