@@ -1,9 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Property Manager{% endblock %}</title>
+  <!-- Restore theme before first paint to avoid flash -->
+  <script>
+    (function(){
+      var t = localStorage.getItem('theme');
+      if (t) document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -19,6 +26,9 @@
       <a href="{{ url_for('review') }}"          class="{{ 'active' if request.endpoint == 'review' }}">
         Review{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}
       </a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
+        <span id="theme-icon">☀</span>
+      </button>
       {% if session.get('logged_in') %}
       <form method="post" action="{{ url_for('logout') }}" style="display:inline;margin-left:4px">
         <button type="submit" class="btn-link">Log out</button>
@@ -37,5 +47,24 @@
   </main>
 
   <footer>{{ now_year }} · Property Manager</footer>
+
+  <script>
+    // Sync icon with current theme on load
+    (function() {
+      var icon = document.getElementById('theme-icon');
+      if (document.documentElement.getAttribute('data-theme') === 'dark') {
+        icon.textContent = '☾';
+      }
+    })();
+
+    function toggleTheme() {
+      var html = document.documentElement;
+      var icon = document.getElementById('theme-icon');
+      var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      icon.textContent = next === 'dark' ? '☾' : '☀';
+    }
+  </script>
 </body>
 </html>
