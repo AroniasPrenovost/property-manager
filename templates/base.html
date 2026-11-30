@@ -64,6 +64,12 @@
   <footer>&copy; {{ now_year }} Prenovost Properties</footer>
 
   <script>
+    document.addEventListener('submit', function(e) {
+      e.target.querySelectorAll('input[type="text"],input[type="email"],input[type="tel"],input[type="url"],input[type="search"],input:not([type]),textarea').forEach(function(el) {
+        el.value = el.value.trim();
+      });
+    });
+
     // Sync icon with current theme on load
     (function() {
       var icon = document.getElementById('theme-icon');
