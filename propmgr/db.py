@@ -13,6 +13,12 @@ import psycopg2.pool
 _pool = None
 
 _SCHEMA = """
+CREATE TABLE IF NOT EXISTS shells (
+    id    TEXT PRIMARY KEY,
+    name  TEXT NOT NULL,
+    notes TEXT
+);
+
 CREATE TABLE IF NOT EXISTS properties (
     number  TEXT PRIMARY KEY,
     address TEXT,
@@ -196,4 +202,7 @@ def init_schema() -> None:
             )
             cur.execute(
                 "ALTER TABLE appliances ADD COLUMN IF NOT EXISTS cost NUMERIC(10,2)"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS shell_id TEXT"
             )

@@ -55,17 +55,25 @@ def load_registry() -> dict:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT number, address, city, state, zip, owner, notes, status FROM properties"
+                """
+                SELECT p.number, p.address, p.city, p.state, p.zip,
+                       p.owner, p.notes, p.status, p.shell_id,
+                       s.name AS shell_name
+                FROM properties p
+                LEFT JOIN shells s ON s.id = p.shell_id
+                """
             )
             return {
                 r["number"]: {
-                    "address": r["address"],
-                    "city":    r["city"],
-                    "state":   r["state"],
-                    "zip":     r["zip"],
-                    "owner":   r["owner"],
-                    "notes":   r["notes"],
-                    "status":  r["status"],
+                    "address":    r["address"],
+                    "city":       r["city"],
+                    "state":      r["state"],
+                    "zip":        r["zip"],
+                    "owner":      r["owner"],
+                    "notes":      r["notes"],
+                    "status":     r["status"],
+                    "shell_id":   r["shell_id"],
+                    "shell_name": r["shell_name"],
                 }
                 for r in cur.fetchall()
             }
@@ -102,7 +110,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type"
+_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id"
 
 
 def get_property(number: str) -> dict | None:
@@ -140,7 +148,7 @@ def ensure_property(number: str) -> dict:
 def update_property(number: str, address=None, city=None, state=None, zip=None,
                     owner=None, notes=None, status=None,
                     security_deposit=None, lease_start=None, lease_end=None,
-                    lease_type=None) -> dict:
+                    lease_type=None, shell_id=None) -> dict:
     number = str(number)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -155,7 +163,8 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
             for col, val in [("address", address), ("city", city), ("state", state),
                               ("zip", zip), ("owner", owner), ("notes", notes),
                               ("status", status), ("lease_start", lease_start),
-                              ("lease_end", lease_end), ("lease_type", lease_type)]:
+                              ("lease_end", lease_end), ("lease_type", lease_type),
+                              ("shell_id", shell_id)]:
                 if val is not None:
                     cur.execute(
                         f"UPDATE properties SET {col} = %s WHERE number = %s",
@@ -737,6 +746,56 @@ def delete_mortgage(property_number: str) -> bool:
                 "DELETE FROM mortgages WHERE property_number = %s",
                 (str(property_number),),
             )
+            return cur.rowcount > 0
+
+
+# ---------------------------------------------------------------------------
+# Shells (blind trusts / LLCs that group properties)
+# ---------------------------------------------------------------------------
+
+def get_shells() -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT s.id, s.name, s.notes,
+                       COUNT(p.number) AS property_count
+                FROM shells s
+                LEFT JOIN properties p ON p.shell_id = s.id
+                GROUP BY s.id, s.name, s.notes
+                ORDER BY s.name
+                """
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def add_shell(name: str, notes=None) -> dict:
+    import uuid
+    sid = str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO shells (id, name, notes) VALUES (%s, %s, %s)",
+                (sid, name, notes or None),
+            )
+    return {"id": sid, "name": name}
+
+
+def update_shell(sid: str, name: str, notes=None) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE shells SET name=%s, notes=%s WHERE id=%s",
+                (name, notes or None, sid),
+            )
+            return cur.rowcount > 0
+
+
+def delete_shell(sid: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE properties SET shell_id = NULL WHERE shell_id = %s", (sid,))
+            cur.execute("DELETE FROM shells WHERE id = %s", (sid,))
             return cur.rowcount > 0
 
 

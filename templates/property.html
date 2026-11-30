@@ -15,7 +15,7 @@
       <span class="status-badge status-{{ entry.status }}">{{ property_statuses.get(entry.status, entry.status) }}</span>
       {% endif %}
     </h1>
-    <p class="sub">{{ full_addr or 'No address set' }}{% if entry.owner %} · {{ entry.owner }}{% endif %}</p>
+    <p class="sub">{{ full_addr or 'No address set' }}{% if entry.owner %} · {{ entry.owner }}{% endif %}{% if entry.shell_id and shells %}{%- set shell = shells | selectattr('id', 'equalto', entry.shell_id) | first -%}{% if shell %} · <span style="color:var(--primary-on-tonal);font-weight:600">{{ shell.name }}</span>{% endif %}{% endif %}</p>
   </div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <form method="get" class="inline" style="margin:0">
@@ -104,6 +104,14 @@
       <label>Lease start <input name="lease_start" type="date" value="{{ entry.lease_start or '' }}"></label>
       <label>Lease end <input name="lease_end" type="date" value="{{ entry.lease_end or '' }}"></label>
       <label>Security deposit ($) <input name="security_deposit" type="number" step="0.01" min="0" value="{{ entry.security_deposit or '' }}"></label>
+      {% if shells %}
+      <label>Shell / Entity
+        <select name="shell_id">
+          <option value="">— None —</option>
+          {% for s in shells %}<option value="{{ s.id }}" {{ 'selected' if entry.shell_id == s.id }}>{{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
       <div class="actions"><button class="btn primary">Save</button></div>
     </form>
   </div>

@@ -149,6 +149,18 @@ def create_app() -> Flask:
         curr_month = today.strftime("%Y-%m")
         rent_this_month = storage.get_month_rent_summary(curr_year, curr_month)
         rent_tracked = storage.get_rent_tracked_properties()
+        shells = storage.get_shells()
+        # Group props by shell; preserve sort order within each group
+        from collections import OrderedDict
+        shell_order = [s["id"] for s in shells]
+        grouped = OrderedDict((s["id"], {"shell": s, "props": []}) for s in shells)
+        ungrouped = []
+        for num, info in props:
+            sid = info.get("shell_id")
+            if sid and sid in grouped:
+                grouped[sid]["props"].append((num, info))
+            else:
+                ungrouped.append((num, info))
         return render_template(
             "index.html",
             year=year, years=storage.available_years(),
@@ -158,6 +170,7 @@ def create_app() -> Flask:
             rent_this_month=rent_this_month,
             rent_tracked=rent_tracked,
             day_of_month=today.day,
+            shells=shells, grouped=grouped, ungrouped=ungrouped,
         )
 
     # ---- Property detail ------------------------------------------------
@@ -176,13 +189,14 @@ def create_app() -> Flask:
         appliances = storage.get_appliances(prop)
         for a in appliances:
             a["service"] = storage.get_appliance_service(a["id"])
+        shells = storage.get_shells()
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
-            mortgage=mortgage, appliances=appliances,
+            mortgage=mortgage, appliances=appliances, shells=shells,
         )
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
@@ -525,6 +539,8 @@ def create_app() -> Flask:
                 kwargs["security_deposit"] = float(raw) if raw else None
             except ValueError:
                 pass
+        if "shell_id" in f:
+            kwargs["shell_id"] = f.get("shell_id") or None
         storage.update_property(prop, **kwargs)
         _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})
@@ -743,6 +759,35 @@ def create_app() -> Flask:
         _audit("delete_appliance_service", "appliance_service", sid, prop=prop)
         flash("Service record removed.")
         return redirect(request.referrer or url_for("index"))
+
+    # ---- Shells ---------------------------------------------------------
+    @app.route("/shells/add", methods=["POST"])
+    def add_shell():
+        f = request.form
+        s = storage.add_shell(
+            name=f.get("name", "").strip(),
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("add_shell", "shell", s["id"], details={"name": f.get("name")})
+        flash("Shell added.")
+        return redirect(url_for("index"))
+
+    @app.route("/shell/<sid>/update", methods=["POST"])
+    def update_shell(sid):
+        f = request.form
+        storage.update_shell(
+            sid,
+            name=f.get("name", "").strip(),
+            notes=f.get("notes", "").strip() or None,
+        )
+        flash("Shell updated.")
+        return redirect(url_for("index"))
+
+    @app.route("/shell/<sid>/delete", methods=["POST"])
+    def delete_shell(sid):
+        storage.delete_shell(sid)
+        flash("Shell removed.")
+        return redirect(url_for("index"))
 
     # ---- Public forms / apply page --------------------------------------
     @app.route("/apply")

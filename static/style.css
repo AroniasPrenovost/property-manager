@@ -415,6 +415,19 @@ a.prop-num-link:hover { text-decoration: none; }
 }
 
 
+/* ── SHELL GROUPS ─────────────────────────────────────────── */
+.shell-group { margin-bottom: 28px; }
+.shell-group-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 0 10px;
+  border-bottom: 2px solid var(--outline-2);
+  margin-bottom: 10px;
+}
+.shell-group-name  { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.shell-group-notes { font-size: 12px; color: var(--muted); flex: 1; }
+.shell-group-count { font-size: 11px; color: var(--muted); margin-left: auto; }
+.shell-group-header--unassigned .shell-group-name { color: var(--muted); font-weight: 600; }
+
 /* ── PROPERTY DETAIL PAGE ─────────────────────────────────── */
 
 /* Bento overview strip at top of property detail */
