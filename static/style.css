@@ -361,8 +361,9 @@ table.grid {
   font-size: 12px; font-weight: 700; letter-spacing: .01em;
   vertical-align: middle; white-space: nowrap;
 }
-.status-rented    { background: #e6f4ea; color: #137333; }
-.status-vacant    { background: var(--surface-2); color: var(--muted); }
+.status-rented         { background: #e6f4ea; color: #137333; }
+.status-owner_occupied { background: #e8eaf6; color: #3949ab; }
+.status-vacant         { background: var(--surface-2); color: var(--muted); }
 .status-late_rent { background: var(--warn-tonal); color: var(--warn); }
 .status-notice_14 { background: #fce8d5; color: #9a3412; }
 .status-eviction  { background: var(--danger-tonal); color: var(--danger); }

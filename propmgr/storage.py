@@ -29,11 +29,12 @@ def _json(value):
 # ---------------------------------------------------------------------------
 
 PROPERTY_STATUSES = {
-    "rented":    "Rented",
-    "vacant":    "Vacant",
-    "late_rent": "Late on Rent",
-    "notice_14": "14 Day Notice",
-    "eviction":  "Eviction in Progress",
+    "rented":         "Rented",
+    "owner_occupied": "Owner Occupied",
+    "vacant":         "Vacant",
+    "late_rent":      "Late on Rent",
+    "notice_14":      "14 Day Notice",
+    "eviction":       "Eviction in Progress",
 }
 
 
