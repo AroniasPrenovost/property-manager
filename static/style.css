@@ -359,10 +359,10 @@ table.grid {
   cursor: pointer;
 }
 
-/* Invisible full-card link sits under everything */
-.prop-row-link {
-  position: absolute; inset: 0; z-index: 0;
-  border-radius: var(--radius-lg);
+.prop-row:hover {
+  box-shadow: var(--elev-2);
+  transform: translateY(-1px);
+  transition: box-shadow .15s, transform .12s;
 }
 
 /* Top row: big number + status badge */
@@ -399,15 +399,6 @@ a.prop-num-link:hover { text-decoration: none; }
 .prop-count-col {
   font-size: 12px; color: var(--muted); white-space: nowrap;
 }
-.prop-actions-col {
-  margin-left: auto;
-  display: flex;
-}
-
-.prop-edit-panel {
-  border-top: 1px solid var(--outline-2);
-  padding: 20px; background: var(--surface-1);
-}
 
 
 /* ── PROPERTY DETAIL PAGE ─────────────────────────────────── */
@@ -426,6 +417,14 @@ a.prop-num-link:hover { text-decoration: none; }
   border-radius: var(--radius-lg);
   padding: 16px 18px;
   box-shadow: var(--elev-1);
+  /* button reset */
+  font-family: inherit; font-size: inherit; color: inherit;
+  text-align: left; cursor: pointer;
+  transition: box-shadow .15s, transform .12s;
+}
+.overview-tile:hover {
+  box-shadow: var(--elev-2);
+  transform: translateY(-1px);
 }
 
 .overview-tile span {

@@ -32,39 +32,39 @@
 
 <!-- ── OVERVIEW BENTO ─────────────────────────────────────── -->
 <div class="prop-overview">
-  <div class="overview-tile">
+  <button class="overview-tile" onclick="switchTab('rent')" title="Go to Rent tab">
     <span>Monthly Rent</span>
     <strong>{% if current_rate %}{{ current_rate.monthly_amount | money }}{% else %}—{% endif %}</strong>
     <small>{% if current_rate %}eff. {{ current_rate.effective_date }}{% else %}not set{% endif %}</small>
-  </div>
-  <div class="overview-tile">
+  </button>
+  <button class="overview-tile" onclick="switchTab('info'); document.getElementById('tenants').scrollIntoView({behavior:'smooth'})" title="Go to Tenants">
     <span>Tenants</span>
     <strong>{{ tenants | length if tenants else '—' }}</strong>
     <small>{% if tenants %}{{ tenants | map(attribute='name') | select | join(', ') | truncate(28, True) }}{% else %}none added{% endif %}</small>
-  </div>
-  <div class="overview-tile">
+  </button>
+  <button class="overview-tile" onclick="switchTab('info'); document.getElementById('mortgage').scrollIntoView({behavior:'smooth'})" title="Go to Mortgage">
     <span>Mortgage P&amp;I</span>
     <strong>{% if mortgage and mortgage.monthly_payment %}{{ mortgage.monthly_payment | money }}{% else %}—{% endif %}</strong>
     <small>{% if mortgage and mortgage.lender %}{{ mortgage.lender }}{% else %}not set{% endif %}</small>
-  </div>
-  <div class="overview-tile">
+  </button>
+  <button class="overview-tile" onclick="togglePropEdit(); document.getElementById('prop-edit-details').scrollIntoView({behavior:'smooth'})" title="Edit lease details">
     <span>Lease</span>
     <strong>{{ entry.lease_type or '—' }}</strong>
     <small>{% if entry.lease_end %}ends {{ entry.lease_end }}{% elif entry.lease_start %}started {{ entry.lease_start }}{% else %}no dates set{% endif %}</small>
-  </div>
+  </button>
   {% if totals %}
-  <div class="overview-tile overview-tile--accent">
+  <button class="overview-tile overview-tile--accent" onclick="switchTab('receipts')" title="Go to Receipts">
     <span>{{ year }} Expenses</span>
     <strong>{{ totals.total | money }}</strong>
     <small>{{ totals.count }} receipt{{ 's' if totals.count != 1 }}</small>
-  </div>
+  </button>
   {% endif %}
   {% if entry.security_deposit %}
-  <div class="overview-tile">
+  <button class="overview-tile" onclick="togglePropEdit(); document.getElementById('prop-edit-details').scrollIntoView({behavior:'smooth'})" title="Edit deposit">
     <span>Security Deposit</span>
     <strong>{{ entry.security_deposit | money }}</strong>
     <small>on file</small>
-  </div>
+  </button>
   {% endif %}
 </div>
 

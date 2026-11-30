@@ -53,9 +53,8 @@
   {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
   {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
   <div class="prop-item" id="dash-prop-{{ num }}">
-    <div class="prop-row">
-      <a class="prop-row-link" href="{{ url_for('property_detail', prop=num) }}"
-         aria-label="View property {{ num }}{% if full_addr %} — {{ full_addr }}{% endif %}"></a>
+    <div class="prop-row" onclick="window.location='{{ url_for('property_detail', prop=num) }}'" role="link" tabindex="0"
+         onkeydown="if(event.key==='Enter')window.location='{{ url_for('property_detail', prop=num) }}'">
       <div class="prop-card-top">
         <span class="prop-num-link" data-tip="{{ full_addr or 'No address set' }}">{{ num }}</span>
         <div>
@@ -86,37 +85,7 @@
           {% endif %}
         </div>
         <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
-        <div class="prop-actions-col">
-          <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}'); event.preventDefault();"
-                  data-prop="{{ num }}" data-tip="Edit property #{{ num }}">Edit</button>
-        </div>
       </div>
-    </div>
-    <div class="prop-edit-panel" id="dash-edit-panel-{{ num }}" hidden>
-      <form method="post" action="{{ url_for('update_property', prop=num) }}" class="fields">
-        <label class="wide">Street address <input name="address" value="{{ info.address or '' }}"></label>
-        <label>City <input name="city" value="{{ info.city or '' }}"></label>
-        <label>State <input name="state" value="{{ info.state or '' }}"></label>
-        <label>ZIP <input name="zip" value="{{ info.zip or '' }}"></label>
-        <label>Owner <input name="owner" value="{{ info.owner or '' }}"></label>
-        <label>Status
-          <select name="status">
-            <option value="">—</option>
-            {% for key, label in property_statuses.items() %}
-            <option value="{{ key }}" {{ 'selected' if info.status == key }}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label class="wide">Notes <input name="notes" value="{{ info.notes or '' }}"></label>
-        <div class="actions">
-          <button class="btn primary">Save</button>
-          <button type="button" class="btn" onclick="toggleDashEdit('{{ num }}')">Cancel</button>
-          <button class="btn danger" style="margin-left:auto"
-                  formaction="{{ url_for('remove_property', prop=num) }}"
-                  formmethod="post"
-                  onclick="return confirm('Remove property #{{ num }}? Its receipts stay on file.')">Delete</button>
-        </div>
-      </form>
     </div>
   </div>
   {% endfor %}
@@ -176,16 +145,5 @@
 </table>
 {% endif %}
 
-<script>
-function toggleDashEdit(num) {
-  var panel = document.getElementById('dash-edit-panel-' + num);
-  var item  = document.getElementById('dash-prop-' + num);
-  var btn   = item.querySelector('.btn-edit');
-  var hidden = panel.hasAttribute('hidden');
-  panel.toggleAttribute('hidden', !hidden);
-  item.classList.toggle('editing', hidden);
-  btn.textContent = hidden ? 'Close' : 'Edit';
-}
-</script>
 
 {% endblock %}

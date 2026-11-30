@@ -47,7 +47,8 @@ def create_app() -> Flask:
             return
         if request.endpoint in _PUBLIC_ENDPOINTS:
             return
-        if not session.get("logged_in"):
+        if not session.get("logged_in") or not session.get("username"):
+            session.clear()
             return redirect(url_for("login", next=request.path))
 
     @app.route("/login", methods=["GET", "POST"])
