@@ -18,7 +18,7 @@
   <button class="btn primary" onclick="document.getElementById('dash-add-form').toggleAttribute('hidden')">+ Add property</button>
 </div>
 
-<div id="dash-add-form" {% if props %}hidden{% endif %} style="background:var(--surface);border:1px solid var(--outline-2);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:20px;box-shadow:var(--elev-1)">
+<div id="dash-add-form" {% if props %}hidden{% endif %} style="background:var(--surface);border:1px solid var(--outline-2);border-radius:var(--radius-lg);padding:22px;margin-bottom:20px;box-shadow:var(--elev-1)">
   <h2 style="margin:0 0 16px">Add a property</h2>
   <form method="post" action="{{ url_for('add_property') }}" class="fields">
     <label>Number <span class="hint">digits on receipt</span>
@@ -56,38 +56,40 @@
     <div class="prop-row">
       <a class="prop-row-link" href="{{ url_for('property_detail', prop=num) }}"
          aria-label="View property {{ num }}{% if full_addr %} — {{ full_addr }}{% endif %}"></a>
-      <div class="prop-num-col">
+      <div class="prop-card-top">
         <span class="prop-num-link" data-tip="{{ full_addr or 'No address set' }}">{{ num }}</span>
+        <div>
+          {% if info.status %}
+          <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
+          {% endif %}
+        </div>
       </div>
       <div class="prop-info-col">
         <div class="prop-addr-line">{{ full_addr or '—' }}</div>
         {% if info.owner %}<div class="prop-meta-line">{{ info.owner }}</div>{% endif %}
       </div>
-      <div class="prop-status-col">
-        {% if info.status %}
-        <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
-        {% endif %}
-      </div>
-      <div class="prop-rent-col">
-        {%- set rent_info = rent_this_month.get(num) -%}
-        {% if num in rent_tracked %}
-          {% if rent_info %}
-            {% if rent_info.late %}
-              <span class="rent-status-badge rsb-late" title="Paid late">Late</span>
+      <div class="prop-card-bottom">
+        <div class="prop-rent-col">
+          {%- set rent_info = rent_this_month.get(num) -%}
+          {% if num in rent_tracked %}
+            {% if rent_info %}
+              {% if rent_info.late %}
+                <span class="rent-status-badge rsb-late" title="Paid late">Late</span>
+              {% else %}
+                <span class="rent-status-badge rsb-paid" title="Rent received this month">Paid</span>
+              {% endif %}
+            {% elif day_of_month <= 5 %}
+              <span class="rent-status-badge rsb-due" title="Rent not yet logged — within grace period">Due</span>
             {% else %}
-              <span class="rent-status-badge rsb-paid" title="Rent received this month">Paid</span>
+              <span class="rent-status-badge rsb-overdue" title="No rent recorded this month">Overdue</span>
             {% endif %}
-          {% elif day_of_month <= 5 %}
-            <span class="rent-status-badge rsb-due" title="Rent not yet logged — within grace period">Due</span>
-          {% else %}
-            <span class="rent-status-badge rsb-overdue" title="No rent recorded this month">Overdue</span>
           {% endif %}
-        {% endif %}
-      </div>
-      <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
-      <div class="prop-actions-col">
-        <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}'); event.preventDefault();"
-                data-prop="{{ num }}" data-tip="Edit property #{{ num }}">Edit</button>
+        </div>
+        <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
+        <div class="prop-actions-col">
+          <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}'); event.preventDefault();"
+                  data-prop="{{ num }}" data-tip="Edit property #{{ num }}">Edit</button>
+        </div>
       </div>
     </div>
     <div class="prop-edit-panel" id="dash-edit-panel-{{ num }}" hidden>
