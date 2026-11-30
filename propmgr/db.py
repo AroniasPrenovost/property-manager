@@ -76,6 +76,14 @@ CREATE TABLE IF NOT EXISTS tenants (
     phone           TEXT,
     email           TEXT
 );
+
+CREATE TABLE IF NOT EXISTS rent_history (
+    id              TEXT PRIMARY KEY,
+    property_number TEXT NOT NULL,
+    monthly_amount  NUMERIC(12,2) NOT NULL,
+    effective_date  TEXT NOT NULL,
+    notes           TEXT
+);
 """
 
 

@@ -539,3 +539,66 @@ def delete_tenant(tid: str) -> bool:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM tenants WHERE id = %s", (tid,))
             return cur.rowcount > 0
+
+
+# ---------------------------------------------------------------------------
+# Rent history (contractual monthly rate + change log)
+# ---------------------------------------------------------------------------
+
+def get_rent_history(property_number: str) -> list:
+    """All rate entries for a property, newest first."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, monthly_amount, effective_date, notes
+                FROM rent_history
+                WHERE property_number = %s
+                ORDER BY effective_date DESC, id DESC
+                """,
+                (str(property_number),),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def get_current_rent_rate(property_number: str) -> dict | None:
+    """Most recent rate whose effective_date is on or before today."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, monthly_amount, effective_date, notes
+                FROM rent_history
+                WHERE property_number = %s
+                  AND effective_date <= CURRENT_DATE::TEXT
+                ORDER BY effective_date DESC, id DESC
+                LIMIT 1
+                """,
+                (str(property_number),),
+            )
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+
+def add_rent_rate(property_number: str, monthly_amount: float,
+                  effective_date: str, notes: str) -> dict:
+    import uuid
+    rid = str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO rent_history (id, property_number, monthly_amount, effective_date, notes)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (rid, str(property_number), monthly_amount, effective_date, notes or None),
+            )
+    return {"id": rid, "monthly_amount": monthly_amount,
+            "effective_date": effective_date, "notes": notes}
+
+
+def delete_rent_rate(rid: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM rent_history WHERE id = %s", (rid,))
+            return cur.rowcount > 0

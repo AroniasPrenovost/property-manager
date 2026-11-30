@@ -103,6 +103,76 @@
   {% endif %}
 </div>
 
+<!-- ── MONTHLY RENT RATE ────────────────────────────────── -->
+<div id="rent-rate" style="margin-bottom:28px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div>
+      <h2 style="margin:0">Monthly Rent</h2>
+      {% if current_rate %}
+      <p class="sub">Current rate: <strong>{{ current_rate.monthly_amount | money }}/mo</strong> · effective {{ current_rate.effective_date }}</p>
+      {% else %}
+      <p class="sub">No rent rate set yet</p>
+      {% endif %}
+    </div>
+    <button class="btn tonal sm"
+            onclick="document.getElementById('add-rate-form').toggleAttribute('hidden')">
+      + Set new rate
+    </button>
+  </div>
+
+  <div id="add-rate-form" hidden style="background:var(--surface-1);border-radius:var(--radius);padding:20px;margin-bottom:12px;box-shadow:var(--elev-1)">
+    <form method="post" action="{{ url_for('add_rent_rate', prop=prop) }}" class="fields">
+      <label>Monthly amount ($)
+        <input name="monthly_amount" type="number" step="0.01" min="0" placeholder="1200.00">
+      </label>
+      <label>Effective date
+        <input name="effective_date" type="date" value="{{ now_year }}-01-01">
+      </label>
+      <label class="wide">Notes <input name="notes" placeholder="e.g. Annual increase, New lease"></label>
+      <div class="actions">
+        <button class="btn primary">Save rate</button>
+        <button type="button" class="btn outlined"
+                onclick="document.getElementById('add-rate-form').setAttribute('hidden','')">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  {% if rent_history %}
+  <div class="md-card">
+    <table class="grid" style="border-radius:var(--radius-lg)">
+      <thead>
+        <tr>
+          <th>Effective date</th>
+          <th class="num">Monthly amount</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rent_history %}
+        <tr>
+          <td>
+            {{ r.effective_date }}
+            {% if loop.first and current_rate and r.id == current_rate.id %}
+            <span class="status-badge status-rented" style="margin-left:6px">Current</span>
+            {% endif %}
+          </td>
+          <td class="num"><strong>{{ r.monthly_amount | money }}</strong></td>
+          <td style="color:var(--muted);font-size:13px">{{ r.notes or '—' }}</td>
+          <td style="text-align:right">
+            <form method="post" action="{{ url_for('delete_rent_rate', rid=r.id) }}" style="display:inline">
+              <button class="btn danger sm"
+                      onclick="return confirm('Remove this rent rate entry?')">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
 {% if totals %}
 <div class="totals-strip">
   {% for c in categories %}

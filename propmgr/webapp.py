@@ -97,11 +97,14 @@ def create_app() -> Flask:
         totals = storage.year_summary(year).get(prop, {})
         rent = storage.load_rent_year(prop, year)
         tenants = storage.get_tenants(prop)
+        rent_history = storage.get_rent_history(prop)
+        current_rate = storage.get_current_rent_rate(prop)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
             rent=rent, tenants=tenants,
+            rent_history=rent_history, current_rate=current_rate,
         )
 
     # ---- Properties (manual registry) -----------------------------------
@@ -264,6 +267,31 @@ def create_app() -> Flask:
         else:
             flash("Rent record not found.")
         return redirect(url_for("property_detail", prop=prop, year=year))
+
+    # ---- Rent rate history ----------------------------------------------
+    @app.route("/property/<prop>/rent-rate/add", methods=["POST"])
+    def add_rent_rate(prop):
+        f = request.form
+        raw = (f.get("monthly_amount") or "").strip()
+        try:
+            amount = round(float(raw), 2)
+        except ValueError:
+            flash("Enter a valid monthly amount.")
+            return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
+        effective_date = (f.get("effective_date") or "").strip()
+        if not effective_date:
+            flash("Enter an effective date.")
+            return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
+        storage.add_rent_rate(prop, amount, effective_date,
+                              (f.get("notes") or "").strip())
+        flash("Rent rate saved.")
+        return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
+
+    @app.route("/rent-rate/<rid>/delete", methods=["POST"])
+    def delete_rent_rate(rid):
+        storage.delete_rent_rate(rid)
+        flash("Rent rate entry removed.")
+        return redirect(request.referrer or url_for("index"))
 
     # ---- Tenants --------------------------------------------------------
     @app.route("/property/<prop>/tenants/add", methods=["POST"])
