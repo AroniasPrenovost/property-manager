@@ -7,7 +7,7 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 **Dashboard** — year-end expense totals by property and category, year selector, one-click exports, and the full properties list with inline Add/Edit/Delete.
 
-**Properties** — registry of managed properties with status badges, rent tracker, tenant list, and expense receipts.
+**Property detail** — per-property deep-dive with mortgage info, lease details, rent tracker, tenant list, and expense receipts.
 
 **Receipts** — two sub-tabs: *Review Queue* (AI-flagged receipts to confirm) and *Categories* (editable work-type list with aliases and catch-all fallback).
 
@@ -164,7 +164,7 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 ## The admin view (web UI)
 
-The web UI is the admin's control panel. Navigation: **Dashboard · Properties · Receipts · Audit**.
+The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Audit**.
 
 ### Dashboard
 Year-at-a-glance expense table: one row per property, one column per expense category,
@@ -181,6 +181,8 @@ The registry that links the short numbers written on receipts to full addresses.
 Clicking a property opens its detail page, where you can set:
 - **Address**, **Owner**, **Status**, **Notes** — displayed in the UI and exports.
 - **Status** options: Vacant · Rented · Owner Occupied · Late on Rent · 14 Day Notice · Eviction in Progress.
+- **Lease info** — lease type (Annual / Month-to-Month / Other), lease start and end dates, security deposit.
+- **Mortgage** — lender (with clickable website link), loan type (Conventional / FHA / VA / USDA / Jumbo), interest rate, loan term, monthly P&I, original amount, origination date, notes. Displayed as a stat grid; add or edit from the same page.
 - **Tenants** — name, phone, email for each current tenant.
 - **Rent tracker** — log each monthly payment's amount, date received, format (bank / check / cash), and late flag.
 - **Rent rate history** — track contractual monthly rates and when they changed.
@@ -201,7 +203,7 @@ set as the **catch-all** fallback for anything unrecognized.
 Complete timestamped trail of every action taken in the app: receipt updates, confirmations, deletions,
 property adds/edits/deletes, category changes, rent saves, tenant changes.
 
-Filters: **Type** (receipt / property / category / rent / tenant) · **Property #** · **Date range**.
+Filters: **Type** (receipt / property / category / rent / tenant / mortgage) · **Property #** · **Date range**.
 Actions are color-coded: green = add/confirm, blue = edit, red = delete.
 
 ## Receipt images & audit
@@ -217,26 +219,6 @@ Every scan is kept for audit:
   (property pages and the Review tab).
 - The **Excel export** has a clickable **"Open scan"** link per receipt that opens
   the stored original straight from the spreadsheet.
-
-## Properties
-
-The **Properties** tab in the web UI is the place to manage the list — add each
-managed property (just the number is required; fill in the address
-whenever you have it), edit, or remove. This is the fastest way to do the initial
-setup: open the app and enter the property numbers from the property manager's list.
-
-The list is stored in `data/properties.json`, which maps the short number written
-on receipts to a full address:
-
-```json
-{ "3445": { "address": "3445 Scenic Drive SE, Auburn WA 98198", "owner": null, "notes": null } }
-```
-
-You can still edit this file by hand if you prefer (e.g. paste a whole list at
-once). The known numbers are fed to the AI when it reads a receipt, so it snaps
-the handwritten number to a real property. If a receipt's number isn't on the
-list, the receipt is flagged for review rather than filed under a made-up
-property — so keep the list current.
 
 ## Categories
 
@@ -258,7 +240,7 @@ columns in the Excel export. Like properties, you can hand-edit the file (a bare
 ## Where everything lives
 
 All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
-Tables: `properties`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`, `audit_log`.
+Tables: `properties`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`, `mortgages`, `audit_log`.
 
 ```
 images/processed/   archived scan originals + JPEG previews
