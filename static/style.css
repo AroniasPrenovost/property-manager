@@ -810,6 +810,7 @@ a.prop-num-link:hover { text-decoration: none; }
 .appliance-svc-table { margin-bottom: 10px; }
 .appliance-svc-form  { margin-top: 10px; margin-bottom: 0; }
 .appliance-log-btn   { margin-top: 4px; }
+.appliance-age { color: var(--primary-on-tonal); font-weight: 600; }
 .appliance-edit-panel { margin-top: 14px; }
 
 .appliance-list--retired .appliance-card {

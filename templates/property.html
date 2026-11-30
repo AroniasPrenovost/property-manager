@@ -459,7 +459,7 @@
         {% if a.serial or a.purchase_date or a.cost or a.manual_url %}
         <div class="appliance-meta-row">
           {% if a.serial %}<span>Serial: {{ a.serial }}</span>{% endif %}
-          {% if a.purchase_date %}<span>Purchased {{ a.purchase_date }}</span>{% endif %}
+          {% if a.purchase_date %}<span>Purchased {{ a.purchase_date }}{% if a.purchase_date | appliance_age %} · <span class="appliance-age">{{ a.purchase_date | appliance_age }}</span>{% endif %}</span>{% endif %}
           {% if a.cost %}<span>Cost: {{ a.cost | money }}</span>{% endif %}
           {% if a.manual_url %}<a href="{{ a.manual_url }}" target="_blank" rel="noopener">Manual ↗</a>{% endif %}
         </div>

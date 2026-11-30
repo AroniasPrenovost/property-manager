@@ -77,6 +77,29 @@ def create_app() -> Flask:
         except (ValueError, TypeError):
             return "—"
 
+    @app.template_filter("appliance_age")
+    def appliance_age(purchase_date):
+        if not purchase_date:
+            return None
+        try:
+            from datetime import date as _date
+            bought = _date.fromisoformat(str(purchase_date))
+            today  = _date.today()
+            if bought > today:
+                return None
+            years  = today.year - bought.year - ((today.month, today.day) < (bought.month, bought.day))
+            months = (today.month - bought.month - (today.day < bought.day)) % 12
+            if years == 0 and months == 0:
+                days = (today - bought).days
+                return f"{days}d old" if days > 0 else "new"
+            if years == 0:
+                return f"{months}mo old"
+            if months == 0:
+                return f"{years}yr old"
+            return f"{years}yr {months}mo old"
+        except (ValueError, TypeError):
+            return None
+
     @app.template_filter("ts_fmt")
     def ts_fmt(v):
         if v is None:
