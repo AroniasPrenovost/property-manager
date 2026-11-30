@@ -483,16 +483,22 @@ a.prop-num-link:hover { text-decoration: none; }
 
 /* Section grouping with top border separator */
 .detail-section {
-  margin-bottom: 36px;
+  padding-bottom: 28px;
 }
 .detail-section + .detail-section {
-  padding-top: 4px;
+  border-top: 1px solid var(--outline-2);
+  padding-top: 24px;
 }
 
 .detail-section-head {
-  display: flex; align-items: flex-start;
+  display: flex; align-items: center;
   justify-content: space-between; gap: 12px;
   margin-bottom: 14px;
+}
+.detail-section-head h2 {
+  font-size: 13px; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); margin: 0;
 }
 
 /* Inline form panels (add tenant, mortgage form, etc.) */
@@ -732,7 +738,7 @@ a.prop-num-link:hover { text-decoration: none; }
 .rent-head, .rent-row {
   display: grid;
   grid-template-columns: 64px 130px 150px 110px 80px auto;
-  align-items: center; padding: 10px 20px;
+  align-items: center; padding: 8px 16px;
   border-bottom: 1px solid var(--outline-2);
 }
 .rent-head {

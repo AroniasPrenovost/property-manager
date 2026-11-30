@@ -122,7 +122,7 @@
   <!-- Tenants -->
   <div class="detail-section" id="tenants">
     <div class="detail-section-head">
-      <h2 style="margin:0">Tenants</h2>
+      <h2>Tenants</h2>
       <button class="btn tonal sm"
               onclick="document.getElementById('add-tenant-form').toggleAttribute('hidden')">
         + Add tenant
@@ -185,7 +185,7 @@
   <div class="detail-section" id="mortgage">
     <div class="detail-section-head">
       <div>
-        <h2 style="margin:0">Mortgage</h2>
+        <h2>Mortgage</h2>
         {% if mortgage %}
         <p class="sub" style="margin-top:2px">
           {% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-yr {% endif %}{{ mortgage.loan_type or '' }}{% if mortgage.lender %} · {% if mortgage.lender_url %}<a href="{{ mortgage.lender_url }}" target="_blank" rel="noopener">{{ mortgage.lender }}</a>{% else %}{{ mortgage.lender }}{% endif %}{% endif %}
@@ -263,7 +263,7 @@
   <div class="detail-section" id="rent-rate">
     <div class="detail-section-head">
       <div>
-        <h2 style="margin:0">Monthly Rent Rate</h2>
+        <h2>Monthly Rent Rate</h2>
         {% if current_rate %}
         <p class="sub" style="margin-top:2px">Current: <strong>{{ current_rate.monthly_amount | money }}/mo</strong> · eff. {{ current_rate.effective_date }}</p>
         {% else %}
@@ -328,8 +328,8 @@
 
   <!-- Monthly rent ledger -->
   <div class="detail-section">
-    <div class="detail-section-head" style="margin-bottom:16px">
-      <h2 style="margin:0">Rent Ledger — {{ year }}</h2>
+    <div class="detail-section-head">
+      <h2>Rent Ledger — {{ year }}</h2>
     </div>
     {% set months = [
       ("01","Jan"),("02","Feb"),("03","Mar"),("04","Apr"),
