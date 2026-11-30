@@ -124,10 +124,13 @@ def create_app() -> Flask:
             return redirect(url_for("properties"))
         existed = storage.get_property(number) is not None
         # Blank fields mean "leave unchanged" here (None), so re-adding an
-        # existing number never wipes its saved address/owner/notes. Clearing a
-        # field is done from the per-row Edit form instead.
+        # existing number never wipes its saved fields. Clearing is done from
+        # the per-row Edit form instead.
         storage.update_property(number,
                                 address=f.get("address") or None,
+                                city=f.get("city") or None,
+                                state=f.get("state") or None,
+                                zip=f.get("zip") or None,
                                 owner=f.get("owner") or None,
                                 notes=f.get("notes") or None,
                                 status=f.get("status") or None)
@@ -274,6 +277,9 @@ def create_app() -> Flask:
         f = request.form
         storage.update_property(prop,
                                 address=f.get("address", ""),
+                                city=f.get("city", ""),
+                                state=f.get("state", ""),
+                                zip=f.get("zip", ""),
                                 owner=f.get("owner", ""),
                                 notes=f.get("notes", ""),
                                 status=f.get("status") or None)

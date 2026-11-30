@@ -37,13 +37,31 @@ PROPERTY_STATUSES = {
 }
 
 
+def format_address(entry: dict) -> str:
+    """Compose a single display string from split address fields."""
+    parts = [entry.get("address") or ""]
+    city_state_zip = " ".join(filter(None, [
+        entry.get("city"),
+        entry.get("state"),
+        entry.get("zip"),
+    ]))
+    if city_state_zip:
+        parts.append(city_state_zip)
+    return ", ".join(p for p in parts if p)
+
+
 def load_registry() -> dict:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT number, address, owner, notes, status FROM properties")
+            cur.execute(
+                "SELECT number, address, city, state, zip, owner, notes, status FROM properties"
+            )
             return {
                 r["number"]: {
                     "address": r["address"],
+                    "city":    r["city"],
+                    "state":   r["state"],
+                    "zip":     r["zip"],
                     "owner":   r["owner"],
                     "notes":   r["notes"],
                     "status":  r["status"],
@@ -59,16 +77,20 @@ def save_registry(reg: dict) -> None:
             for num, entry in reg.items():
                 cur.execute(
                     """
-                    INSERT INTO properties (number, address, owner, notes, status)
-                    VALUES (%s, %s, %s, %s, %s)
+                    INSERT INTO properties (number, address, city, state, zip, owner, notes, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (number) DO UPDATE SET
                         address = EXCLUDED.address,
+                        city    = EXCLUDED.city,
+                        state   = EXCLUDED.state,
+                        zip     = EXCLUDED.zip,
                         owner   = EXCLUDED.owner,
                         notes   = EXCLUDED.notes,
                         status  = EXCLUDED.status
                     """,
-                    (num, entry.get("address"), entry.get("owner"),
-                     entry.get("notes"), entry.get("status")),
+                    (num, entry.get("address"), entry.get("city"),
+                     entry.get("state"), entry.get("zip"),
+                     entry.get("owner"), entry.get("notes"), entry.get("status")),
                 )
             if reg:
                 cur.execute(
@@ -85,7 +107,7 @@ def get_property(number: str) -> dict | None:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT address, owner, notes, status FROM properties WHERE number = %s",
+                "SELECT address, city, state, zip, owner, notes, status FROM properties WHERE number = %s",
                 (str(number),),
             )
             return _row(cur.fetchone())
@@ -98,54 +120,42 @@ def ensure_property(number: str) -> dict:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO properties (number, address, owner, notes, status)
-                VALUES (%s, NULL, NULL, NULL, NULL)
+                INSERT INTO properties (number, address, city, state, zip, owner, notes, status)
+                VALUES (%s, NULL, NULL, NULL, NULL, NULL, NULL, NULL)
                 ON CONFLICT (number) DO NOTHING
                 """,
                 (number,),
             )
             cur.execute(
-                "SELECT address, owner, notes, status FROM properties WHERE number = %s",
+                "SELECT address, city, state, zip, owner, notes, status FROM properties WHERE number = %s",
                 (number,),
             )
             return _row(cur.fetchone())
 
 
-def update_property(number: str, address=None, owner=None, notes=None, status=None) -> dict:
+def update_property(number: str, address=None, city=None, state=None, zip=None,
+                    owner=None, notes=None, status=None) -> dict:
     number = str(number)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            # Ensure row exists
             cur.execute(
                 """
-                INSERT INTO properties (number, address, owner, notes, status)
-                VALUES (%s, NULL, NULL, NULL, NULL)
+                INSERT INTO properties (number, address, city, state, zip, owner, notes, status)
+                VALUES (%s, NULL, NULL, NULL, NULL, NULL, NULL, NULL)
                 ON CONFLICT (number) DO NOTHING
                 """,
                 (number,),
             )
-            if address is not None:
-                cur.execute(
-                    "UPDATE properties SET address = %s WHERE number = %s",
-                    (address or None, number),
-                )
-            if owner is not None:
-                cur.execute(
-                    "UPDATE properties SET owner = %s WHERE number = %s",
-                    (owner or None, number),
-                )
-            if notes is not None:
-                cur.execute(
-                    "UPDATE properties SET notes = %s WHERE number = %s",
-                    (notes or None, number),
-                )
-            if status is not None:
-                cur.execute(
-                    "UPDATE properties SET status = %s WHERE number = %s",
-                    (status or None, number),
-                )
+            for col, val in [("address", address), ("city", city), ("state", state),
+                              ("zip", zip), ("owner", owner), ("notes", notes),
+                              ("status", status)]:
+                if val is not None:
+                    cur.execute(
+                        f"UPDATE properties SET {col} = %s WHERE number = %s",
+                        (val or None, number),
+                    )
             cur.execute(
-                "SELECT address, owner, notes, status FROM properties WHERE number = %s",
+                "SELECT address, city, state, zip, owner, notes, status FROM properties WHERE number = %s",
                 (number,),
             )
             return _row(cur.fetchone())
@@ -351,8 +361,8 @@ def update_receipt(receipt_id: str, fields: dict) -> dict | None:
 
     if "property_number" in fields:
         entry = get_property(rec["property_number"]) or {}
-        rec["property_address"] = entry.get("address")
-        rec["property_known"] = bool(entry.get("address"))
+        rec["property_address"] = format_address(entry)
+        rec["property_known"] = bool(format_address(entry))
 
     rec["year"] = str(rec.get("year", _year))
     _insert_receipt(rec)
@@ -460,7 +470,7 @@ def year_summary(year) -> dict:
     for rec in all_records(year):
         prop = str(rec.get("property_number") or "_unknown")
         entry = summary.setdefault(prop, {
-            "address":      (reg.get(prop) or {}).get("address"),
+            "address":      format_address(reg.get(prop) or {}),
             "categories":   {c: 0 for c in cats},
             "total":        0,
             "count":        0,

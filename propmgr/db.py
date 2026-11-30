@@ -16,6 +16,9 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS properties (
     number  TEXT PRIMARY KEY,
     address TEXT,
+    city    TEXT,
+    state   TEXT,
+    zip     TEXT,
     owner   TEXT,
     notes   TEXT,
     status  TEXT
@@ -103,3 +106,8 @@ def init_schema() -> None:
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(_SCHEMA)
+            # Migration: add columns added after initial deploy
+            for col in ("city", "state", "zip"):
+                cur.execute(
+                    f"ALTER TABLE properties ADD COLUMN IF NOT EXISTS {col} TEXT"
+                )

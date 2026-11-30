@@ -17,7 +17,10 @@
       <input name="number" inputmode="numeric" placeholder="3445" required>
     </label>
     <label>Owner <input name="owner" placeholder="optional"></label>
-    <label class="wide">Address <input name="address" placeholder="optional — can fill in later"></label>
+    <label class="wide">Street address <input name="address" placeholder="123 Main St (optional)"></label>
+    <label>City <input name="city" placeholder="optional"></label>
+    <label>State <input name="state" placeholder="e.g. CA" style="max-width:80px"></label>
+    <label>ZIP <input name="zip" placeholder="optional" style="max-width:100px"></label>
     <label>Status
       <select name="status">
         <option value="">—</option>
@@ -50,7 +53,11 @@
     {% for num, info in props %}
     <tr>
       <td><a href="{{ url_for('property_detail', prop=num) }}"><strong>{{ num }}</strong></a></td>
-      <td>{{ info.address or '' }}{% if not info.address %}<span class="sub">address not set</span>{% endif %}</td>
+      <td>
+        {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
+        {%- set full = [info.address, info.city, state_zip] | select | join(', ') -%}
+        {{ full }}{% if not full %}<span class="sub">address not set</span>{% endif %}
+      </td>
       <td>{{ info.owner or '' }}</td>
       <td>{% if info.status %}<span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>{% endif %}</td>
       <td class="num">{{ counts.get(num, 0) }}</td>
@@ -58,7 +65,10 @@
         <details class="prop-edit">
           <summary>Edit</summary>
           <form method="post" action="{{ url_for('update_property', prop=num) }}" class="fields">
-            <label class="wide">Address <input name="address" value="{{ info.address or '' }}"></label>
+            <label class="wide">Street address <input name="address" value="{{ info.address or '' }}"></label>
+            <label>City <input name="city" value="{{ info.city or '' }}"></label>
+            <label>State <input name="state" value="{{ info.state or '' }}" style="max-width:80px"></label>
+            <label>ZIP <input name="zip" value="{{ info.zip or '' }}" style="max-width:100px"></label>
             <label>Owner <input name="owner" value="{{ info.owner or '' }}"></label>
             <label>Status
               <select name="status">

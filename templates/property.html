@@ -6,7 +6,9 @@
 <div class="page-head">
   <div>
     <h1>Property {{ prop }}{% if entry.status %} <span class="status-badge status-{{ entry.status }}">{{ property_statuses.get(entry.status, entry.status) }}</span>{% endif %}</h1>
-    <p class="sub">{{ entry.address or 'No address set' }}{% if entry.owner %} · owner: {{ entry.owner }}{% endif %}</p>
+    {%- set state_zip = [entry.state, entry.zip] | select | join(' ') -%}
+    {%- set full_addr = [entry.address, entry.city, state_zip] | select | join(', ') -%}
+    <p class="sub">{{ full_addr or 'No address set' }}{% if entry.owner %} · owner: {{ entry.owner }}{% endif %}</p>
   </div>
   <form method="get" class="inline">
     <label>Year
@@ -21,7 +23,10 @@
 <details class="prop-edit">
   <summary>Edit property info</summary>
   <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
-    <label class="wide">Address <input name="address" value="{{ entry.address or '' }}"></label>
+    <label class="wide">Street address <input name="address" value="{{ entry.address or '' }}"></label>
+    <label>City <input name="city" value="{{ entry.city or '' }}"></label>
+    <label>State <input name="state" value="{{ entry.state or '' }}" style="max-width:80px"></label>
+    <label>ZIP <input name="zip" value="{{ entry.zip or '' }}" style="max-width:100px"></label>
     <label>Owner <input name="owner" value="{{ entry.owner or '' }}"></label>
     <label>Status
       <select name="status">
