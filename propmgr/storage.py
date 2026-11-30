@@ -30,7 +30,7 @@ def _json(value):
 
 PROPERTY_STATUSES = {
     "rented":         "Rented",
-    "owner_occupied": "Owner Occupied",
+    "owner_occupied": "Owner-Occupied",
     "vacant":         "Vacant",
     "late_rent":      "Late on Rent",
     "notice_14":      "14 Day Notice",
