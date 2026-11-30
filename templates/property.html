@@ -3,58 +3,116 @@
 {% block title %}{{ prop }} · Property Manager{% endblock %}
 {% block content %}
 
+{%- set state_zip = [entry.state, entry.zip] | select | join(' ') -%}
+{%- set full_addr = [entry.address, entry.city, state_zip] | select | join(', ') -%}
+
+<!-- ── PAGE HEAD ───────────────────────────────────────────── -->
 <div class="page-head">
   <div>
-    <h1>Property {{ prop }}{% if entry.status %} <span class="status-badge status-{{ entry.status }}">{{ property_statuses.get(entry.status, entry.status) }}</span>{% endif %}</h1>
-    {%- set state_zip = [entry.state, entry.zip] | select | join(' ') -%}
-    {%- set full_addr = [entry.address, entry.city, state_zip] | select | join(', ') -%}
-    <p class="sub">{{ full_addr or 'No address set' }}{% if entry.owner %} · owner: {{ entry.owner }}{% endif %}</p>
+    <h1>
+      Property {{ prop }}
+      {% if entry.status %}
+      <span class="status-badge status-{{ entry.status }}">{{ property_statuses.get(entry.status, entry.status) }}</span>
+      {% endif %}
+    </h1>
+    <p class="sub">{{ full_addr or 'No address set' }}{% if entry.owner %} · {{ entry.owner }}{% endif %}</p>
   </div>
-  <form method="get" class="inline">
-    <label>Year
-      <select name="year" onchange="this.form.submit()">
-        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
-      </select>
-    </label>
-    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ Export Excel</a>
-  </form>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <form method="get" class="inline" style="margin:0">
+      <label style="font-size:13px;color:var(--muted)">Year
+        <select name="year" onchange="this.form.submit()">
+          {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+        </select>
+      </label>
+    </form>
+    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ Export</a>
+    <button class="btn" onclick="document.getElementById('prop-edit-details').toggleAttribute('open'); this.textContent = document.getElementById('prop-edit-details').open ? '✕ Close edit' : '✎ Edit property'">✎ Edit property</button>
+  </div>
 </div>
 
-<details class="prop-edit">
+<!-- ── OVERVIEW BENTO ─────────────────────────────────────── -->
+<div class="prop-overview">
+  <div class="overview-tile">
+    <span>Monthly Rent</span>
+    <strong>{% if current_rate %}{{ current_rate.monthly_amount | money }}{% else %}—{% endif %}</strong>
+    <small>{% if current_rate %}eff. {{ current_rate.effective_date }}{% else %}not set{% endif %}</small>
+  </div>
+  <div class="overview-tile">
+    <span>Tenants</span>
+    <strong>{{ tenants | length if tenants else '—' }}</strong>
+    <small>{% if tenants %}{{ tenants | map(attribute='name') | select | join(', ') | truncate(28, True) }}{% else %}none added{% endif %}</small>
+  </div>
+  <div class="overview-tile">
+    <span>Mortgage P&amp;I</span>
+    <strong>{% if mortgage and mortgage.monthly_payment %}{{ mortgage.monthly_payment | money }}{% else %}—{% endif %}</strong>
+    <small>{% if mortgage and mortgage.lender %}{{ mortgage.lender }}{% else %}not set{% endif %}</small>
+  </div>
+  <div class="overview-tile">
+    <span>Lease</span>
+    <strong>{{ entry.lease_type or '—' }}</strong>
+    <small>{% if entry.lease_end %}ends {{ entry.lease_end }}{% elif entry.lease_start %}started {{ entry.lease_start }}{% else %}no dates set{% endif %}</small>
+  </div>
+  {% if totals %}
+  <div class="overview-tile overview-tile--accent">
+    <span>{{ year }} Expenses</span>
+    <strong>{{ totals.total | money }}</strong>
+    <small>{{ totals.count }} receipt{{ 's' if totals.count != 1 }}</small>
+  </div>
+  {% endif %}
+  {% if entry.security_deposit %}
+  <div class="overview-tile">
+    <span>Security Deposit</span>
+    <strong>{{ entry.security_deposit | money }}</strong>
+    <small>on file</small>
+  </div>
+  {% endif %}
+</div>
+
+{% if entry.notes %}
+<div class="prop-detail-notes">
+  <span class="prop-detail-notes-label">Notes</span>
+  {{ entry.notes }}
+</div>
+{% endif %}
+
+<!-- ── EDIT PROPERTY FORM (collapsed by default) ──────────── -->
+<details class="prop-edit" id="prop-edit-details" style="margin-bottom:28px">
   <summary>Edit property info</summary>
-  <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
-    <label class="wide">Street address <input name="address" value="{{ entry.address or '' }}"></label>
-    <label>City <input name="city" value="{{ entry.city or '' }}"></label>
-    <label>State <input name="state" value="{{ entry.state or '' }}" style="max-width:80px"></label>
-    <label>ZIP <input name="zip" value="{{ entry.zip or '' }}" style="max-width:100px"></label>
-    <label>Owner <input name="owner" value="{{ entry.owner or '' }}"></label>
-    <label>Status
-      <select name="status">
-        <option value="">—</option>
-        {% for key, label in property_statuses.items() %}
-        <option value="{{ key }}" {{ 'selected' if entry.status == key }}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label class="wide">Notes <input name="notes" value="{{ entry.notes or '' }}"></label>
-    <label>Lease type
-      <select name="lease_type">
-        <option value="">—</option>
-        {% for t in ['Annual', 'Month-to-Month', 'Other'] %}
-        <option value="{{ t }}" {{ 'selected' if entry.lease_type == t }}>{{ t }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Lease start <input name="lease_start" type="date" value="{{ entry.lease_start or '' }}"></label>
-    <label>Lease end <input name="lease_end" type="date" value="{{ entry.lease_end or '' }}"></label>
-    <label>Security deposit ($) <input name="security_deposit" type="number" step="0.01" min="0" value="{{ entry.security_deposit or '' }}"></label>
-    <div class="actions"><button class="btn primary">Save</button></div>
-  </form>
+  <div style="margin-top:16px">
+    <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
+      <label class="wide">Street address <input name="address" value="{{ entry.address or '' }}"></label>
+      <label>City <input name="city" value="{{ entry.city or '' }}"></label>
+      <label>State <input name="state" value="{{ entry.state or '' }}" style="max-width:80px"></label>
+      <label>ZIP <input name="zip" value="{{ entry.zip or '' }}" style="max-width:100px"></label>
+      <label>Owner <input name="owner" value="{{ entry.owner or '' }}"></label>
+      <label>Status
+        <select name="status">
+          <option value="">—</option>
+          {% for key, label in property_statuses.items() %}
+          <option value="{{ key }}" {{ 'selected' if entry.status == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="wide">Notes <input name="notes" value="{{ entry.notes or '' }}"></label>
+      <label>Lease type
+        <select name="lease_type">
+          <option value="">—</option>
+          {% for t in ['Annual', 'Month-to-Month', 'Other'] %}
+          <option value="{{ t }}" {{ 'selected' if entry.lease_type == t }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Lease start <input name="lease_start" type="date" value="{{ entry.lease_start or '' }}"></label>
+      <label>Lease end <input name="lease_end" type="date" value="{{ entry.lease_end or '' }}"></label>
+      <label>Security deposit ($) <input name="security_deposit" type="number" step="0.01" min="0" value="{{ entry.security_deposit or '' }}"></label>
+      <div class="actions"><button class="btn primary">Save</button></div>
+    </form>
+  </div>
 </details>
 
-<!-- ── TENANTS ──────────────────────────────────────────── -->
-<div id="tenants" style="margin-bottom:28px">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+<!-- ── TENANTS ─────────────────────────────────────────────── -->
+<div class="detail-section" id="tenants">
+  <div class="detail-section-head">
     <h2 style="margin:0">Tenants</h2>
     <button class="btn tonal sm"
             onclick="document.getElementById('add-tenant-form').toggleAttribute('hidden')">
@@ -62,7 +120,7 @@
     </button>
   </div>
 
-  <div id="add-tenant-form" hidden style="background:var(--surface-1);border-radius:var(--radius);padding:20px;margin-bottom:12px;box-shadow:var(--elev-1)">
+  <div id="add-tenant-form" hidden class="inline-form-panel">
     <form method="post" action="{{ url_for('add_tenant', prop=prop) }}" class="fields">
       <label>Full name <input name="name" placeholder="Jane Smith"></label>
       <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
@@ -110,19 +168,21 @@
     {% endfor %}
   </div>
   {% else %}
-  <p style="color:var(--muted);font-size:13.5px;padding:16px 0">No tenants added yet.</p>
+  <p style="color:var(--muted);font-size:13.5px;padding:12px 0">No tenants added yet.</p>
   {% endif %}
 </div>
 
-<!-- ── MORTGAGE ──────────────────────────────────────────── -->
-<div id="mortgage" style="margin-bottom:28px">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+<!-- ── MORTGAGE ─────────────────────────────────────────────── -->
+<div class="detail-section" id="mortgage">
+  <div class="detail-section-head">
     <div>
       <h2 style="margin:0">Mortgage</h2>
       {% if mortgage %}
-      <p class="sub">{% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-yr {% endif %}{{ mortgage.loan_type or '' }}{% if mortgage.lender %} · {% if mortgage.lender_url %}<a href="{{ mortgage.lender_url }}" target="_blank" rel="noopener">{{ mortgage.lender }}</a>{% else %}{{ mortgage.lender }}{% endif %}{% endif %}</p>
+      <p class="sub" style="margin-top:2px">
+        {% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-yr {% endif %}{{ mortgage.loan_type or '' }}{% if mortgage.lender %} · {% if mortgage.lender_url %}<a href="{{ mortgage.lender_url }}" target="_blank" rel="noopener">{{ mortgage.lender }}</a>{% else %}{{ mortgage.lender }}{% endif %}{% endif %}
+      </p>
       {% else %}
-      <p class="sub">No mortgage info on file</p>
+      <p class="sub" style="margin-top:2px">No mortgage info on file</p>
       {% endif %}
     </div>
     <button class="btn tonal sm"
@@ -166,7 +226,7 @@
   </div>
   {% endif %}
 
-  <div id="mortgage-form" {% if mortgage %}hidden{% endif %} style="background:var(--surface-1);border-radius:var(--radius);padding:20px;box-shadow:var(--elev-1)">
+  <div id="mortgage-form" {% if mortgage %}hidden{% endif %} class="inline-form-panel">
     <form method="post" action="{{ url_for('save_mortgage', prop=prop) }}" class="fields">
       <label>Lender <input name="lender" value="{{ mortgage.lender or '' if mortgage else '' }}" placeholder="Chase Bank"></label>
       <label>Lender website <input name="lender_url" type="url" value="{{ mortgage.lender_url or '' if mortgage else '' }}" placeholder="https://chasemortgage.com"></label>
@@ -206,15 +266,15 @@
   </div>
 </div>
 
-<!-- ── MONTHLY RENT RATE ────────────────────────────────── -->
-<div id="rent-rate" style="margin-bottom:28px">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+<!-- ── MONTHLY RENT RATE ────────────────────────────────────── -->
+<div class="detail-section" id="rent-rate">
+  <div class="detail-section-head">
     <div>
       <h2 style="margin:0">Monthly Rent</h2>
       {% if current_rate %}
-      <p class="sub">Current rate: <strong>{{ current_rate.monthly_amount | money }}/mo</strong> · effective {{ current_rate.effective_date }}</p>
+      <p class="sub" style="margin-top:2px">Current: <strong>{{ current_rate.monthly_amount | money }}/mo</strong> · eff. {{ current_rate.effective_date }}</p>
       {% else %}
-      <p class="sub">No rent rate set yet</p>
+      <p class="sub" style="margin-top:2px">No rent rate set yet</p>
       {% endif %}
     </div>
     <button class="btn tonal sm"
@@ -223,7 +283,7 @@
     </button>
   </div>
 
-  <div id="add-rate-form" hidden style="background:var(--surface-1);border-radius:var(--radius);padding:20px;margin-bottom:12px;box-shadow:var(--elev-1)">
+  <div id="add-rate-form" hidden class="inline-form-panel">
     <form method="post" action="{{ url_for('add_rent_rate', prop=prop) }}" class="fields">
       <label>Monthly amount ($)
         <input name="monthly_amount" type="number" step="0.01" min="0" placeholder="1200.00">
@@ -241,108 +301,122 @@
   </div>
 
   {% if rent_history %}
-  <div class="md-card">
-    <table class="grid" style="border-radius:var(--radius-lg)">
-      <thead>
-        <tr>
-          <th>Effective date</th>
-          <th class="num">Monthly amount</th>
-          <th>Notes</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for r in rent_history %}
-        <tr>
-          <td>
-            {{ r.effective_date }}
-            {% if loop.first and current_rate and r.id == current_rate.id %}
-            <span class="status-badge status-rented" style="margin-left:6px">Current</span>
-            {% endif %}
-          </td>
-          <td class="num"><strong>{{ r.monthly_amount | money }}</strong></td>
-          <td style="color:var(--muted);font-size:13px">{{ r.notes or '—' }}</td>
-          <td style="text-align:right">
-            <form method="post" action="{{ url_for('delete_rent_rate', rid=r.id) }}" style="display:inline">
-              <button class="btn danger sm"
-                      onclick="return confirm('Remove this rent rate entry?')">Remove</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <table class="grid">
+    <thead>
+      <tr>
+        <th>Effective date</th>
+        <th class="num">Monthly amount</th>
+        <th>Notes</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rent_history %}
+      <tr>
+        <td>
+          {{ r.effective_date }}
+          {% if loop.first and current_rate and r.id == current_rate.id %}
+          <span class="status-badge status-rented" style="margin-left:6px">Current</span>
+          {% endif %}
+        </td>
+        <td class="num"><strong>{{ r.monthly_amount | money }}</strong></td>
+        <td style="color:var(--muted);font-size:13px">{{ r.notes or '—' }}</td>
+        <td style="text-align:right">
+          <form method="post" action="{{ url_for('delete_rent_rate', rid=r.id) }}" style="display:inline">
+            <button class="btn danger sm"
+                    onclick="return confirm('Remove this rent rate entry?')">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
   {% endif %}
 </div>
 
+<!-- ── EXPENSES ─────────────────────────────────────────────── -->
 {% if totals %}
-<div class="totals-strip">
-  {% for c in categories %}
-    <div class="chip"><span>{{ c|capitalize }}</span><b>{{ totals.categories.get(c, 0) | money }}</b></div>
-  {% endfor %}
-  <div class="chip total"><span>{{ year }} total</span><b>{{ totals.total | money }}</b></div>
+<div class="detail-section">
+  <div class="detail-section-head" style="margin-bottom:16px">
+    <h2 style="margin:0">{{ year }} Expenses</h2>
+  </div>
+  <div class="totals-strip" style="margin:0 0 0 0">
+    {% for c in categories %}
+      <div class="chip"><span>{{ c|capitalize }}</span><b>{{ totals.categories.get(c, 0) | money }}</b></div>
+    {% endfor %}
+    <div class="chip total"><span>{{ year }} total</span><b>{{ totals.total | money }}</b></div>
+  </div>
 </div>
 {% endif %}
 
-<h2>Rent — {{ year }}</h2>
-{% set months = [
-  ("01","Jan"),("02","Feb"),("03","Mar"),("04","Apr"),
-  ("05","May"),("06","Jun"),("07","Jul"),("08","Aug"),
-  ("09","Sep"),("10","Oct"),("11","Nov"),("12","Dec")
-] %}
-<div class="rent-table">
-  <div class="rent-head">
-    <span>Month</span><span>Amount</span><span>Date Received</span><span>Format</span><span>Late</span><span></span>
+<!-- ── RENT LEDGER ──────────────────────────────────────────── -->
+<div class="detail-section">
+  <div class="detail-section-head" style="margin-bottom:16px">
+    <h2 style="margin:0">Rent — {{ year }}</h2>
   </div>
-  {% for m_num, m_name in months %}
-    {% set mk = year ~ "-" ~ m_num %}
-    {% set r = rent.get(mk) %}
-    <form method="post" action="{{ url_for('save_rent', prop=prop) }}" class="rent-row{% if r %} rent-paid{% endif %}{% if r and r.late %} rent-late{% endif %}">
-      <input type="hidden" name="month" value="{{ mk }}">
-      <span class="rent-mname">{{ m_name }}</span>
-      <span>
-        <input class="rent-input" type="number" name="amount" step="0.01" min="0"
-               value="{{ r.amount if r and r.amount is not none else '' }}" placeholder="—">
-      </span>
-      <span>
-        <input class="rent-input" type="date" name="date_received"
-               value="{{ r.date_received if r and r.date_received else '' }}">
-      </span>
-      <span>
-        <select class="rent-input" name="format">
-          <option value="">—</option>
-          <option value="bank"  {{ 'selected' if r and r.format == 'bank'  }}>Bank</option>
-          <option value="check" {{ 'selected' if r and r.format == 'check' }}>Check</option>
-          <option value="cash"  {{ 'selected' if r and r.format == 'cash'  }}>Cash</option>
-        </select>
-      </span>
-      <span class="rent-late-cell">
-        <label class="rent-late-lbl">
-          <input type="checkbox" name="late" value="1" {{ 'checked' if r and r.late }}>
-          <span class="pill warn" style="{{ '' if r and r.late else 'display:none' }}">Late</span>
-        </label>
-      </span>
-      <span class="rent-actions">
-        <button class="btn primary" style="padding:5px 10px;font-size:13px">Save</button>
-        {% if r %}
-        <button class="btn danger" formaction="{{ url_for('delete_rent', prop=prop, month=mk) }}"
-                style="padding:5px 10px;font-size:13px"
-                onclick="return confirm('Delete {{ m_name }} rent record?')">Del</button>
-        {% endif %}
-      </span>
-    </form>
-  {% endfor %}
+  {% set months = [
+    ("01","Jan"),("02","Feb"),("03","Mar"),("04","Apr"),
+    ("05","May"),("06","Jun"),("07","Jul"),("08","Aug"),
+    ("09","Sep"),("10","Oct"),("11","Nov"),("12","Dec")
+  ] %}
+  <div class="rent-table">
+    <div class="rent-head">
+      <span>Month</span><span>Amount</span><span>Date Received</span><span>Format</span><span>Late</span><span></span>
+    </div>
+    {% for m_num, m_name in months %}
+      {% set mk = year ~ "-" ~ m_num %}
+      {% set r = rent.get(mk) %}
+      <form method="post" action="{{ url_for('save_rent', prop=prop) }}" class="rent-row{% if r %} rent-paid{% endif %}{% if r and r.late %} rent-late{% endif %}">
+        <input type="hidden" name="month" value="{{ mk }}">
+        <span class="rent-mname">{{ m_name }}</span>
+        <span>
+          <input class="rent-input" type="number" name="amount" step="0.01" min="0"
+                 value="{{ r.amount if r and r.amount is not none else '' }}" placeholder="—">
+        </span>
+        <span>
+          <input class="rent-input" type="date" name="date_received"
+                 value="{{ r.date_received if r and r.date_received else '' }}">
+        </span>
+        <span>
+          <select class="rent-input" name="format">
+            <option value="">—</option>
+            <option value="bank"  {{ 'selected' if r and r.format == 'bank'  }}>Bank</option>
+            <option value="check" {{ 'selected' if r and r.format == 'check' }}>Check</option>
+            <option value="cash"  {{ 'selected' if r and r.format == 'cash'  }}>Cash</option>
+          </select>
+        </span>
+        <span class="rent-late-cell">
+          <label class="rent-late-lbl">
+            <input type="checkbox" name="late" value="1" {{ 'checked' if r and r.late }}>
+            <span class="pill warn" style="{{ '' if r and r.late else 'display:none' }}">Late</span>
+          </label>
+        </span>
+        <span class="rent-actions">
+          <button class="btn primary" style="padding:5px 10px;font-size:13px">Save</button>
+          {% if r %}
+          <button class="btn danger" formaction="{{ url_for('delete_rent', prop=prop, month=mk) }}"
+                  style="padding:5px 10px;font-size:13px"
+                  onclick="return confirm('Delete {{ m_name }} rent record?')">Del</button>
+          {% endif %}
+        </span>
+      </form>
+    {% endfor %}
+  </div>
 </div>
 
-<h2>Receipts ({{ records|length }})</h2>
-{% if not records %}
-  <p class="empty">No receipts for {{ prop }} in {{ year }}.</p>
-{% else %}
-  <div class="cards">
-    {% for rec in records %}{{ m.receipt_card(rec, categories) }}{% endfor %}
+<!-- ── RECEIPTS ─────────────────────────────────────────────── -->
+<div class="detail-section">
+  <div class="detail-section-head" style="margin-bottom:16px">
+    <h2 style="margin:0">Receipts ({{ records|length }})</h2>
   </div>
-{% endif %}
+  {% if not records %}
+    <p class="empty" style="padding:40px 0">No receipts for {{ prop }} in {{ year }}.</p>
+  {% else %}
+    <div class="cards">
+      {% for rec in records %}{{ m.receipt_card(rec, categories) }}{% endfor %}
+    </div>
+  {% endif %}
+</div>
 
 <script>
 function toggleTenant(id) {
