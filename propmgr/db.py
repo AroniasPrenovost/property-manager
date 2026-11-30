@@ -84,6 +84,19 @@ CREATE TABLE IF NOT EXISTS rent_history (
     effective_date  TEXT NOT NULL,
     notes           TEXT
 );
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id          TEXT PRIMARY KEY,
+    ts          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    action      TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id   TEXT,
+    prop        TEXT,
+    details     JSONB
+);
+
+CREATE INDEX IF NOT EXISTS audit_log_ts_idx   ON audit_log (ts DESC);
+CREATE INDEX IF NOT EXISTS audit_log_prop_idx ON audit_log (prop);
 """
 
 

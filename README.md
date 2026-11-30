@@ -5,20 +5,13 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 ## Screenshots
 
-**Dashboard** — per-property expense totals by category, year selector, and one-click export.
-![Dashboard](docs/screenshots/dashboard.png)
+**Dashboard** — year-end expense totals by property and category, year selector, one-click exports, and the full properties list with inline Add/Edit/Delete.
 
-**Properties** — registry of managed properties with status badges (Vacant, Late on Rent, 14 Day Notice, Eviction in Progress) and Full Export.
-![Properties](docs/screenshots/properties.png)
+**Properties** — registry of managed properties with status badges, rent tracker, tenant list, and expense receipts.
 
-**Property detail** — rent tracker (amount, date received, format, late flag) alongside the receipt history.
-![Property detail](docs/screenshots/property-detail.png)
+**Receipts** — two sub-tabs: *Review Queue* (AI-flagged receipts to confirm) and *Categories* (editable work-type list with aliases and catch-all fallback).
 
-**Review queue** — receipts the AI flagged; fix and confirm before filing.
-![Review queue](docs/screenshots/review.png)
-
-**Categories** — editable work-type list with aliases and a catch-all fallback.
-![Categories](docs/screenshots/categories.png)
+**Audit Log** — complete timestamped history of every action (adds, edits, deletes, confirmations) with filters by type, property, and date range.
 
 ---
 
@@ -171,53 +164,45 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 ## The admin view (web UI)
 
-The web UI is the admin's control panel — open it in any browser at
-`http://127.0.0.1:5000` or by double-clicking `Property Manager.command`.
+The web UI is the admin's control panel. Navigation: **Dashboard · Properties · Receipts · Audit**.
 
 ### Dashboard
-Year-at-a-glance table: one row per property, one column per expense category,
+Year-at-a-glance expense table: one row per property, one column per expense category,
 with totals. Use the year dropdown to switch years. A yellow banner appears when
 receipts need review. Export buttons:
 - **YYYY Export** — single-year Excel workbook (expenses + rent for that year).
-- **Full Export** — complete data dump across all years: all properties with
-  status, all rent payments, all expense receipts in one workbook.
+- **Full Export** — complete data dump across all years.
+
+The properties list is also on the Dashboard — Add, Edit, and Delete properties without
+leaving the main view.
 
 ### Properties
 The registry that links the short numbers written on receipts to full addresses.
-For each property the admin can set:
-- **Address** and **Owner** — displayed in the UI and included in exports.
-- **Status** — current tenancy situation, shown as a color-coded badge everywhere:
-  - ⬜ *Vacant* — unit is unoccupied.
-  - 🟡 *Late on Rent* — payment overdue.
-  - 🟠 *14 Day Notice* — formal notice issued.
-  - 🔴 *Eviction in Progress* — legal proceedings underway.
-- **Notes** — any free-text notes (lease terms, contacts, etc.).
+Clicking a property opens its detail page, where you can set:
+- **Address**, **Owner**, **Status**, **Notes** — displayed in the UI and exports.
+- **Status** options: Vacant · Rented · Owner Occupied · Late on Rent · 14 Day Notice · Eviction in Progress.
+- **Tenants** — name, phone, email for each current tenant.
+- **Rent tracker** — log each monthly payment's amount, date received, format (bank / check / cash), and late flag.
+- **Rent rate history** — track contractual monthly rates and when they changed.
+- **Expense receipts** — every receipt for that property, editable inline.
 
-### Property detail page
-Drilling into a property shows:
-- **Rent tracker** — a row for every month of the selected year. Log each payment's
-  amount, date received, format (bank transfer / check / cash), and whether it was
-  late. Rows turn green when paid, amber when late. Saved payments can be edited or
-  deleted at any time.
-- **Expense receipts** — every scanned receipt for that property (with thumbnail
-  images), all editable inline: date, vendor, category, amount, notes. The year
-  total and per-category breakdown are shown at the top.
+### Receipts
+Two sub-tabs on one page:
 
-### Review queue
-Receipts the AI wasn't confident about are held here. Each card shows:
-- The reason for review (e.g. "property number unclear", "amount disagreement").
-- The three individual AI reads side-by-side so discrepancies are obvious.
-- The receipt scan image for visual verification.
+**Review Queue** — receipts the AI wasn't confident about. Each card shows the reason for review,
+the three AI reads side-by-side, and the scan image. Fix any wrong fields and click **Confirm** to file.
+A badge on the nav link shows the pending count.
 
-Fix any wrong fields, then click **Confirm** to file it. Until confirmed, the
-receipt still counts in totals but is marked as unreviewed.
+**Categories** — the work types the AI is allowed to assign. Edit to match what the property manager
+actually writes on receipts. Each category supports **aliases** (alternate spellings) and one can be
+set as the **catch-all** fallback for anything unrecognized.
 
-### Categories
-The list of expense types the AI is allowed to assign. Edit this to match the
-words the property manager actually writes on receipts — wrong defaults will cause
-receipts to land in Review. Each category supports **aliases** (alternate spellings
-the AI might return) and one category can be set as the **catch-all** fallback for
-anything unrecognized.
+### Audit Log
+Complete timestamped trail of every action taken in the app: receipt updates, confirmations, deletions,
+property adds/edits/deletes, category changes, rent saves, tenant changes.
+
+Filters: **Type** (receipt / property / category / rent / tenant) · **Property #** · **Date range**.
+Actions are color-coded: green = add/confirm, blue = edit, red = delete.
 
 ## Receipt images & audit
 
@@ -272,19 +257,15 @@ columns in the Excel export. Like properties, you can hand-edit the file (a bare
 
 ## Where everything lives
 
-```
-data/properties.json              property registry (number -> address, status)
-data/categories.json              category list + aliases + catch-all
-data/receipts/<prop>/<year>.json  one JSON file per property per year
-data/rent/<prop>/<year>.json      monthly rent payments per property per year
-images/processed/                 archived scans + previews
-images/failed/                    scans that errored (e.g. unreadable) — reprocess from here
-logs/app.log                      service logs
-.env                              config + OpenAI key
-docs/screenshots/                 UI screenshots (regenerate: ./venv/bin/python tools/screenshots.py)
-```
+All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
+Tables: `properties`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`, `audit_log`.
 
-All data is plain local JSON — easy to back up, no cloud, no database.
+```
+images/processed/   archived scan originals + JPEG previews
+images/failed/      scans that errored — reprocess with python tools/process.py <file>
+logs/app.log        service logs
+.env                config (DATABASE_URL, OPENAI_API_KEY, etc.)
+```
 
 ## Tests
 
@@ -300,12 +281,14 @@ they never touch real receipts:
 
 | Key | Default | Notes |
 |-----|---------|-------|
+| `DATABASE_URL` | — | required — PostgreSQL connection string |
 | `OPENAI_API_KEY` | — | required |
 | `OPENAI_MODEL` | `gpt-4o` | vision-capable model |
 | `WATCH_DIR` | `~/PropertyReceipts/inbox` | folder watched for scans |
 | `CONSENSUS_RUNS` | `3` | times each receipt is read |
 | `WEB_PORT` | `5000` | local UI port |
 | `NOTIFY` | `true` | Mac notifications on/off |
+| `APP_PASSWORD` | — | if set, gates the web UI behind a password |
 
 ## Troubleshooting
 

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Audit Log · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Audit Log</h1>
+    <p class="sub">Every action taken in the app, in order.</p>
+  </div>
+</div>
+
+<form method="get" class="audit-filters">
+  <label>Type
+    <select name="entity_type" onchange="this.form.submit()">
+      <option value="">All types</option>
+      {% for key, label in [('receipt','Receipts'),('property','Properties'),('category','Categories'),('rent','Rent'),('rent_rate','Rent Rates'),('tenant','Tenants')] %}
+      <option value="{{ key }}" {{ 'selected' if filters.entity_type == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Property #
+    <input name="prop" value="{{ filters.prop or '' }}" placeholder="e.g. 3445">
+  </label>
+  <label>From
+    <input type="date" name="date_from" value="{{ filters.date_from or '' }}">
+  </label>
+  <label>To
+    <input type="date" name="date_to" value="{{ filters.date_to or '' }}">
+  </label>
+  <div style="display:flex;gap:8px;align-items:flex-end">
+    <button class="btn primary">Filter</button>
+    {% if any_filter %}<a class="btn" href="{{ url_for('audit_page') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<p class="sub" style="margin-bottom:16px">
+  {{ rows|length }} entr{{ 'y' if rows|length == 1 else 'ies' }}{% if rows|length == limit %} (capped at {{ limit }}){% endif %}
+</p>
+
+{% if not rows %}
+  <p class="empty">No audit log entries yet — actions will appear here as the app is used.</p>
+{% else %}
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Time</th>
+      <th>Action</th>
+      <th>Type</th>
+      <th>Entity</th>
+      <th>Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="audit-ts">{{ row.ts | ts_fmt }}</td>
+      <td>
+        <span class="audit-action {% if 'delete' in row.action %}danger{% elif 'add' in row.action or 'confirm' in row.action %}ok{% else %}info{% endif %}">
+          {{ action_labels.get(row.action, row.action) }}
+        </span>
+      </td>
+      <td>{{ type_labels.get(row.entity_type, row.entity_type) }}</td>
+      <td class="audit-entity">
+        {% if row.prop %}
+          <a href="{{ url_for('property_detail', prop=row.prop) }}" class="audit-prop">prop {{ row.prop }}</a>
+        {% endif %}
+        {% if row.entity_id and row.entity_id != row.prop %}
+          <span class="muted">{{ row.entity_id }}</span>
+        {% endif %}
+      </td>
+      <td class="audit-details">
+        {% if row.details %}
+          {% for k, v in row.details.items() if v is not none and v != '' %}
+            <span class="audit-kv"><span class="audit-k">{{ k.replace('_', ' ') }}</span> {{ v }}</span>
+          {% endfor %}
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% endblock %}

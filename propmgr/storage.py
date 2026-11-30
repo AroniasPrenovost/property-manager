@@ -602,3 +602,50 @@ def delete_rent_rate(rid: str) -> bool:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM rent_history WHERE id = %s", (rid,))
             return cur.rowcount > 0
+
+
+# ---------------------------------------------------------------------------
+# Audit log
+# ---------------------------------------------------------------------------
+
+def log_audit(action: str, entity_type: str, entity_id: str = None,
+              prop: str = None, details: dict = None) -> None:
+    import uuid, sys
+    try:
+        aid = str(uuid.uuid4())
+        with db.get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO audit_log (id, action, entity_type, entity_id, prop, details)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    (aid, action, entity_type, entity_id, prop,
+                     _json(details) if details else None),
+                )
+    except Exception as exc:
+        print(f"[audit] log_audit failed: {exc}", file=sys.stderr)
+
+
+def get_audit_log(entity_type=None, prop=None, date_from=None,
+                  date_to=None, limit=500) -> list:
+    clauses, params = [], []
+    if entity_type:
+        clauses.append("entity_type = %s"); params.append(entity_type)
+    if prop:
+        clauses.append("prop = %s"); params.append(prop)
+    if date_from:
+        clauses.append("ts::DATE >= %s"); params.append(date_from)
+    if date_to:
+        clauses.append("ts::DATE <= %s"); params.append(date_to)
+
+    where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    params.append(limit)
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT id, ts, action, entity_type, entity_id, prop, details "
+                f"FROM audit_log {where} ORDER BY ts DESC LIMIT %s",
+                params,
+            )
+            return [dict(r) for r in cur.fetchall()]

@@ -25,6 +25,7 @@
       <a href="{{ url_for('receipts_page') }}" class="{{ 'active' if request.endpoint in ('receipts_page','categories_page','review') }}">
         Receipts{% if global_review_count %} <span class="badge">{{ global_review_count }}</span>{% endif %}
       </a>
+      <a href="{{ url_for('audit_page') }}" class="{{ 'active' if request.endpoint == 'audit_page' }}">Audit</a>
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
         <span id="theme-icon">☀</span>
       </button>
