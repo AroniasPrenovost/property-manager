@@ -3,7 +3,7 @@
 Each receipt is read CONSENSUS_RUNS times (default 3). If all runs agree on the
 three fields that matter for taxes — property number, category, and amount — the
 result is treated as confident. If they disagree, we keep the best (majority)
-guess but flag the record `needs_review` so your dad can confirm it in the UI.
+guess but flag the record `needs_review` so the manager can confirm it in the UI.
 """
 import base64
 import io
