@@ -55,7 +55,8 @@
   <div class="prop-item" id="dash-prop-{{ num }}">
     <div class="prop-row">
       <div class="prop-num-col">
-        <a class="prop-num-link" href="{{ url_for('property_detail', prop=num) }}">{{ num }}</a>
+        <a class="prop-num-link" href="{{ url_for('property_detail', prop=num) }}"
+           data-tip="{{ full_addr or 'No address set' }}">{{ num }}</a>
       </div>
       <div class="prop-info-col">
         <div class="prop-addr-line">{{ full_addr or '—' }}</div>
@@ -66,9 +67,10 @@
         <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
         {% endif %}
       </div>
-      <div class="prop-count-col">{{ counts.get(num, 0) }} receipts</div>
+      <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
       <div class="prop-actions-col">
-        <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}')" data-prop="{{ num }}">Edit</button>
+        <button class="btn btn-edit sm" onclick="toggleDashEdit('{{ num }}')" data-prop="{{ num }}"
+                data-tip="Edit property #{{ num }}">Edit</button>
       </div>
     </div>
     <div class="prop-edit-panel" id="dash-edit-panel-{{ num }}" hidden>

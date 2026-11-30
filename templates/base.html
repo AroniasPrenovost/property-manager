@@ -64,6 +64,34 @@
       localStorage.setItem('theme', next);
       icon.textContent = next === 'dark' ? '☾' : '☀';
     }
+
+    // Floating tooltip — attaches to any element with data-tip="…"
+    (function() {
+      var tip = document.createElement('div');
+      tip.id = 'ttip';
+      document.body.appendChild(tip);
+      var current = null;
+
+      document.addEventListener('mouseover', function(e) {
+        var el = e.target.closest('[data-tip]');
+        if (!el) return;
+        current = el;
+        tip.textContent = el.getAttribute('data-tip');
+        tip.style.display = 'block';
+      });
+      document.addEventListener('mousemove', function(e) {
+        if (!current) return;
+        var x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 10);
+        tip.style.left = x + 'px';
+        tip.style.top  = (e.clientY - 38) + 'px';
+      });
+      document.addEventListener('mouseout', function(e) {
+        if (!e.relatedTarget || !e.relatedTarget.closest('[data-tip]')) {
+          tip.style.display = 'none';
+          current = null;
+        }
+      });
+    })();
   </script>
 </body>
 </html>
