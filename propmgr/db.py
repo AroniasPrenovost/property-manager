@@ -68,6 +68,14 @@ CREATE TABLE IF NOT EXISTS rent_payments (
     late            BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (property_number, year, month)
 );
+
+CREATE TABLE IF NOT EXISTS tenants (
+    id              TEXT PRIMARY KEY,
+    property_number TEXT NOT NULL,
+    name            TEXT,
+    phone           TEXT,
+    email           TEXT
+);
 """
 
 

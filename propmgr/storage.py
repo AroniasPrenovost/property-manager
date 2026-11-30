@@ -496,3 +496,46 @@ def year_summary(year) -> dict:
 
 def needs_review_records() -> list:
     return [r for r in all_records() if r.get("needs_review")]
+
+
+# ---------------------------------------------------------------------------
+# Tenants
+# ---------------------------------------------------------------------------
+
+def get_tenants(property_number: str) -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, phone, email FROM tenants WHERE property_number = %s ORDER BY name",
+                (str(property_number),),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def add_tenant(property_number: str, name: str, phone: str, email: str) -> dict:
+    import uuid
+    tid = str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO tenants (id, property_number, name, phone, email) VALUES (%s, %s, %s, %s, %s)",
+                (tid, str(property_number), name or None, phone or None, email or None),
+            )
+    return {"id": tid, "property_number": property_number, "name": name, "phone": phone, "email": email}
+
+
+def update_tenant(tid: str, name: str, phone: str, email: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE tenants SET name = %s, phone = %s, email = %s WHERE id = %s",
+                (name or None, phone or None, email or None, tid),
+            )
+            return cur.rowcount > 0
+
+
+def delete_tenant(tid: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM tenants WHERE id = %s", (tid,))
+            return cur.rowcount > 0

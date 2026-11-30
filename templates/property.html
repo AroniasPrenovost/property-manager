@@ -41,6 +41,68 @@
   </form>
 </details>
 
+<!-- ── TENANTS ──────────────────────────────────────────── -->
+<div id="tenants" style="margin-bottom:28px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <h2 style="margin:0">Tenants</h2>
+    <button class="btn tonal sm"
+            onclick="document.getElementById('add-tenant-form').toggleAttribute('hidden')">
+      + Add tenant
+    </button>
+  </div>
+
+  <div id="add-tenant-form" hidden style="background:var(--surface-1);border-radius:var(--radius);padding:20px;margin-bottom:12px;box-shadow:var(--elev-1)">
+    <form method="post" action="{{ url_for('add_tenant', prop=prop) }}" class="fields">
+      <label>Full name <input name="name" placeholder="Jane Smith"></label>
+      <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
+      <label class="wide">Email <input name="email" type="email" placeholder="jane@example.com"></label>
+      <div class="actions">
+        <button class="btn primary">Add tenant</button>
+        <button type="button" class="btn outlined"
+                onclick="document.getElementById('add-tenant-form').setAttribute('hidden','')">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  {% if tenants %}
+  <div class="tenant-list">
+    {% for t in tenants %}
+    <div class="tenant-item" id="ti-{{ t.id }}">
+      <div class="tenant-row">
+        <div class="tenant-name">{{ t.name or '—' }}</div>
+        <div class="tenant-contact">
+          {% if t.phone %}<a href="tel:{{ t.phone }}">{{ t.phone }}</a>{% else %}<span class="muted">—</span>{% endif %}
+        </div>
+        <div class="tenant-contact">
+          {% if t.email %}<a href="mailto:{{ t.email }}">{{ t.email }}</a>{% else %}<span class="muted">—</span>{% endif %}
+        </div>
+        <div class="tenant-actions">
+          <button class="btn sm outlined" onclick="toggleTenant('{{ t.id }}')">Edit</button>
+        </div>
+      </div>
+      <div class="tenant-edit-panel" id="te-{{ t.id }}" hidden>
+        <form method="post" action="{{ url_for('update_tenant', tid=t.id) }}" class="fields">
+          <label>Full name <input name="name" value="{{ t.name or '' }}"></label>
+          <label>Phone <input name="phone" type="tel" value="{{ t.phone or '' }}"></label>
+          <label class="wide">Email <input name="email" type="email" value="{{ t.email or '' }}"></label>
+          <div class="actions">
+            <button class="btn primary">Save</button>
+            <button type="button" class="btn outlined" onclick="toggleTenant('{{ t.id }}')">Cancel</button>
+            <button class="btn danger" style="margin-left:auto"
+                    formaction="{{ url_for('delete_tenant', tid=t.id) }}"
+                    formmethod="post"
+                    onclick="return confirm('Remove {{ t.name or 'this tenant' }}?')">Remove</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="color:var(--muted);font-size:13.5px;padding:16px 0">No tenants added yet.</p>
+  {% endif %}
+</div>
+
 {% if totals %}
 <div class="totals-strip">
   {% for c in categories %}
@@ -108,5 +170,16 @@
     {% for rec in records %}{{ m.receipt_card(rec, categories) }}{% endfor %}
   </div>
 {% endif %}
+
+<script>
+function toggleTenant(id) {
+  const panel = document.getElementById('te-' + id);
+  const item  = document.getElementById('ti-' + id);
+  const btn   = item.querySelector('.tenant-actions .btn');
+  const hidden = panel.hasAttribute('hidden');
+  panel.toggleAttribute('hidden', !hidden);
+  btn.textContent = hidden ? 'Close' : 'Edit';
+}
+</script>
 
 {% endblock %}

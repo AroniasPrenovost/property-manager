@@ -96,11 +96,12 @@ def create_app() -> Flask:
         entry = storage.get_property(prop) or {}
         totals = storage.year_summary(year).get(prop, {})
         rent = storage.load_rent_year(prop, year)
+        tenants = storage.get_tenants(prop)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
-            rent=rent,
+            rent=rent, tenants=tenants,
         )
 
     # ---- Properties (manual registry) -----------------------------------
@@ -263,6 +264,37 @@ def create_app() -> Flask:
         else:
             flash("Rent record not found.")
         return redirect(url_for("property_detail", prop=prop, year=year))
+
+    # ---- Tenants --------------------------------------------------------
+    @app.route("/property/<prop>/tenants/add", methods=["POST"])
+    def add_tenant(prop):
+        f = request.form
+        storage.add_tenant(
+            prop,
+            name=(f.get("name") or "").strip(),
+            phone=(f.get("phone") or "").strip(),
+            email=(f.get("email") or "").strip(),
+        )
+        flash("Tenant added.")
+        return redirect(url_for("property_detail", prop=prop) + "#tenants")
+
+    @app.route("/tenant/<tid>/update", methods=["POST"])
+    def update_tenant(tid):
+        f = request.form
+        storage.update_tenant(
+            tid,
+            name=(f.get("name") or "").strip(),
+            phone=(f.get("phone") or "").strip(),
+            email=(f.get("email") or "").strip(),
+        )
+        flash("Tenant updated.")
+        return redirect(request.referrer or url_for("index"))
+
+    @app.route("/tenant/<tid>/delete", methods=["POST"])
+    def delete_tenant(tid):
+        storage.delete_tenant(tid)
+        flash("Tenant removed.")
+        return redirect(request.referrer or url_for("index"))
 
     @app.route("/receipt/<rid>/delete", methods=["POST"])
     def delete_receipt(rid):
