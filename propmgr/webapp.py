@@ -2,12 +2,25 @@
 import json
 import os
 import re
-from datetime import datetime
+from collections import defaultdict
+from datetime import datetime, timedelta
+from threading import Lock
 
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_file, send_from_directory, session, url_for)
 
 from . import config, db, export_excel, storage
+
+# ---------------------------------------------------------------------------
+# Brute-force login protection
+# Tracks failed attempts per IP. After _MAX_ATTEMPTS failures within the
+# rolling window, the IP is locked out for _LOCKOUT_SECONDS.
+# ---------------------------------------------------------------------------
+_MAX_ATTEMPTS   = 4
+_LOCKOUT_SECONDS = 300  # 5 minutes
+
+_login_attempts: dict[str, list[datetime]] = defaultdict(list)
+_login_lock = Lock()
 
 _MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 
@@ -55,15 +68,37 @@ def create_app() -> Flask:
     def login():
         if not _AUTH_ENABLED:
             return redirect(url_for("index"))
+
+        ip = request.remote_addr or "unknown"
+
+        # Check lockout before processing the form
+        with _login_lock:
+            cutoff = datetime.now() - timedelta(seconds=_LOCKOUT_SECONDS)
+            _login_attempts[ip] = [t for t in _login_attempts[ip] if t > cutoff]
+            locked = len(_login_attempts[ip]) >= _MAX_ATTEMPTS
+
+        if locked:
+            remaining = int((_login_attempts[ip][0] + timedelta(seconds=_LOCKOUT_SECONDS) - datetime.now()).total_seconds())
+            flash(f"Too many failed attempts. Try again in {max(remaining, 1)} seconds.")
+            return render_template("login.html", next=request.args.get("next", ""), locked=True)
+
         if request.method == "POST":
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
             if _USERS.get(username) == password:
+                with _login_lock:
+                    _login_attempts.pop(ip, None)
                 session["logged_in"] = True
                 session["username"] = username
                 return redirect(request.form.get("next") or url_for("index"))
-            flash("Incorrect username or password.")
-        return render_template("login.html", next=request.args.get("next", ""))
+            with _login_lock:
+                _login_attempts[ip].append(datetime.now())
+                remaining_attempts = _MAX_ATTEMPTS - len(_login_attempts[ip])
+            if remaining_attempts <= 0:
+                flash(f"Too many failed attempts. Try again in {_LOCKOUT_SECONDS // 60} minutes.")
+            else:
+                flash(f"Incorrect username or password. {remaining_attempts} attempt{'s' if remaining_attempts != 1 else ''} remaining.")
+        return render_template("login.html", next=request.args.get("next", ""), locked=False)
 
     @app.route("/logout", methods=["POST"])
     def logout():
@@ -152,7 +187,6 @@ def create_app() -> Flask:
         shells = storage.get_shells()
         # Group props by shell; preserve sort order within each group
         from collections import OrderedDict
-        shell_order = [s["id"] for s in shells]
         grouped = OrderedDict((s["id"], {"shell": s, "props": []}) for s in shells)
         ungrouped = []
         for num, info in props:
