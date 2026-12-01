@@ -91,6 +91,27 @@ SUPPORTED_EXTS = {
 }
 
 
+# --- Public forms ---
+# Edit this list to add or remove downloadable forms on the /apply page.
+# Drop PDF/DOC files into the public_forms/ directory and reference them here.
+FORMS_CONFIG: list[dict] = [
+    # {
+    #   "name": "Rental Application",
+    #   "filename": "rental_application.pdf",
+    #   "description": "Complete and return to apply for a unit.",
+    # },
+]
+
+# --- Property listing docs ---
+# Documents shown on every public /listing/<num> page.
+# Replace with real filenames once files are uploaded to public_forms/.
+LISTING_DOCS: list[dict] = [
+    {"name": "Rental Application", "description": "Complete and return to apply for this unit."},
+    {"name": "Pet Policy Addendum", "description": "Required for all pets. Contact us for details."},
+    {"name": "Move-in Inspection Checklist", "description": "Documents the unit condition at move-in."},
+]
+
+
 def ensure_dirs() -> None:
     """Create every folder the app writes to."""
     for d in (WATCH_DIR, DATA_DIR, RECEIPTS_DIR, RENT_DIR, IMAGES_DIR,

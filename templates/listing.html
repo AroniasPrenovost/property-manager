@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% if prop.address %}{{ prop.address }}{% else %}Property {{ prop_num }}{% endif %} · Prenovost Properties</title>
+  <meta name="description" content="{% if prop.address %}{{ prop.address }}, {{ prop.city }} — rental listing from Prenovost Properties.{% else %}Rental listing from Prenovost Properties.{% endif %}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body { min-height: 100vh; background: var(--bg); }
+    .listing-wrap { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    .listing-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
+    .listing-brand-icon {
+      width: 40px; height: 40px; border-radius: 9px;
+      background: var(--primary-dark); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; flex-shrink: 0;
+    }
+    .listing-brand-name { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+
+    .listing-hero { margin-bottom: 32px; }
+    .listing-availability {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .listing-availability.available {
+      background: var(--status-vacant-bg, #dcfce7);
+      color: var(--status-vacant, #166534);
+    }
+    .listing-availability.unavailable {
+      background: var(--surface-1);
+      color: var(--muted);
+      border: 1px solid var(--outline-2);
+    }
+    .listing-availability::before {
+      content: '';
+      width: 7px; height: 7px; border-radius: 50%;
+      background: currentColor;
+    }
+    .listing-address {
+      font-size: 28px; font-weight: 700; letter-spacing: -.04em;
+      line-height: 1.15; margin-bottom: 6px; color: var(--ink);
+    }
+    .listing-city { font-size: 16px; color: var(--muted); margin-bottom: 20px; }
+
+    .listing-stats {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px;
+    }
+    .listing-stat {
+      background: var(--surface);
+      border: 1px solid var(--outline-2);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      min-width: 130px;
+    }
+    .listing-stat-label {
+      font-size: 11px; font-weight: 600; letter-spacing: .04em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+    }
+    .listing-stat-value {
+      font-size: 20px; font-weight: 700; letter-spacing: -.03em; color: var(--ink);
+    }
+
+    .listing-section { margin-bottom: 36px; }
+    .listing-section-title {
+      font-size: 12px; font-weight: 600; letter-spacing: .05em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .listing-notes {
+      font-size: 15px; color: var(--ink); line-height: 1.65;
+      background: var(--surface); border: 1px solid var(--outline-2);
+      border-radius: var(--radius); padding: 20px 24px;
+    }
+
+    .doc-list { display: flex; flex-direction: column; gap: 10px; }
+    .doc-card {
+      display: flex; align-items: center; gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--outline-2);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+    .doc-card.linked {
+      text-decoration: none; color: inherit;
+      transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+    }
+    .doc-card.linked:hover {
+      box-shadow: var(--elev-3);
+      transform: translateY(-2px);
+      border-color: var(--outline);
+    }
+    .doc-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--primary-tonal); color: var(--primary-on-tonal);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .doc-body { flex: 1; min-width: 0; }
+    .doc-name { font-weight: 600; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+    .doc-desc { font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .doc-action { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+    .doc-action.download { color: var(--primary); font-weight: 600; }
+
+    .listing-cta {
+      background: var(--primary-tonal);
+      border: 1px solid var(--outline-2);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap;
+    }
+    .listing-cta-text { font-size: 15px; font-weight: 600; color: var(--ink); }
+    .listing-cta-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .listing-cta-link {
+      display: inline-block;
+      background: var(--primary); color: #fff;
+      border-radius: var(--radius); padding: 10px 20px;
+      font-size: 14px; font-weight: 600; text-decoration: none;
+      transition: opacity .15s;
+    }
+    .listing-cta-link:hover { opacity: .88; }
+
+    .listing-footer { margin-top: 60px; text-align: center; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="listing-wrap">
+
+  <div class="listing-brand">
+    <div class="listing-brand-icon">P</div>
+    <span class="listing-brand-name">Prenovost Properties</span>
+  </div>
+
+  <div class="listing-hero">
+    <div class="listing-availability {{ 'available' if available else 'unavailable' }}">
+      {{ 'Available' if available else 'Not Available' }}
+    </div>
+    <div class="listing-address">
+      {% if prop.address %}{{ prop.address }}{% else %}Property {{ prop_num }}{% endif %}
+    </div>
+    {% if prop.city or prop.state or prop.zip %}
+    <div class="listing-city">
+      {{ [prop.city, prop.state] | select | join(', ') }}{% if prop.zip %} {{ prop.zip }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if available and rent %}
+  <div class="listing-stats">
+    <div class="listing-stat">
+      <div class="listing-stat-label">Monthly Rent</div>
+      <div class="listing-stat-value">{{ rent.monthly_amount | money }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if prop.notes %}
+  <div class="listing-section">
+    <div class="listing-section-title">About this property</div>
+    <div class="listing-notes">{{ prop.notes }}</div>
+  </div>
+  {% endif %}
+
+  {% if docs %}
+  <div class="listing-section">
+    <div class="listing-section-title">Documents &amp; Forms</div>
+    <div class="doc-list">
+      {% for d in docs %}
+      {% set href = url_for('apply_file', filename=d.filename) if d.get('filename') else d.get('url') %}
+      {% if href %}
+      <a class="doc-card linked" href="{{ href }}" {% if d.get('filename') %}download{% else %}target="_blank" rel="noopener"{% endif %}>
+        <div class="doc-icon">📄</div>
+        <div class="doc-body">
+          <div class="doc-name">{{ d.name }}</div>
+          {% if d.description %}<div class="doc-desc">{{ d.description }}</div>{% endif %}
+        </div>
+        <div class="doc-action download">{% if d.get('filename') %}⬇{% else %}↗{% endif %}</div>
+      </a>
+      {% else %}
+      <div class="doc-card">
+        <div class="doc-icon">📄</div>
+        <div class="doc-body">
+          <div class="doc-name">{{ d.name }}</div>
+          {% if d.description %}<div class="doc-desc">{{ d.description }}</div>{% endif %}
+        </div>
+        <div class="doc-action">Coming soon</div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if available %}
+  <div class="listing-cta">
+    <div>
+      <div class="listing-cta-text">Interested in this property?</div>
+      <div class="listing-cta-sub">Download the rental application and return it to apply.</div>
+    </div>
+    <a class="listing-cta-link" href="{{ url_for('apply') }}">View all forms →</a>
+  </div>
+  {% endif %}
+
+  <div class="listing-footer">&copy; {{ now_year }} Prenovost Properties</div>
+</div>
+</body>
+</html>

@@ -48,7 +48,7 @@ def create_app() -> Flask:
 
     _AUTH_ENABLED = bool(_USERS)
 
-    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static", "apply", "apply_file"}
+    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static", "apply", "apply_file", "listing"}
 
     def _audit(action, entity_type, entity_id=None, prop=None, details=None):
         storage.log_audit(action, entity_type, entity_id, prop=prop,
@@ -842,8 +842,24 @@ def create_app() -> Flask:
 
     @app.route("/apply")
     def apply():
-        forms = storage.get_public_forms(active_only=True)
-        return render_template("apply.html", forms=forms)
+        return render_template("apply.html", forms=config.FORMS_CONFIG)
+
+    @app.route("/listing/<prop_num>")
+    def listing(prop_num):
+        prop = storage.get_property(prop_num)
+        if not prop:
+            abort(404)
+        rent = storage.get_current_rent_rate(prop_num)
+        _available_statuses = {"vacant"}
+        available = prop.get("status") in _available_statuses
+        return render_template(
+            "listing.html",
+            prop=prop,
+            prop_num=prop_num,
+            rent=rent,
+            available=available,
+            docs=config.LISTING_DOCS,
+        )
 
     @app.route("/apply/files/<filename>")
     def apply_file(filename):

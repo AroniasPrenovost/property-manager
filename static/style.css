@@ -355,12 +355,17 @@ table.grid {
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-1);
   overflow: hidden;
-  transition: box-shadow .15s;
+  transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
 }
-.prop-item:hover { box-shadow: var(--elev-2); }
+.prop-item:hover {
+  box-shadow: var(--elev-3);
+  transform: translateY(-2px);
+  border-color: var(--outline);
+}
 .prop-item.editing {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(37,99,235,.12), var(--elev-1);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.10), var(--elev-1);
+  transform: none;
 }
 
 /* Card layout within each bento cell */
@@ -371,12 +376,6 @@ table.grid {
   gap: 6px;
   padding: 18px 20px 14px;
   cursor: pointer;
-}
-
-.prop-row:hover {
-  box-shadow: var(--elev-2);
-  transform: translateY(-1px);
-  transition: box-shadow .15s, transform .12s;
 }
 
 /* Top row: big number + status badge */
@@ -571,9 +570,13 @@ a.prop-num-link:hover { text-decoration: none; }
   border: 1px solid var(--outline-2);
   border-radius: var(--radius);
   box-shadow: var(--elev-1); overflow: hidden;
-  transition: box-shadow .15s;
+  transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
 }
-.tenant-item:hover { box-shadow: var(--elev-2); }
+.tenant-item:hover {
+  box-shadow: var(--elev-3);
+  transform: translateY(-2px);
+  border-color: var(--outline);
+}
 .tenant-row {
   display: grid;
   grid-template-columns: 1fr 160px 220px 80px;

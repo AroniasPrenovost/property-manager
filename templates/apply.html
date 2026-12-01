@@ -30,9 +30,13 @@
       padding: 20px 24px;
       box-shadow: var(--elev-1);
       text-decoration: none; color: inherit;
-      transition: box-shadow .15s, transform .12s;
+      transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
     }
-    .form-card:hover { box-shadow: var(--elev-2); transform: translateY(-1px); }
+    .form-card:hover {
+      box-shadow: var(--elev-3);
+      transform: translateY(-2px);
+      border-color: var(--outline);
+    }
     .form-card-body { flex: 1; min-width: 0; }
     .form-card-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; color: var(--ink); }
     .form-card-desc { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
