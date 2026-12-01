@@ -224,13 +224,14 @@ def create_app() -> Flask:
         for a in items:
             a["service"] = storage.get_item_service(a["id"])
         shells = storage.get_shells()
+        vacancies = storage.get_vacancies(prop)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
             records=records, totals=totals, categories=storage.category_names(),
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
-            mortgage=mortgage, items=items, shells=shells,
+            mortgage=mortgage, items=items, shells=shells, vacancies=vacancies,
         )
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
@@ -795,6 +796,43 @@ def create_app() -> Flask:
         _audit("delete_item_service", "item_service", sid, prop=prop)
         flash("Service record removed.")
         return redirect(request.referrer or url_for("index"))
+
+    # ---- Vacancy periods ------------------------------------------------
+    @app.route("/property/<prop>/vacancy/add", methods=["POST"])
+    def add_vacancy(prop):
+        f = request.form
+        v = storage.add_vacancy(
+            prop,
+            start_date=f.get("start_date", ""),
+            end_date=f.get("end_date") or None,
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("add_vacancy", "vacancy", v["id"], prop=prop,
+               details={"start_date": f.get("start_date")})
+        flash("Vacancy period added.")
+        return redirect(url_for("property_detail", prop=prop) + "#info")
+
+    @app.route("/vacancy/<vid>/update", methods=["POST"])
+    def update_vacancy(vid):
+        f = request.form
+        prop = storage.get_vacancy_prop(vid)
+        storage.update_vacancy(
+            vid,
+            start_date=f.get("start_date", ""),
+            end_date=f.get("end_date") or None,
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("update_vacancy", "vacancy", vid, prop=prop)
+        flash("Vacancy period updated.")
+        return redirect(request.referrer or url_for("property_detail", prop=prop))
+
+    @app.route("/vacancy/<vid>/delete", methods=["POST"])
+    def delete_vacancy(vid):
+        prop = storage.get_vacancy_prop(vid)
+        storage.delete_vacancy(vid)
+        _audit("delete_vacancy", "vacancy", vid, prop=prop)
+        flash("Vacancy period removed.")
+        return redirect(url_for("property_detail", prop=prop) + "#info")
 
     # ---- Shells ---------------------------------------------------------
     @app.route("/shells/add", methods=["POST"])

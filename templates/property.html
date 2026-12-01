@@ -118,15 +118,15 @@
 </details>
 
 <!-- ── TABS ───────────────────────────────────────────────── -->
-<div class="rtab-bar">
-  <button class="rtab-btn" data-tab="info"     onclick="switchTab('info')">Info</button>
-  <button class="rtab-btn" data-tab="rent"     onclick="switchTab('rent')">Rent</button>
-  <button class="rtab-btn" data-tab="receipts" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)">{{ records|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" data-tab="items" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)">{{ items|length }}</span>{% endif %}</button>
+<div class="rtab-bar" role="tablist" aria-label="Property sections">
+  <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
 </div>
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
-<div class="tab-panel" id="tab-info">
+<div class="tab-panel" id="tab-info" role="tabpanel" aria-labelledby="tab-btn-info" tabindex="0">
 
   <!-- Tenants -->
   <div class="detail-section" id="tenants">
@@ -187,6 +187,72 @@
     </div>
     {% else %}
     <p style="color:var(--muted);font-size:13.5px;padding:12px 0">No tenants added yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Vacancy periods -->
+  <div class="detail-section" id="vacancy">
+    <div class="detail-section-head">
+      <h2>Vacancy</h2>
+      <button class="btn tonal sm"
+              onclick="document.getElementById('add-vacancy-form').toggleAttribute('hidden')">
+        + Log vacancy
+      </button>
+    </div>
+
+    <div id="add-vacancy-form" hidden class="inline-form-panel">
+      <form method="post" action="{{ url_for('add_vacancy', prop=prop) }}" class="fields">
+        <label>Start date <input name="start_date" type="date" required></label>
+        <label>End date <input name="end_date" type="date" placeholder="leave blank if ongoing"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Reason, plans, etc."></textarea></label>
+        <div class="actions">
+          <button class="btn primary">Add</button>
+          <button type="button" class="btn outlined"
+                  onclick="document.getElementById('add-vacancy-form').setAttribute('hidden','')">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    {% if vacancies %}
+    <table class="grid" style="margin-top:8px">
+      <thead>
+        <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Duration</th><th scope="col">Notes</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for v in vacancies %}
+        <tr id="vr-{{ v.id }}">
+          <td style="white-space:nowrap">{{ v.start_date | fmt_date }}</td>
+          <td style="white-space:nowrap">{{ v.end_date | fmt_date if v.end_date else '<span style="color:var(--warn-fg);font-weight:600">Ongoing</span>' | safe }}</td>
+          <td style="white-space:nowrap;color:var(--muted);font-size:13px">
+            {% if v.duration_days is not none %}{{ v.duration_days }} days{% else %}—{% endif %}
+          </td>
+          <td style="font-size:13px;color:var(--muted)">{{ v.notes or '—' }}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <button class="btn sm outlined" onclick="toggleVacancy('{{ v.id }}')">Edit</button>
+          </td>
+        </tr>
+        <tr id="ve-{{ v.id }}" hidden>
+          <td colspan="5" style="padding:12px 0">
+            <form method="post" action="{{ url_for('update_vacancy', vid=v.id) }}" class="fields">
+              <label>Start date <input name="start_date" type="date" value="{{ v.start_date }}" required></label>
+              <label>End date <input name="end_date" type="date" value="{{ v.end_date or '' }}"></label>
+              <label class="wide">Notes <textarea name="notes" rows="2">{{ v.notes or '' }}</textarea></label>
+              <div class="actions">
+                <button class="btn primary">Save</button>
+                <button type="button" class="btn outlined" onclick="toggleVacancy('{{ v.id }}')">Cancel</button>
+                <button class="btn danger" style="margin-left:auto"
+                        formaction="{{ url_for('delete_vacancy', vid=v.id) }}"
+                        formmethod="post"
+                        onclick="return confirm('Remove this vacancy period?')">Delete</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No vacancy periods logged.</p>
     {% endif %}
   </div>
 
@@ -266,7 +332,7 @@
 </div><!-- /tab-info -->
 
 <!-- ══ TAB: RENT ════════════════════════════════════════════ -->
-<div class="tab-panel" id="tab-rent" hidden>
+<div class="tab-panel" id="tab-rent" role="tabpanel" aria-labelledby="tab-btn-rent" tabindex="0" hidden>
 
   <!-- Rent rate history -->
   <div class="detail-section" id="rent-rate">
@@ -306,10 +372,10 @@
     <table class="grid" style="margin-bottom:28px">
       <thead>
         <tr>
-          <th>Effective date</th>
-          <th class="num">Monthly amount</th>
-          <th>Notes</th>
-          <th></th>
+          <th scope="col">Effective date</th>
+          <th scope="col" class="num">Monthly amount</th>
+          <th scope="col">Notes</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
@@ -389,7 +455,7 @@
 </div><!-- /tab-rent -->
 
 <!-- ══ TAB: RECEIPTS ════════════════════════════════════════ -->
-<div class="tab-panel" id="tab-receipts" hidden>
+<div class="tab-panel" id="tab-receipts" role="tabpanel" aria-labelledby="tab-btn-receipts" tabindex="0" hidden>
 
   {% if totals %}
   <div class="detail-section">
@@ -417,7 +483,7 @@
 <!-- ══ TAB: ITEMS ════════════════════════════════════════════ -->
 {%- set active_items   = items | selectattr('status', 'equalto', 'active') | list -%}
 {%- set retired_items  = items | rejectattr('status', 'equalto', 'active') | list -%}
-<div class="tab-panel" id="tab-items" hidden>
+<div class="tab-panel" id="tab-items" role="tabpanel" aria-labelledby="tab-btn-items" tabindex="0" hidden>
 
   <div class="detail-section">
     <div class="detail-section-head">
@@ -439,7 +505,7 @@
         <label>Purchase / install date <input name="purchase_date" type="date"></label>
         <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
         <label class="wide">Manual URL <input name="manual_url" type="url" placeholder="https://…"></label>
-        <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+        <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
         <div class="actions">
           <button class="btn primary">Add item</button>
           <button type="button" class="btn outlined"
@@ -488,7 +554,7 @@
           {% if a.service %}
           <table class="grid item-svc-table">
             <thead>
-              <tr><th>Date</th><th>Description</th><th class="num">Cost</th><th></th></tr>
+              <tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col" class="num">Cost</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
               {% for s in a.service %}
@@ -498,7 +564,7 @@
                 <td class="num" style="font-size:13px">{% if s.cost %}{{ s.cost | money }}{% else %}—{% endif %}</td>
                 <td style="text-align:right">
                   <form method="post" action="{{ url_for('delete_item_service', sid=s.id) }}" style="display:inline">
-                    <button class="btn danger sm"
+                    <button class="btn danger sm" aria-label="Remove service record from {{ s.service_date }}"
                             onclick="return confirm('Remove this service record?')">×</button>
                   </form>
                 </td>
@@ -514,7 +580,7 @@
               <label>Date <input name="service_date" type="date" required></label>
               <label>Description <input name="description" placeholder="Annual cleaning, Repair…"></label>
               <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
-              <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+              <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
               <div class="actions">
                 <button class="btn primary">Log service</button>
                 <button type="button" class="btn outlined"
@@ -548,7 +614,7 @@
                 <option value="removed"  {{ 'selected' if a.status == 'removed' }}>Removed</option>
               </select>
             </label>
-            <label class="wide">Notes <input name="notes" value="{{ a.notes or '' }}"></label>
+            <label class="wide">Notes <textarea name="notes" rows="3">{{ a.notes or '' }}</textarea></label>
             <div class="actions">
               <button class="btn primary">Save</button>
               <button type="button" class="btn outlined" onclick="toggleItem('{{ a.id }}')">Cancel</button>
@@ -627,7 +693,7 @@
                 <option value="removed"  {{ 'selected' if a.status == 'removed' }}>Removed</option>
               </select>
             </label>
-            <label class="wide">Notes <input name="notes" value="{{ a.notes or '' }}"></label>
+            <label class="wide">Notes <textarea name="notes" rows="3">{{ a.notes or '' }}</textarea></label>
             <div class="actions">
               <button class="btn primary">Save</button>
               <button type="button" class="btn outlined" onclick="toggleItem('{{ a.id }}')">Cancel</button>
@@ -649,11 +715,29 @@
 <script>
 function switchTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.hidden = true);
-  document.querySelectorAll('.rtab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.rtab-btn').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-selected', 'false');
+    b.setAttribute('tabindex', '-1');
+  });
   document.getElementById('tab-' + name).hidden = false;
-  document.querySelector('[data-tab="' + name + '"]').classList.add('active');
+  const activeBtn = document.querySelector('[data-tab="' + name + '"]');
+  activeBtn.classList.add('active');
+  activeBtn.setAttribute('aria-selected', 'true');
+  activeBtn.setAttribute('tabindex', '0');
   history.replaceState(null, '', location.pathname + location.search + '#' + name);
 }
+
+// Arrow-key navigation for tab bar
+document.querySelector('.rtab-bar').addEventListener('keydown', function(e) {
+  const tabs = Array.from(this.querySelectorAll('[role="tab"]'));
+  const idx  = tabs.indexOf(document.activeElement);
+  if (idx === -1) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); const next = tabs[(idx + 1) % tabs.length]; switchTab(next.dataset.tab); next.focus(); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); const prev = tabs[(idx - 1 + tabs.length) % tabs.length]; switchTab(prev.dataset.tab); prev.focus(); }
+  if (e.key === 'Home')       { e.preventDefault(); switchTab(tabs[0].dataset.tab); tabs[0].focus(); }
+  if (e.key === 'End')        { e.preventDefault(); switchTab(tabs[tabs.length-1].dataset.tab); tabs[tabs.length-1].focus(); }
+});
 
 function togglePropEdit() {
   const d = document.getElementById('prop-edit-details');
@@ -677,6 +761,15 @@ function toggleItem(id) {
   const btn   = card.querySelector('.item-head .btn');
   const hidden = panel.hasAttribute('hidden');
   panel.toggleAttribute('hidden', !hidden);
+  btn.textContent = hidden ? 'Close' : 'Edit';
+}
+
+function toggleVacancy(id) {
+  const editRow = document.getElementById('ve-' + id);
+  const dataRow = document.getElementById('vr-' + id);
+  const btn = dataRow.querySelector('.btn');
+  const hidden = editRow.hasAttribute('hidden');
+  editRow.toggleAttribute('hidden', !hidden);
   btn.textContent = hidden ? 'Close' : 'Edit';
 }
 

@@ -135,6 +135,14 @@ CREATE TABLE IF NOT EXISTS property_items (
     notes           TEXT
 );
 
+CREATE TABLE IF NOT EXISTS vacancy_periods (
+    id              TEXT PRIMARY KEY,
+    property_number TEXT NOT NULL,
+    start_date      TEXT NOT NULL,
+    end_date        TEXT,
+    notes           TEXT
+);
+
 CREATE TABLE IF NOT EXISTS public_forms (
     id          TEXT PRIMARY KEY,
     name        TEXT NOT NULL,
