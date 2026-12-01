@@ -122,7 +122,7 @@
   <button class="rtab-btn" data-tab="info"     onclick="switchTab('info')">Info</button>
   <button class="rtab-btn" data-tab="rent"     onclick="switchTab('rent')">Rent</button>
   <button class="rtab-btn" data-tab="receipts" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)">{{ records|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" data-tab="appliances" onclick="switchTab('appliances')">Appliances{% if appliances %} <span class="badge" style="background:var(--muted)">{{ appliances|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" data-tab="items" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)">{{ items|length }}</span>{% endif %}</button>
 </div>
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
@@ -414,77 +414,79 @@
 
 </div><!-- /tab-receipts -->
 
-<!-- ══ TAB: APPLIANCES ══════════════════════════════════════ -->
-{%- set active_appliances   = appliances | selectattr('status', 'equalto', 'active') | list -%}
-{%- set retired_appliances  = appliances | rejectattr('status', 'equalto', 'active') | list -%}
-<div class="tab-panel" id="tab-appliances" hidden>
+<!-- ══ TAB: ITEMS ════════════════════════════════════════════ -->
+{%- set active_items   = items | selectattr('status', 'equalto', 'active') | list -%}
+{%- set retired_items  = items | rejectattr('status', 'equalto', 'active') | list -%}
+<div class="tab-panel" id="tab-items" hidden>
 
   <div class="detail-section">
     <div class="detail-section-head">
-      <h2>Appliances</h2>
+      <h2>Items</h2>
       <button class="btn tonal sm"
-              onclick="document.getElementById('add-appliance-form').toggleAttribute('hidden')">
-        + Add appliance
+              onclick="document.getElementById('add-item-form').toggleAttribute('hidden')">
+        + Add item
       </button>
     </div>
 
-    <div id="add-appliance-form" hidden class="inline-form-panel">
-      <form method="post" action="{{ url_for('add_appliance', prop=prop) }}" class="fields">
-        <label>Name <input name="name" placeholder="Stove, Refrigerator…" required></label>
+    <div id="add-item-form" hidden class="inline-form-panel">
+      <form method="post" action="{{ url_for('add_item', prop=prop) }}" class="fields">
+        <label>Name <input name="name" placeholder="Refrigerator, Living Room…" required></label>
+        <label>Type <input name="type" placeholder="appliance, room, fixture…"></label>
         <label>Location <input name="location" placeholder="Kitchen, Garage…"></label>
         <label>Make <input name="make" placeholder="GE, Whirlpool…"></label>
         <label>Model <input name="model" placeholder="Profile 30&quot;…"></label>
         <label>Serial # <input name="serial"></label>
-        <label>Purchase date <input name="purchase_date" type="date"></label>
+        <label>Purchase / install date <input name="purchase_date" type="date"></label>
         <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
         <label class="wide">Manual URL <input name="manual_url" type="url" placeholder="https://…"></label>
         <label class="wide">Notes <input name="notes" placeholder="optional"></label>
         <div class="actions">
-          <button class="btn primary">Add appliance</button>
+          <button class="btn primary">Add item</button>
           <button type="button" class="btn outlined"
-                  onclick="document.getElementById('add-appliance-form').setAttribute('hidden','')">Cancel</button>
+                  onclick="document.getElementById('add-item-form').setAttribute('hidden','')">Cancel</button>
         </div>
       </form>
     </div>
 
-    {% if active_appliances %}
-    <div class="appliance-list">
-      {% for a in active_appliances %}
-      <div class="appliance-card" id="ac-{{ a.id }}">
+    {% if active_items %}
+    <div class="item-list">
+      {% for a in active_items %}
+      <div class="item-card" id="ac-{{ a.id }}">
 
-        <div class="appliance-head">
-          <div class="appliance-title">
-            <span class="appliance-name">{{ a.name }}</span>
-            {% if a.location %}<span class="appliance-loc">{{ a.location }}</span>{% endif %}
+        <div class="item-head">
+          <div class="item-title">
+            <span class="item-name">{{ a.name }}</span>
+            {% if a.type %}<span class="item-type">{{ a.type }}</span>{% endif %}
+            {% if a.location %}<span class="item-loc">{{ a.location }}</span>{% endif %}
           </div>
-          <button class="btn sm outlined" onclick="toggleAppliance('{{ a.id }}')">Edit</button>
+          <button class="btn sm outlined" onclick="toggleItem('{{ a.id }}')">Edit</button>
         </div>
 
         {% if a.make or a.model %}
-        <div class="appliance-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
+        <div class="item-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
         {% endif %}
 
         {% if a.serial or a.purchase_date or a.cost or a.manual_url %}
-        <div class="appliance-meta-row">
+        <div class="item-meta-row">
           {% if a.serial %}<span>Serial: {{ a.serial }}</span>{% endif %}
-          {% if a.purchase_date %}<span>Purchased {{ a.purchase_date | fmt_date }}{% if a.purchase_date | appliance_age %} · <span class="appliance-age">{{ a.purchase_date | appliance_age }}</span>{% endif %}</span>{% endif %}
+          {% if a.purchase_date %}<span>Purchased {{ a.purchase_date | fmt_date }}{% if a.purchase_date | item_age %} · <span class="item-age">{{ a.purchase_date | item_age }}</span>{% endif %}</span>{% endif %}
           {% if a.cost %}<span>Cost: {{ a.cost | money }}</span>{% endif %}
           {% if a.manual_url %}<a href="{{ a.manual_url }}" target="_blank" rel="noopener">Manual ↗</a>{% endif %}
         </div>
         {% endif %}
 
-        {% if a.notes %}<div class="appliance-notes">{{ a.notes }}</div>{% endif %}
+        {% if a.notes %}<div class="item-notes">{{ a.notes }}</div>{% endif %}
 
         <!-- Service section -->
-        <div class="appliance-service-section">
+        <div class="item-service-section">
           {% if a.last_service_date %}
-          <div class="appliance-last-svc">
+          <div class="item-last-svc">
             Last service: <strong>{{ a.last_service_date }}</strong>{% if a.last_service_desc %} — {{ a.last_service_desc }}{% endif %}
           </div>
           {% endif %}
 
           {% if a.service %}
-          <table class="grid appliance-svc-table">
+          <table class="grid item-svc-table">
             <thead>
               <tr><th>Date</th><th>Description</th><th class="num">Cost</th><th></th></tr>
             </thead>
@@ -495,7 +497,7 @@
                 <td style="font-size:13px">{{ s.description or '—' }}</td>
                 <td class="num" style="font-size:13px">{% if s.cost %}{{ s.cost | money }}{% else %}—{% endif %}</td>
                 <td style="text-align:right">
-                  <form method="post" action="{{ url_for('delete_appliance_service', sid=s.id) }}" style="display:inline">
+                  <form method="post" action="{{ url_for('delete_item_service', sid=s.id) }}" style="display:inline">
                     <button class="btn danger sm"
                             onclick="return confirm('Remove this service record?')">×</button>
                   </form>
@@ -507,8 +509,8 @@
           {% endif %}
 
           <!-- Log service inline form -->
-          <div id="svc-{{ a.id }}" hidden class="inline-form-panel appliance-svc-form">
-            <form method="post" action="{{ url_for('add_appliance_service', aid=a.id) }}" class="fields">
+          <div id="svc-{{ a.id }}" hidden class="inline-form-panel item-svc-form">
+            <form method="post" action="{{ url_for('add_item_service', aid=a.id) }}" class="fields">
               <label>Date <input name="service_date" type="date" required></label>
               <label>Description <input name="description" placeholder="Annual cleaning, Repair…"></label>
               <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
@@ -521,21 +523,22 @@
             </form>
           </div>
 
-          <button class="btn tonal sm appliance-log-btn"
+          <button class="btn tonal sm item-log-btn"
                   onclick="document.getElementById('svc-{{ a.id }}').toggleAttribute('hidden')">
             + Log service
           </button>
         </div>
 
-        <!-- Edit appliance panel -->
-        <div id="ae-{{ a.id }}" hidden class="inline-form-panel appliance-edit-panel">
-          <form method="post" action="{{ url_for('update_appliance', aid=a.id) }}" class="fields">
+        <!-- Edit item panel -->
+        <div id="ae-{{ a.id }}" hidden class="inline-form-panel item-edit-panel">
+          <form method="post" action="{{ url_for('update_item', aid=a.id) }}" class="fields">
             <label>Name <input name="name" value="{{ a.name }}" required></label>
+            <label>Type <input name="type" value="{{ a.type or '' }}" placeholder="appliance, room, fixture…"></label>
             <label>Location <input name="location" value="{{ a.location or '' }}"></label>
             <label>Make <input name="make" value="{{ a.make or '' }}"></label>
             <label>Model <input name="model" value="{{ a.model or '' }}"></label>
             <label>Serial # <input name="serial" value="{{ a.serial or '' }}"></label>
-            <label>Purchase date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
+            <label>Purchase / install date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
             <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" value="{{ a.cost or '' }}"></label>
             <label class="wide">Manual URL <input name="manual_url" type="url" value="{{ a.manual_url or '' }}"></label>
             <label>Status
@@ -548,9 +551,9 @@
             <label class="wide">Notes <input name="notes" value="{{ a.notes or '' }}"></label>
             <div class="actions">
               <button class="btn primary">Save</button>
-              <button type="button" class="btn outlined" onclick="toggleAppliance('{{ a.id }}')">Cancel</button>
+              <button type="button" class="btn outlined" onclick="toggleItem('{{ a.id }}')">Cancel</button>
               <button class="btn danger" style="margin-left:auto"
-                      formaction="{{ url_for('delete_appliance', aid=a.id) }}"
+                      formaction="{{ url_for('delete_item', aid=a.id) }}"
                       formmethod="post"
                       onclick="return confirm('Delete {{ a.name }}? This will also remove its service history.')">Delete</button>
             </div>
@@ -561,32 +564,33 @@
       {% endfor %}
     </div>
     {% else %}
-    <p class="empty">No appliances added yet — use the button above to start building the list.</p>
+    <p class="empty">No items added yet — use the button above to start building the list.</p>
     {% endif %}
   </div>
 
-  {% if retired_appliances %}
+  {% if retired_items %}
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Replaced / Removed</h2>
     </div>
-    <div class="appliance-list appliance-list--retired">
-      {% for a in retired_appliances %}
-      <div class="appliance-card" id="ac-{{ a.id }}">
-        <div class="appliance-head">
-          <div class="appliance-title">
-            <span class="appliance-name">{{ a.name }}</span>
-            {% if a.location %}<span class="appliance-loc">{{ a.location }}</span>{% endif %}
+    <div class="item-list item-list--retired">
+      {% for a in retired_items %}
+      <div class="item-card" id="ac-{{ a.id }}">
+        <div class="item-head">
+          <div class="item-title">
+            <span class="item-name">{{ a.name }}</span>
+            {% if a.type %}<span class="item-type">{{ a.type }}</span>{% endif %}
+            {% if a.location %}<span class="item-loc">{{ a.location }}</span>{% endif %}
             <span class="status-badge" style="background:var(--surface-1);color:var(--muted);border:1px solid var(--outline-2)">{{ a.status | capitalize }}</span>
           </div>
-          <button class="btn sm outlined" onclick="toggleAppliance('{{ a.id }}')">Edit</button>
+          <button class="btn sm outlined" onclick="toggleItem('{{ a.id }}')">Edit</button>
         </div>
         {% if a.make or a.model %}
-        <div class="appliance-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
+        <div class="item-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
         {% endif %}
         {% if a.service %}
-        <div class="appliance-service-section">
-          <table class="grid appliance-svc-table">
+        <div class="item-service-section">
+          <table class="grid item-svc-table">
             <thead><tr><th>Date</th><th>Description</th><th class="num">Cost</th><th></th></tr></thead>
             <tbody>
               {% for s in a.service %}
@@ -595,7 +599,7 @@
                 <td style="font-size:13px">{{ s.description or '—' }}</td>
                 <td class="num" style="font-size:13px">{% if s.cost %}{{ s.cost | money }}{% else %}—{% endif %}</td>
                 <td style="text-align:right">
-                  <form method="post" action="{{ url_for('delete_appliance_service', sid=s.id) }}" style="display:inline">
+                  <form method="post" action="{{ url_for('delete_item_service', sid=s.id) }}" style="display:inline">
                     <button class="btn danger sm" onclick="return confirm('Remove this service record?')">×</button>
                   </form>
                 </td>
@@ -605,14 +609,15 @@
           </table>
         </div>
         {% endif %}
-        <div id="ae-{{ a.id }}" hidden class="inline-form-panel appliance-edit-panel">
-          <form method="post" action="{{ url_for('update_appliance', aid=a.id) }}" class="fields">
+        <div id="ae-{{ a.id }}" hidden class="inline-form-panel item-edit-panel">
+          <form method="post" action="{{ url_for('update_item', aid=a.id) }}" class="fields">
             <label>Name <input name="name" value="{{ a.name }}" required></label>
+            <label>Type <input name="type" value="{{ a.type or '' }}" placeholder="appliance, room, fixture…"></label>
             <label>Location <input name="location" value="{{ a.location or '' }}"></label>
             <label>Make <input name="make" value="{{ a.make or '' }}"></label>
             <label>Model <input name="model" value="{{ a.model or '' }}"></label>
             <label>Serial # <input name="serial" value="{{ a.serial or '' }}"></label>
-            <label>Purchase date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
+            <label>Purchase / install date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
             <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" value="{{ a.cost or '' }}"></label>
             <label class="wide">Manual URL <input name="manual_url" type="url" value="{{ a.manual_url or '' }}"></label>
             <label>Status
@@ -625,9 +630,9 @@
             <label class="wide">Notes <input name="notes" value="{{ a.notes or '' }}"></label>
             <div class="actions">
               <button class="btn primary">Save</button>
-              <button type="button" class="btn outlined" onclick="toggleAppliance('{{ a.id }}')">Cancel</button>
+              <button type="button" class="btn outlined" onclick="toggleItem('{{ a.id }}')">Cancel</button>
               <button class="btn danger" style="margin-left:auto"
-                      formaction="{{ url_for('delete_appliance', aid=a.id) }}"
+                      formaction="{{ url_for('delete_item', aid=a.id) }}"
                       formmethod="post"
                       onclick="return confirm('Delete {{ a.name }}?')">Delete</button>
             </div>
@@ -639,7 +644,7 @@
   </div>
   {% endif %}
 
-</div><!-- /tab-appliances -->
+</div><!-- /tab-items -->
 
 <script>
 function switchTab(name) {
@@ -666,10 +671,10 @@ function toggleTenant(id) {
   btn.textContent = hidden ? 'Close' : 'Edit';
 }
 
-function toggleAppliance(id) {
+function toggleItem(id) {
   const panel = document.getElementById('ae-' + id);
   const card  = document.getElementById('ac-' + id);
-  const btn   = card.querySelector('.appliance-head .btn');
+  const btn   = card.querySelector('.item-head .btn');
   const hidden = panel.hasAttribute('hidden');
   panel.toggleAttribute('hidden', !hidden);
   btn.textContent = hidden ? 'Close' : 'Edit';
@@ -678,7 +683,7 @@ function toggleAppliance(id) {
 // Activate correct tab on load (hash or default to info)
 (function() {
   const hash = location.hash.slice(1);
-  switchTab(['info','rent','receipts','appliances'].includes(hash) ? hash : 'info');
+  switchTab(['info','rent','receipts','items'].includes(hash) ? hash : 'info');
 })();
 </script>
 

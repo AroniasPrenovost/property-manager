@@ -847,24 +847,23 @@ def delete_public_form(fid: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Appliances
+# Items
 # ---------------------------------------------------------------------------
 
-def get_appliances(property_number: str) -> list:
-    """All appliances for a property with their most recent service date/desc."""
+def get_items(property_number: str) -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT a.id, a.name, a.location, a.make, a.model, a.serial,
+                SELECT a.id, a.name, a.type, a.location, a.make, a.model, a.serial,
                        a.manual_url, a.purchase_date, a.cost, a.status, a.notes,
-                       (SELECT service_date FROM appliance_service
-                        WHERE appliance_id = a.id
+                       (SELECT service_date FROM item_service
+                        WHERE item_id = a.id
                         ORDER BY service_date DESC, id DESC LIMIT 1) AS last_service_date,
-                       (SELECT description FROM appliance_service
-                        WHERE appliance_id = a.id
+                       (SELECT description FROM item_service
+                        WHERE item_id = a.id
                         ORDER BY service_date DESC, id DESC LIMIT 1) AS last_service_desc
-                FROM appliances a
+                FROM property_items a
                 WHERE a.property_number = %s
                 ORDER BY a.name
                 """,
@@ -873,109 +872,107 @@ def get_appliances(property_number: str) -> list:
             return [dict(r) for r in cur.fetchall()]
 
 
-def add_appliance(property_number: str, name: str, location=None, make=None,
-                  model=None, serial=None, manual_url=None, purchase_date=None,
-                  cost=None, notes=None) -> dict:
+def add_item(property_number: str, name: str, type=None, location=None, make=None,
+             model=None, serial=None, manual_url=None, purchase_date=None,
+             cost=None, notes=None) -> dict:
     import uuid
     aid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO appliances
-                    (id, property_number, name, location, make, model,
+                INSERT INTO property_items
+                    (id, property_number, name, type, location, make, model,
                      serial, manual_url, purchase_date, cost, status, notes)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
                 """,
-                (aid, str(property_number), name, location or None, make or None,
-                 model or None, serial or None, manual_url or None,
+                (aid, str(property_number), name, type or None, location or None,
+                 make or None, model or None, serial or None, manual_url or None,
                  purchase_date or None, cost, notes or None),
             )
     return {"id": aid, "property_number": property_number, "name": name}
 
 
-def update_appliance(aid: str, name: str, location=None, make=None, model=None,
-                     serial=None, manual_url=None, purchase_date=None,
-                     cost=None, status="active", notes=None) -> bool:
+def update_item(aid: str, name: str, type=None, location=None, make=None, model=None,
+                serial=None, manual_url=None, purchase_date=None,
+                cost=None, status="active", notes=None) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                UPDATE appliances
-                SET name=%s, location=%s, make=%s, model=%s, serial=%s,
+                UPDATE property_items
+                SET name=%s, type=%s, location=%s, make=%s, model=%s, serial=%s,
                     manual_url=%s, purchase_date=%s, cost=%s, status=%s, notes=%s
                 WHERE id=%s
                 """,
-                (name, location or None, make or None, model or None,
+                (name, type or None, location or None, make or None, model or None,
                  serial or None, manual_url or None, purchase_date or None,
                  cost, status or "active", notes or None, aid),
             )
             return cur.rowcount > 0
 
 
-def delete_appliance(aid: str) -> bool:
+def delete_item(aid: str) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM appliances WHERE id = %s", (aid,))
+            cur.execute("DELETE FROM property_items WHERE id = %s", (aid,))
             return cur.rowcount > 0
 
 
-def get_appliance_service(appliance_id: str) -> list:
+def get_item_service(item_id: str) -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT id, service_date, description, cost, notes
-                FROM appliance_service
-                WHERE appliance_id = %s
+                FROM item_service
+                WHERE item_id = %s
                 ORDER BY service_date DESC, id DESC
                 """,
-                (appliance_id,),
+                (item_id,),
             )
             return [dict(r) for r in cur.fetchall()]
 
 
-def add_appliance_service(appliance_id: str, service_date: str,
-                          description=None, cost=None, notes=None) -> dict:
+def add_item_service(item_id: str, service_date: str,
+                     description=None, cost=None, notes=None) -> dict:
     import uuid
     sid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO appliance_service
-                    (id, appliance_id, service_date, description, cost, notes)
+                INSERT INTO item_service
+                    (id, item_id, service_date, description, cost, notes)
                 VALUES (%s, %s, %s, %s, %s, %s)
                 """,
-                (sid, appliance_id, service_date, description or None, cost, notes or None),
+                (sid, item_id, service_date, description or None, cost, notes or None),
             )
-    return {"id": sid, "appliance_id": appliance_id, "service_date": service_date}
+    return {"id": sid, "item_id": item_id, "service_date": service_date}
 
 
-def delete_appliance_service(sid: str) -> bool:
+def delete_item_service(sid: str) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM appliance_service WHERE id = %s", (sid,))
+            cur.execute("DELETE FROM item_service WHERE id = %s", (sid,))
             return cur.rowcount > 0
 
 
-def get_appliance_prop(aid: str) -> str | None:
-    """Return the property_number for a given appliance id."""
+def get_item_prop(aid: str) -> str | None:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT property_number FROM appliances WHERE id = %s", (aid,))
+            cur.execute("SELECT property_number FROM property_items WHERE id = %s", (aid,))
             row = cur.fetchone()
             return row["property_number"] if row else None
 
 
-def get_appliance_service_prop(sid: str) -> str | None:
-    """Return the property_number for a given service record id."""
+def get_item_service_prop(sid: str) -> str | None:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT a.property_number FROM appliance_service s
-                JOIN appliances a ON a.id = s.appliance_id
+                SELECT a.property_number FROM item_service s
+                JOIN property_items a ON a.id = s.item_id
                 WHERE s.id = %s
                 """,
                 (sid,),

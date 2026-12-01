@@ -119,10 +119,11 @@ CREATE TABLE IF NOT EXISTS mortgages (
     notes            TEXT
 );
 
-CREATE TABLE IF NOT EXISTS appliances (
+CREATE TABLE IF NOT EXISTS property_items (
     id              TEXT PRIMARY KEY,
     property_number TEXT NOT NULL,
     name            TEXT NOT NULL,
+    type            TEXT,
     location        TEXT,
     make            TEXT,
     model           TEXT,
@@ -143,9 +144,9 @@ CREATE TABLE IF NOT EXISTS public_forms (
     active      BOOLEAN NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE IF NOT EXISTS appliance_service (
+CREATE TABLE IF NOT EXISTS item_service (
     id           TEXT PRIMARY KEY,
-    appliance_id TEXT NOT NULL REFERENCES appliances(id) ON DELETE CASCADE,
+    item_id      TEXT NOT NULL REFERENCES property_items(id) ON DELETE CASCADE,
     service_date TEXT NOT NULL,
     description  TEXT,
     cost         NUMERIC(10,2),
@@ -188,6 +189,31 @@ def init_schema() -> None:
     """Create tables if they don't exist. Safe to call on every startup."""
     with get_conn() as conn:
         with conn.cursor() as cur:
+            # Rename legacy tables before schema creation
+            cur.execute("""
+                DO $$ BEGIN
+                  IF EXISTS (SELECT FROM pg_tables WHERE schemaname='public' AND tablename='appliances') THEN
+                    ALTER TABLE appliances RENAME TO property_items;
+                  END IF;
+                END $$
+            """)
+            cur.execute("""
+                DO $$ BEGIN
+                  IF EXISTS (SELECT FROM pg_tables WHERE schemaname='public' AND tablename='appliance_service') THEN
+                    ALTER TABLE appliance_service RENAME TO item_service;
+                  END IF;
+                END $$
+            """)
+            cur.execute("""
+                DO $$ BEGIN
+                  IF EXISTS (
+                    SELECT FROM information_schema.columns
+                    WHERE table_name='item_service' AND column_name='appliance_id'
+                  ) THEN
+                    ALTER TABLE item_service RENAME COLUMN appliance_id TO item_id;
+                  END IF;
+                END $$
+            """)
             cur.execute(_SCHEMA)
             # Migration: add columns added after initial deploy
             for col in ("city", "state", "zip", "lease_start", "lease_end", "lease_type"):
@@ -201,7 +227,10 @@ def init_schema() -> None:
                 "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS username TEXT"
             )
             cur.execute(
-                "ALTER TABLE appliances ADD COLUMN IF NOT EXISTS cost NUMERIC(10,2)"
+                "ALTER TABLE property_items ADD COLUMN IF NOT EXISTS cost NUMERIC(10,2)"
+            )
+            cur.execute(
+                "ALTER TABLE property_items ADD COLUMN IF NOT EXISTS type TEXT"
             )
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS shell_id TEXT"
