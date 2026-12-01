@@ -807,29 +807,35 @@ def get_public_forms(active_only=False) -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             where = "WHERE active = TRUE" if active_only else ""
-            cur.execute(f"SELECT id, name, description, url, position, active FROM public_forms {where} ORDER BY position, name")
+            cur.execute(f"SELECT id, name, description, url, filename, position, active FROM public_forms {where} ORDER BY position, name")
             return [dict(r) for r in cur.fetchall()]
 
 
-def add_public_form(name: str, description=None, url=None, position=0) -> dict:
+def add_public_form(name: str, description=None, url=None, filename=None, position=0) -> dict:
     import uuid
     fid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO public_forms (id, name, description, url, position, active) VALUES (%s, %s, %s, %s, %s, TRUE)",
-                (fid, name, description or None, url or None, position),
+                "INSERT INTO public_forms (id, name, description, url, filename, position, active) VALUES (%s, %s, %s, %s, %s, %s, TRUE)",
+                (fid, name, description or None, url or None, filename or None, position),
             )
     return {"id": fid, "name": name}
 
 
-def update_public_form(fid: str, name: str, description=None, url=None, position=0, active=True) -> bool:
+def update_public_form(fid: str, name: str, description=None, url=None, filename=None, position=0, active=True) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE public_forms SET name=%s, description=%s, url=%s, position=%s, active=%s WHERE id=%s",
-                (name, description or None, url or None, position, active, fid),
-            )
+            if filename is not None:
+                cur.execute(
+                    "UPDATE public_forms SET name=%s, description=%s, url=%s, filename=%s, position=%s, active=%s WHERE id=%s",
+                    (name, description or None, url or None, filename, position, active, fid),
+                )
+            else:
+                cur.execute(
+                    "UPDATE public_forms SET name=%s, description=%s, url=%s, position=%s, active=%s WHERE id=%s",
+                    (name, description or None, url or None, position, active, fid),
+                )
             return cur.rowcount > 0
 
 

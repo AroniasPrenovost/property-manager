@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>Public Forms</h1>
-    <p class="sub">Manage the forms shown at <a href="{{ url_for('apply') }}" target="_blank">/apply ↗</a></p>
+    <p class="sub">Downloadable documents shown at <a href="{{ url_for('apply') }}" target="_blank">/apply ↗</a></p>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
     <a class="btn outlined" href="{{ url_for('apply') }}" target="_blank">Preview public page ↗</a>
@@ -14,10 +14,11 @@
 </div>
 
 <div id="add-form-panel" {% if forms %}hidden{% endif %} class="inline-form-panel" style="margin-bottom:24px">
-  <form method="post" action="{{ url_for('add_form') }}" class="fields">
+  <form method="post" action="{{ url_for('add_form') }}" enctype="multipart/form-data" class="fields">
     <label class="wide">Name <input name="name" placeholder="Rental Application" required></label>
-    <label class="wide">Description <input name="description" placeholder="One-sentence description shown to applicants"></label>
-    <label class="wide">URL <input name="url" type="url" placeholder="https://docs.google.com/…"></label>
+    <label class="wide">Description <input name="description" placeholder="Short description shown to applicants"></label>
+    <label class="wide">File <input name="file" type="file" accept=".pdf,.doc,.docx,.odt,.rtf"></label>
+    <label class="wide" style="font-size:11px;color:var(--muted)">Or link <input name="url" type="url" placeholder="https://… (used if no file uploaded)"></label>
     <label>Order <input name="position" type="number" value="0" min="0" style="max-width:80px"></label>
     <div class="actions">
       <button class="btn primary">Add form</button>
@@ -34,7 +35,12 @@
     <div class="prop-row" style="cursor:default">
       <div class="prop-card-top">
         <span class="prop-num-link" style="cursor:default">{{ f.name }}</span>
-        <div>
+        <div style="display:flex;gap:6px;align-items:center">
+          {% if f.filename %}
+          <span class="status-badge" style="background:var(--primary-tonal);color:var(--primary-on-tonal)">File</span>
+          {% elif f.url %}
+          <span class="status-badge" style="background:var(--surface-1);color:var(--muted);border:1px solid var(--outline-2)">Link</span>
+          {% endif %}
           {% if f.active %}
           <span class="status-badge status-rented">Active</span>
           {% else %}
@@ -44,7 +50,15 @@
       </div>
       <div class="prop-info-col">
         {% if f.description %}<div class="prop-addr-line">{{ f.description }}</div>{% endif %}
-        {% if f.url %}<div class="prop-meta-line"><a href="{{ f.url }}" target="_blank" rel="noopener" style="font-size:12px">{{ f.url }}</a></div>{% endif %}
+        <div class="prop-meta-line">
+          {% if f.filename %}
+          <a href="{{ url_for('apply_file', filename=f.filename) }}" style="font-size:12px">⬇ {{ f.filename }}</a>
+          {% elif f.url %}
+          <a href="{{ f.url }}" target="_blank" rel="noopener" style="font-size:12px">{{ f.url }}</a>
+          {% else %}
+          <span style="font-size:12px;color:var(--muted)">No file or link</span>
+          {% endif %}
+        </div>
       </div>
       <div class="prop-card-bottom">
         <div class="prop-count-col" style="font-size:12px;color:var(--muted)">Order: {{ f.position }}</div>
@@ -55,10 +69,13 @@
     </div>
 
     <div class="prop-edit-panel" id="fe-{{ f.id }}" hidden>
-      <form method="post" action="{{ url_for('update_form', fid=f.id) }}" class="fields">
+      <form method="post" action="{{ url_for('update_form', fid=f.id) }}" enctype="multipart/form-data" class="fields">
         <label class="wide">Name <input name="name" value="{{ f.name }}" required></label>
         <label class="wide">Description <input name="description" value="{{ f.description or '' }}"></label>
-        <label class="wide">URL <input name="url" type="url" value="{{ f.url or '' }}"></label>
+        <label class="wide">Replace file <input name="file" type="file" accept=".pdf,.doc,.docx,.odt,.rtf">
+          {% if f.filename %}<span style="font-size:11px;color:var(--muted)">Current: {{ f.filename }}</span>{% endif %}
+        </label>
+        <label class="wide">Or link <input name="url" type="url" value="{{ f.url or '' }}"></label>
         <label>Order <input name="position" type="number" value="{{ f.position }}" min="0" style="max-width:80px"></label>
         <label style="flex-direction:row;align-items:center;gap:8px;font-size:13px">
           <input type="checkbox" name="active" value="1" {{ 'checked' if f.active }}> Active (visible on public page)

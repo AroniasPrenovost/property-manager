@@ -56,13 +56,14 @@
   {% if forms %}
   <div class="forms-list">
     {% for f in forms %}
-    {% if f.url %}
-    <a class="form-card" href="{{ f.url }}" target="_blank" rel="noopener">
+    {% set href = url_for('apply_file', filename=f.filename) if f.filename else f.url %}
+    {% if href %}
+    <a class="form-card" href="{{ href }}" {% if f.filename %}download{% else %}target="_blank" rel="noopener"{% endif %}>
       <div class="form-card-body">
         <div class="form-card-name">{{ f.name }}</div>
         {% if f.description %}<div class="form-card-desc">{{ f.description }}</div>{% endif %}
       </div>
-      <span class="form-card-arrow">↗</span>
+      <span class="form-card-arrow">{% if f.filename %}⬇{% else %}↗{% endif %}</span>
     </a>
     {% else %}
     <div class="form-card" style="cursor:default">

@@ -44,6 +44,7 @@ CATEGORIES_PATH = DATA_DIR / "categories.json"
 IMAGES_DIR = _expand(os.getenv("IMAGES_DIR", str(BASE_DIR / "images")))
 DOCUMENTS_DIR = _expand(os.getenv("DOCUMENTS_DIR", str(BASE_DIR / "documents")))
 DOCUMENTS_CATALOG = DATA_DIR / "documents.json"
+PUBLIC_FORMS_DIR = _expand(os.getenv("PUBLIC_FORMS_DIR", str(BASE_DIR / "public_forms")))
 PROCESSED_DIR = IMAGES_DIR / "processed"
 FAILED_DIR = IMAGES_DIR / "failed"
 DUPLICATES_DIR = IMAGES_DIR / "duplicates"
@@ -93,5 +94,6 @@ SUPPORTED_EXTS = {
 def ensure_dirs() -> None:
     """Create every folder the app writes to."""
     for d in (WATCH_DIR, DATA_DIR, RECEIPTS_DIR, RENT_DIR, IMAGES_DIR,
-              PROCESSED_DIR, FAILED_DIR, DUPLICATES_DIR, LOGS_DIR, DOCUMENTS_DIR):
+              PROCESSED_DIR, FAILED_DIR, DUPLICATES_DIR, LOGS_DIR, DOCUMENTS_DIR,
+              PUBLIC_FORMS_DIR):
         d.mkdir(parents=True, exist_ok=True)

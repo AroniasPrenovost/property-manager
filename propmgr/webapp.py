@@ -48,7 +48,7 @@ def create_app() -> Flask:
 
     _AUTH_ENABLED = bool(_USERS)
 
-    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static", "apply"}
+    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static", "apply", "apply_file"}
 
     def _audit(action, entity_type, entity_id=None, prop=None, details=None):
         storage.log_audit(action, entity_type, entity_id, prop=prop,
@@ -824,10 +824,34 @@ def create_app() -> Flask:
         return redirect(url_for("index"))
 
     # ---- Public forms / apply page --------------------------------------
+    _ALLOWED_FORM_EXTS = {".pdf", ".doc", ".docx", ".odt", ".rtf"}
+
+    def _save_form_file(file_storage) -> str | None:
+        """Save an uploaded form file; return the stored filename or None."""
+        if not file_storage or not file_storage.filename:
+            return None
+        from werkzeug.utils import secure_filename
+        import uuid
+        ext = os.path.splitext(file_storage.filename)[1].lower()
+        if ext not in _ALLOWED_FORM_EXTS:
+            return None
+        config.PUBLIC_FORMS_DIR.mkdir(parents=True, exist_ok=True)
+        safe = secure_filename(f"{uuid.uuid4()}{ext}")
+        file_storage.save(config.PUBLIC_FORMS_DIR / safe)
+        return safe
+
     @app.route("/apply")
     def apply():
         forms = storage.get_public_forms(active_only=True)
         return render_template("apply.html", forms=forms)
+
+    @app.route("/apply/files/<filename>")
+    def apply_file(filename):
+        safe = os.path.basename(filename)
+        path = config.PUBLIC_FORMS_DIR / safe
+        if not path.exists():
+            abort(404)
+        return send_from_directory(config.PUBLIC_FORMS_DIR, safe, as_attachment=True)
 
     @app.route("/forms")
     def forms_admin():
@@ -841,10 +865,12 @@ def create_app() -> Flask:
             pos = int(f.get("position") or 0)
         except ValueError:
             pos = 0
+        filename = _save_form_file(request.files.get("file"))
         storage.add_public_form(
             name=f.get("name", "").strip(),
             description=f.get("description", "").strip() or None,
             url=f.get("url", "").strip() or None,
+            filename=filename,
             position=pos,
         )
         flash("Form added.")
@@ -857,11 +883,13 @@ def create_app() -> Flask:
             pos = int(f.get("position") or 0)
         except ValueError:
             pos = 0
+        new_file = _save_form_file(request.files.get("file"))
         storage.update_public_form(
             fid,
             name=f.get("name", "").strip(),
             description=f.get("description", "").strip() or None,
             url=f.get("url", "").strip() or None,
+            filename=new_file,  # None = keep existing
             position=pos,
             active="active" in f,
         )
@@ -870,6 +898,13 @@ def create_app() -> Flask:
 
     @app.route("/form/<fid>/delete", methods=["POST"])
     def delete_form(fid):
+        forms = storage.get_public_forms()
+        form = next((x for x in forms if x["id"] == fid), None)
+        if form and form.get("filename"):
+            try:
+                (config.PUBLIC_FORMS_DIR / form["filename"]).unlink(missing_ok=True)
+            except Exception:
+                pass
         storage.delete_public_form(fid)
         flash("Form removed.")
         return redirect(url_for("forms_admin"))

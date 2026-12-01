@@ -206,3 +206,6 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS shell_id TEXT"
             )
+            cur.execute(
+                "ALTER TABLE public_forms ADD COLUMN IF NOT EXISTS filename TEXT"
+            )
