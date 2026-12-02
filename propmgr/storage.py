@@ -1245,3 +1245,59 @@ def get_vendor_associations(vid: str) -> dict:
             )
             items = [dict(r) for r in cur.fetchall()]
     return {"properties": props, "items": items}
+
+
+def get_all_items_for_export(property_number: str = None) -> list:
+    """All items optionally filtered to one property, ordered for export."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            if property_number:
+                cur.execute(
+                    """
+                    SELECT property_number, name, type, location, make, model,
+                           serial, manual_url, purchase_date, cost, status, notes
+                    FROM property_items
+                    WHERE property_number = %s
+                    ORDER BY name
+                    """,
+                    (str(property_number),),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT property_number, name, type, location, make, model,
+                           serial, manual_url, purchase_date, cost, status, notes
+                    FROM property_items
+                    ORDER BY property_number, name
+                    """
+                )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def get_all_item_service_for_export(property_number: str = None) -> list:
+    """All service records with item and property context, for export."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            if property_number:
+                cur.execute(
+                    """
+                    SELECT a.property_number, a.name AS item_name,
+                           s.service_date, s.description, s.cost, s.notes
+                    FROM item_service s
+                    JOIN property_items a ON s.item_id = a.id
+                    WHERE a.property_number = %s
+                    ORDER BY s.service_date DESC
+                    """,
+                    (str(property_number),),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT a.property_number, a.name AS item_name,
+                           s.service_date, s.description, s.cost, s.notes
+                    FROM item_service s
+                    JOIN property_items a ON s.item_id = a.id
+                    ORDER BY a.property_number, s.service_date DESC
+                    """
+                )
+            return [dict(r) for r in cur.fetchall()]

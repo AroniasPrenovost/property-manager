@@ -236,6 +236,118 @@ def export_full_bytes() -> bytes:
     return buf.getvalue()
 
 
+def _add_receipts_data_sheet(wb: Workbook, prop: str = None, year: str = None) -> None:
+    ws = wb.create_sheet("Receipts")
+    headers = ["Year", "Property #", "Address", "Date", "Vendor", "Category",
+               "Amount", "Basis", "Needs review", "Notes", "Scanned"]
+    ws.append(headers)
+    _style_header(ws, len(headers))
+    reg = storage.load_registry()
+    records = storage.all_records(year=year)
+    if prop:
+        records = [r for r in records if str(r.get("property_number") or "") == prop]
+    for rec in sorted(records, key=lambda r: (r.get("year") or "", r.get("receipt_date") or "")):
+        p = str(rec.get("property_number") or "")
+        address = (reg.get(p) or {}).get("address") or ""
+        ws.append([
+            rec.get("year") or "",
+            p,
+            address,
+            rec.get("receipt_date") or "",
+            rec.get("vendor") or "",
+            rec.get("category") or "",
+            rec.get("amount") if rec.get("amount") is not None else "",
+            rec.get("amount_basis") or "",
+            "YES" if rec.get("needs_review") else "",
+            rec.get("notes") or "",
+            rec.get("scanned_at") or "",
+        ])
+        ws.cell(row=ws.max_row, column=7).number_format = _MONEY
+    _autosize(ws)
+
+
+def _add_items_sheet(wb: Workbook, prop: str = None) -> None:
+    ws = wb.create_sheet("Items")
+    headers = ["Property #", "Name", "Type", "Location", "Make", "Model",
+               "Serial", "Purchase Date", "Cost", "Status", "Notes"]
+    ws.append(headers)
+    _style_header(ws, len(headers))
+    for item in storage.get_all_items_for_export(prop):
+        ws.append([
+            item.get("property_number") or "",
+            item.get("name") or "",
+            item.get("type") or "",
+            item.get("location") or "",
+            item.get("make") or "",
+            item.get("model") or "",
+            item.get("serial") or "",
+            item.get("purchase_date") or "",
+            item.get("cost") if item.get("cost") is not None else "",
+            item.get("status") or "",
+            item.get("notes") or "",
+        ])
+        ws.cell(row=ws.max_row, column=9).number_format = _MONEY
+    _autosize(ws)
+
+
+def _add_service_sheet(wb: Workbook, prop: str = None) -> None:
+    ws = wb.create_sheet("Item Service")
+    headers = ["Property #", "Item", "Service Date", "Description", "Cost", "Notes"]
+    ws.append(headers)
+    _style_header(ws, len(headers))
+    for rec in storage.get_all_item_service_for_export(prop):
+        ws.append([
+            rec.get("property_number") or "",
+            rec.get("item_name") or "",
+            rec.get("service_date") or "",
+            rec.get("description") or "",
+            rec.get("cost") if rec.get("cost") is not None else "",
+            rec.get("notes") or "",
+        ])
+        ws.cell(row=ws.max_row, column=5).number_format = _MONEY
+    _autosize(ws)
+
+
+def build_data_workbook(prop: str = None, year: str = None,
+                        datasets: set = None) -> Workbook:
+    """Flexible export: any combination of receipts, rent, and items."""
+    if datasets is None:
+        datasets = {"receipts", "rent", "items"}
+    wb = Workbook()
+    default = wb.active
+    wb.remove(default)
+
+    if "receipts" in datasets:
+        _add_receipts_data_sheet(wb, prop=prop, year=year)
+
+    if "rent" in datasets:
+        rent_records = storage.all_rent_records()
+        if prop:
+            rent_records = [r for r in rent_records if r.get("property_number") == prop]
+        if year:
+            rent_records = [r for r in rent_records if r.get("year") == str(year)]
+        label = "Rent"
+        if prop:
+            label += f" — {prop}"
+        if year:
+            label += f" — {year}"
+        _add_rent_sheet(wb, rent_records, _safe_sheet_name(label))
+
+    if "items" in datasets:
+        _add_items_sheet(wb, prop=prop)
+        _add_service_sheet(wb, prop=prop)
+
+    return wb
+
+
+def export_data_bytes(prop: str = None, year: str = None,
+                      datasets: set = None) -> bytes:
+    wb = build_data_workbook(prop=prop, year=year, datasets=datasets)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 def export_to_file(year, path) -> str:
     wb = build_workbook(year)
     wb.save(path)

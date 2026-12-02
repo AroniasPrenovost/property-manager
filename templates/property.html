@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 {% block title %}{{ prop }} · Prenovost Properties{% endblock %}
+{% block meta_description %}Property {{ prop }} — receipts, rent, tenants, items, and mortgage details.{% endblock %}
 {% block content %}
 
 {%- set state_zip = [entry.state, entry.zip] | select | join(' ') -%}
@@ -25,7 +26,7 @@
         </select>
       </label>
     </form>
-    <a class="btn" href="{{ url_for('export', year=year) }}">⬇ Export</a>
+    <a class="btn" href="{{ url_for('export_data') }}?prop={{ prop }}&year={{ year }}&datasets=receipts&datasets=rent&datasets=items">⬇ Export</a>
     <button class="btn" id="edit-prop-btn" onclick="togglePropEdit()">✎ Edit property</button>
   </div>
 </div>

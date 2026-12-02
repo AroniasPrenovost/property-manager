@@ -5,7 +5,7 @@ and year, so year-end tax totals (per property, per category) are one click away
 
 ## Screenshots
 
-**Dashboard** — the full properties list with per-property rent status indicators (**Paid** · **Late** · **Due** · **Overdue**), property status badges, receipt counts, and inline Add/Edit/Delete. Below the list: year-end expense totals by property and category, with year selector and one-click exports.
+**Dashboard** — the full properties list with per-property rent status indicators (**Paid** · **Late** · **Due** · **Overdue**), property status badges, receipt counts, and inline Add/Edit/Delete. Below the list: year-end expense totals by property and category, with year selector. The **↓ Export** panel lets you filter by property, year, and dataset (receipts, rent, items) and download as Excel.
 
 **Property detail** — per-property deep-dive with mortgage info, lease details, monthly rent tracker (payment log, late flags, format), tenant list, and expense receipts.
 
@@ -169,12 +169,16 @@ The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · 
 ### Dashboard
 Year-at-a-glance expense table: one row per property, one column per expense category,
 with totals. Use the year dropdown to switch years. A yellow banner appears when
-receipts need review. Export buttons:
-- **YYYY Export** — single-year Excel workbook (expenses + rent for that year).
-- **Full Export** — complete data dump across all years.
+receipts need review.
 
 The properties list is also on the Dashboard — Add, Edit, and Delete properties without
 leaving the main view.
+
+**↓ Export** button opens an export panel with:
+- **Property** — all properties, or scope to one.
+- **Year** — all years, or a specific one.
+- **Include** — checkboxes for Receipts, Rent payments, Items & service. Any combination.
+- Downloads an Excel workbook with one sheet per selected dataset.
 
 ### Properties
 The registry that links the short numbers written on receipts to full addresses.

@@ -665,6 +665,20 @@ def create_app() -> Flask:
                          download_name=f"property-manager-full-{ts}.xlsx",
                          mimetype=_XLSX_MIME)
 
+    @app.route("/export-data.xlsx")
+    def export_data():
+        from io import BytesIO
+        prop = (request.args.get("prop") or "").strip() or None
+        year = (request.args.get("year") or "").strip() or None
+        datasets = set(request.args.getlist("datasets")) or {"receipts", "rent", "items"}
+        data = export_excel.export_data_bytes(prop=prop, year=year, datasets=datasets)
+        prop_part = f"-{prop}" if prop else "-all"
+        year_part = f"-{year}" if year else ""
+        ts = datetime.now().strftime("%Y%m%d")
+        return send_file(BytesIO(data), as_attachment=True,
+                         download_name=f"data{prop_part}{year_part}-{ts}.xlsx",
+                         mimetype=_XLSX_MIME)
+
     # ---- Images ---------------------------------------------------------
     @app.route("/image/<path:rel>")
     def image(rel):

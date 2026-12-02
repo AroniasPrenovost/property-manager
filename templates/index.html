@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · Prenovost Properties{% endblock %}
+{% block meta_description %}Overview of all properties, rent status, and year-to-date expenses.{% endblock %}
 {% block content %}
 
 {% if review_count %}
@@ -16,9 +17,37 @@
     <p class="sub">Matched to the number your manager writes on receipts.</p>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
+    <button class="btn outlined" onclick="document.getElementById('export-panel').toggleAttribute('hidden')">↓ Export</button>
     <button class="btn outlined" onclick="document.getElementById('shell-manage').toggleAttribute('hidden')">Shells</button>
     <button class="btn primary" onclick="document.getElementById('dash-add-form').toggleAttribute('hidden')">+ Add property</button>
   </div>
+</div>
+
+<!-- Export panel -->
+<div id="export-panel" hidden style="background:var(--surface);border:1px solid var(--outline-2);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:16px;box-shadow:var(--elev-1)">
+  <form method="get" action="{{ url_for('export_data') }}" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end">
+    <label style="font-size:13px">Property
+      <select name="prop" style="display:block;margin-top:4px">
+        <option value="">All properties</option>
+        {% for num, info in props %}
+        <option value="{{ num }}">{{ num }}{% if info.address %} — {{ info.address }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font-size:13px">Year
+      <select name="year" style="display:block;margin-top:4px">
+        <option value="">All years</option>
+        {% for y in years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset style="border:1px solid var(--outline-2);border-radius:6px;padding:6px 12px;font-size:13px;line-height:1.9">
+      <legend style="font-size:11px;color:var(--muted);padding:0 4px">Include</legend>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="datasets" value="receipts" checked> Receipts</label>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="datasets" value="rent" checked> Rent payments</label>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="datasets" value="items" checked> Items &amp; service</label>
+    </fieldset>
+    <button class="btn primary" style="align-self:flex-end">↓ Download Excel</button>
+  </form>
 </div>
 
 <!-- Shell management panel -->
