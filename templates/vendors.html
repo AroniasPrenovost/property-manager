@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Vendors · Prenovost Properties{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Vendors</h1>
+    <p class="sub">Companies and individuals who service properties or items.</p>
+  </div>
+  <button class="btn tonal" onclick="document.getElementById('add-vendor-form').toggleAttribute('hidden')">+ Add vendor</button>
+</div>
+
+<div id="add-vendor-form" hidden class="inline-form-panel" style="margin-bottom:24px">
+  <form method="post" action="{{ url_for('add_vendor') }}" class="fields">
+    <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
+    <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
+    <label>Website <input name="website" type="url" placeholder="https://…"></label>
+    <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person, pricing notes…"></textarea></label>
+    <div class="actions">
+      <button class="btn primary">Add vendor</button>
+      <button type="button" class="btn outlined"
+              onclick="document.getElementById('add-vendor-form').setAttribute('hidden','')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+{% if vendors %}
+<div class="vendor-list">
+  {% for v in vendors %}
+  <div class="vendor-card" id="vc-{{ v.id }}">
+
+    <div class="vendor-head">
+      <div class="vendor-title">
+        <span class="vendor-name">{{ v.name }}</span>
+        {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
+        {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(30, True) }} ↗</a>{% endif %}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        {% if v.property_count > 0 %}
+        <span class="item-type">{{ v.property_count }} propert{{ 'y' if v.property_count == 1 else 'ies' }}</span>
+        {% endif %}
+        {% if v.item_count > 0 %}
+        <span class="item-type">{{ v.item_count }} item{{ 's' if v.item_count != 1 }}</span>
+        {% endif %}
+        <button class="btn sm outlined" onclick="toggleVendorEdit('{{ v.id }}')">Edit</button>
+      </div>
+    </div>
+
+    {% if v.notes %}
+    <div class="item-notes" style="margin-top:4px">{{ v.notes }}</div>
+    {% endif %}
+
+    {% set assoc = v.associations %}
+    {% if assoc.properties or assoc.items %}
+    <div class="vendor-assoc" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+      {% for p in assoc.properties %}
+      <a href="{{ url_for('property_detail', prop=p.number) }}#info" class="vendor-assoc-chip vendor-assoc-prop">
+        Prop {{ p.number }}{% if p.address %} · {{ p.address }}{% endif %}
+      </a>
+      {% endfor %}
+      {% for item in assoc.items %}
+      <a href="{{ url_for('property_detail', prop=item.property_number) }}#items" class="vendor-assoc-chip vendor-assoc-item">
+        {{ item.item_name }} <span style="opacity:.6">(Prop {{ item.property_number }})</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div id="ve-{{ v.id }}" hidden class="inline-form-panel" style="margin-top:12px">
+      <form method="post" action="{{ url_for('update_vendor', vid=v.id) }}" class="fields">
+        <label>Name <input name="name" value="{{ v.name }}" required></label>
+        <label>Phone <input name="phone" type="tel" value="{{ v.phone or '' }}"></label>
+        <label>Website <input name="website" type="url" value="{{ v.website or '' }}" placeholder="https://…"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2">{{ v.notes or '' }}</textarea></label>
+        <div class="actions">
+          <button class="btn primary">Save</button>
+          <button type="button" class="btn outlined" onclick="toggleVendorEdit('{{ v.id }}')">Cancel</button>
+          <button class="btn danger" style="margin-left:auto"
+                  formaction="{{ url_for('delete_vendor', vid=v.id) }}"
+                  formmethod="post"
+                  onclick="return confirm('Delete {{ v.name }}? This will remove it from all tagged properties and items.')">Delete</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty" style="padding:48px 0;text-align:center">No vendors yet — add one above.</p>
+{% endif %}
+
+<script>
+function toggleVendorEdit(id) {
+  var panel = document.getElementById('ve-' + id);
+  panel.toggleAttribute('hidden');
+}
+</script>
+{% endblock %}

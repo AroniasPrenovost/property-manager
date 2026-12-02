@@ -329,6 +329,79 @@
     </div>
   </div>
 
+  <!-- Vendors (property-level) -->
+  <div class="detail-section" id="prop-vendors">
+    <div class="detail-section-head">
+      <h2>Vendors</h2>
+      <button class="btn tonal sm"
+              onclick="document.getElementById('tag-prop-vendor-form').toggleAttribute('hidden')">
+        + Tag vendor
+      </button>
+    </div>
+
+    {% if prop_vendors %}
+    <div class="vendor-tag-list" style="margin-bottom:12px">
+      {% for v in prop_vendors %}
+      <div class="vendor-tag-row">
+        <span class="vendor-tag-name">{{ v.name }}</span>
+        {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
+        {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(28, True) }} ↗</a>{% endif %}
+        <form method="post" action="{{ url_for('untag_property_vendor', prop=prop, vid=v.id) }}" style="display:inline;margin-left:auto">
+          <button class="btn danger sm" onclick="return confirm('Remove {{ v.name }} from this property?')">×</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-size:13.5px;padding:8px 0 12px">No vendors tagged to this property.</p>
+    {% endif %}
+
+    <!-- Tag existing vendor -->
+    <div id="tag-prop-vendor-form" hidden class="inline-form-panel">
+      {% set tagged_ids = prop_vendors | map(attribute='id') | list %}
+      {% set untagged = all_vendors | rejectattr('id', 'in', tagged_ids) | list %}
+      {% if untagged %}
+      <form method="post" action="{{ url_for('tag_property_vendor', prop=prop) }}" class="fields" style="margin-bottom:0">
+        <label>Vendor
+          <select name="vendor_id" required>
+            <option value="">— select —</option>
+            {% for v in untagged %}
+            <option value="{{ v.id }}">{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="actions">
+          <button class="btn primary">Tag vendor</button>
+          <button type="button" class="btn outlined"
+                  onclick="document.getElementById('tag-prop-vendor-form').setAttribute('hidden','')">Cancel</button>
+        </div>
+      </form>
+      {% else %}
+      <p style="color:var(--muted);font-size:13px;padding:4px 0">All vendors are already tagged, or no vendors exist yet.</p>
+      {% endif %}
+      <!-- Quick-add new vendor inline -->
+      <div style="margin-top:12px;border-top:1px solid var(--outline-2);padding-top:12px">
+        <button class="btn tonal sm" style="margin-bottom:10px"
+                onclick="document.getElementById('quick-add-prop-vendor').toggleAttribute('hidden')">+ Create new vendor</button>
+        <div id="quick-add-prop-vendor" hidden>
+          <form method="post" action="{{ url_for('add_vendor') }}" class="fields">
+            <input type="hidden" name="tag_prop" value="{{ prop }}">
+            <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
+            <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
+            <label>Website <input name="website" type="url" placeholder="https://…"></label>
+            <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person…"></textarea></label>
+            <div class="actions">
+              <button class="btn primary">Create &amp; tag</button>
+              <button type="button" class="btn outlined"
+                      onclick="document.getElementById('quick-add-prop-vendor').setAttribute('hidden','')">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
 </div><!-- /tab-info -->
 
 <!-- ══ TAB: RENT ════════════════════════════════════════════ -->
@@ -593,6 +666,69 @@
                   onclick="document.getElementById('svc-{{ a.id }}').toggleAttribute('hidden')">
             + Log service
           </button>
+        </div>
+
+        <!-- Vendors for this item -->
+        <div class="item-vendors-section">
+          {% if a.vendors %}
+          <div class="vendor-tag-list" style="margin:6px 0 8px">
+            {% for v in a.vendors %}
+            <div class="vendor-tag-row">
+              <span class="vendor-tag-name">{{ v.name }}</span>
+              {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
+              {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(26, True) }} ↗</a>{% endif %}
+              <form method="post" action="{{ url_for('untag_item_vendor', aid=a.id, vid=v.id) }}" style="display:inline;margin-left:auto">
+                <button class="btn danger sm" onclick="return confirm('Remove {{ v.name }} from this item?')">×</button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <button class="btn tonal sm"
+                  onclick="document.getElementById('vtag-{{ a.id }}').toggleAttribute('hidden')">
+            + Tag vendor
+          </button>
+          <div id="vtag-{{ a.id }}" hidden class="inline-form-panel" style="margin-top:8px">
+            {% set item_tagged_ids = a.vendors | map(attribute='id') | list %}
+            {% set item_untagged = all_vendors | rejectattr('id', 'in', item_tagged_ids) | list %}
+            {% if item_untagged %}
+            <form method="post" action="{{ url_for('tag_item_vendor', aid=a.id) }}" class="fields" style="margin-bottom:0">
+              <label>Vendor
+                <select name="vendor_id" required>
+                  <option value="">— select —</option>
+                  {% for v in item_untagged %}
+                  <option value="{{ v.id }}">{{ v.name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <div class="actions">
+                <button class="btn primary">Tag</button>
+                <button type="button" class="btn outlined"
+                        onclick="document.getElementById('vtag-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
+              </div>
+            </form>
+            {% else %}
+            <p style="color:var(--muted);font-size:13px;padding:4px 0">All vendors are tagged, or no vendors exist yet.</p>
+            {% endif %}
+            <div style="margin-top:10px;border-top:1px solid var(--outline-2);padding-top:10px">
+              <button class="btn tonal sm" style="margin-bottom:8px"
+                      onclick="document.getElementById('vnew-{{ a.id }}').toggleAttribute('hidden')">+ Create new vendor</button>
+              <div id="vnew-{{ a.id }}" hidden>
+                <form method="post" action="{{ url_for('add_vendor') }}" class="fields">
+                  <input type="hidden" name="tag_item" value="{{ a.id }}">
+                  <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
+                  <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
+                  <label>Website <input name="website" type="url" placeholder="https://…"></label>
+                  <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person…"></textarea></label>
+                  <div class="actions">
+                    <button class="btn primary">Create &amp; tag</button>
+                    <button type="button" class="btn outlined"
+                            onclick="document.getElementById('vnew-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Edit item panel -->

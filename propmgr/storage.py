@@ -1079,3 +1079,168 @@ def get_audit_log(entity_type=None, prop=None, date_from=None,
                 params,
             )
             return [dict(r) for r in cur.fetchall()]
+
+
+# ---------------------------------------------------------------------------
+# Vendors
+# ---------------------------------------------------------------------------
+
+def get_vendors() -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT v.id, v.name, v.phone, v.website, v.notes,
+                       COUNT(DISTINCT pv.property_number) AS property_count,
+                       COUNT(DISTINCT iv.item_id) AS item_count
+                FROM vendors v
+                LEFT JOIN property_vendors pv ON pv.vendor_id = v.id
+                LEFT JOIN item_vendors iv ON iv.vendor_id = v.id
+                GROUP BY v.id
+                ORDER BY v.name
+                """
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def get_vendor(vid: str) -> dict | None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, phone, website, notes FROM vendors WHERE id = %s",
+                (vid,),
+            )
+            return _row(cur.fetchone())
+
+
+def add_vendor(name: str, phone=None, website=None, notes=None) -> dict:
+    import uuid
+    vid = str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO vendors (id, name, phone, website, notes) VALUES (%s, %s, %s, %s, %s)",
+                (vid, name, phone or None, website or None, notes or None),
+            )
+    return {"id": vid, "name": name}
+
+
+def update_vendor(vid: str, name: str, phone=None, website=None, notes=None) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE vendors SET name=%s, phone=%s, website=%s, notes=%s WHERE id=%s",
+                (name, phone or None, website or None, notes or None, vid),
+            )
+            return cur.rowcount > 0
+
+
+def delete_vendor(vid: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM vendors WHERE id = %s", (vid,))
+            return cur.rowcount > 0
+
+
+def get_property_vendors(property_number: str) -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT v.id, v.name, v.phone, v.website, v.notes
+                FROM vendors v
+                JOIN property_vendors pv ON pv.vendor_id = v.id
+                WHERE pv.property_number = %s
+                ORDER BY v.name
+                """,
+                (str(property_number),),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def tag_property_vendor(property_number: str, vendor_id: str) -> None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO property_vendors (property_number, vendor_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING
+                """,
+                (str(property_number), vendor_id),
+            )
+
+
+def untag_property_vendor(property_number: str, vendor_id: str) -> None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM property_vendors WHERE property_number=%s AND vendor_id=%s",
+                (str(property_number), vendor_id),
+            )
+
+
+def get_item_vendors(item_id: str) -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT v.id, v.name, v.phone, v.website, v.notes
+                FROM vendors v
+                JOIN item_vendors iv ON iv.vendor_id = v.id
+                WHERE iv.item_id = %s
+                ORDER BY v.name
+                """,
+                (item_id,),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def tag_item_vendor(item_id: str, vendor_id: str) -> None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO item_vendors (item_id, vendor_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING
+                """,
+                (item_id, vendor_id),
+            )
+
+
+def untag_item_vendor(item_id: str, vendor_id: str) -> None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM item_vendors WHERE item_id=%s AND vendor_id=%s",
+                (item_id, vendor_id),
+            )
+
+
+def get_vendor_associations(vid: str) -> dict:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT p.number, p.address, p.city, p.state
+                FROM properties p
+                JOIN property_vendors pv ON pv.property_number = p.number
+                WHERE pv.vendor_id = %s
+                ORDER BY p.number
+                """,
+                (vid,),
+            )
+            props = [dict(r) for r in cur.fetchall()]
+            cur.execute(
+                """
+                SELECT a.id, a.name AS item_name, a.property_number
+                FROM property_items a
+                JOIN item_vendors iv ON iv.item_id = a.id
+                WHERE iv.vendor_id = %s
+                ORDER BY a.property_number, a.name
+                """,
+                (vid,),
+            )
+            items = [dict(r) for r in cur.fetchall()]
+    return {"properties": props, "items": items}

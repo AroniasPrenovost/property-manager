@@ -160,6 +160,26 @@ CREATE TABLE IF NOT EXISTS item_service (
     cost         NUMERIC(10,2),
     notes        TEXT
 );
+
+CREATE TABLE IF NOT EXISTS vendors (
+    id      TEXT PRIMARY KEY,
+    name    TEXT NOT NULL,
+    phone   TEXT,
+    website TEXT,
+    notes   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS property_vendors (
+    property_number TEXT NOT NULL,
+    vendor_id       TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    PRIMARY KEY (property_number, vendor_id)
+);
+
+CREATE TABLE IF NOT EXISTS item_vendors (
+    item_id   TEXT NOT NULL REFERENCES property_items(id) ON DELETE CASCADE,
+    vendor_id TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+    PRIMARY KEY (item_id, vendor_id)
+);
 """
 
 

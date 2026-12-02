@@ -164,7 +164,7 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 ## The admin view (web UI)
 
-The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Audit**.
+The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Documents · Audit · Vendors · Forms**.
 
 ### Dashboard
 Year-at-a-glance expense table: one row per property, one column per expense category,
@@ -187,6 +187,9 @@ Clicking a property opens its detail page, where you can set:
 - **Rent tracker** — log each monthly payment's amount, date received, format (bank / check / cash), and late flag.
 - **Rent rate history** — track contractual monthly rates and when they changed.
 - **Expense receipts** — every receipt for that property, editable inline.
+- **Vendors** (Info tab) — tag one or more vendors to the property; create new vendors inline.
+
+Each item in the **Items** tab also supports vendor tagging — multiple vendors per item are supported, reflecting that the same appliance or fixture may be serviced by different companies over time.
 
 ### Receipts
 Two sub-tabs on one page:
@@ -199,11 +202,24 @@ A badge on the nav link shows the pending count.
 actually writes on receipts. Each category supports **aliases** (alternate spellings) and one can be
 set as the **catch-all** fallback for anything unrecognized.
 
+### Vendors
+A global list of contractors and service companies used across your portfolio. Each vendor stores:
+**Name**, **Phone**, **Website**, and **Notes** (specialties, contact person, pricing terms, etc.).
+
+Vendors can be tagged to:
+- **Properties** (Info tab → Vendors section) — e.g. a property management company or regular contractor for that building.
+- **Items** (Items tab → each item card) — e.g. the HVAC company that services a specific furnace. An item can have multiple vendors; a vendor can serve multiple properties and items.
+
+From any tagging dropdown you can also **Create & tag** a brand-new vendor inline, without leaving the property page.
+
+The dedicated **Vendors** nav tab lists all vendors with their associated properties and items (as clickable links), and lets you add, edit, or delete vendors globally.
+
 ### Audit Log
 Complete timestamped trail of every action taken in the app: receipt updates, confirmations, deletions,
-property adds/edits/deletes, category changes, rent saves, tenant changes.
+property adds/edits/deletes, category changes, rent saves, tenant changes, vendor adds/edits/deletes,
+and all vendor tag/untag events.
 
-Filters: **Type** (receipt / property / category / rent / tenant / mortgage) · **Property #** · **Date range**.
+Filters: **Type** (receipt / property / category / rent / tenant / mortgage / vendor) · **Property #** · **Date range**.
 Actions are color-coded: green = add/confirm, blue = edit, red = delete.
 
 ## Receipt images & audit
@@ -240,7 +256,9 @@ columns in the Excel export. Like properties, you can hand-edit the file (a bare
 ## Where everything lives
 
 All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
-Tables: `properties`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`, `mortgages`, `audit_log`.
+Tables: `properties`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`, `mortgages`,
+`property_items`, `item_service`, `vacancy_periods`, `shells`, `public_forms`,
+`vendors`, `property_vendors`, `item_vendors`, `audit_log`.
 
 ```
 images/processed/   archived scan originals + JPEG previews
@@ -252,8 +270,10 @@ logs/app.log        service logs
 ## Tests
 
 The money math (amount parsing + per-property/per-category/year totals, and the
-Excel summary) is covered by tests. They run against a throwaway temp folder, so
-they never touch real receipts:
+Excel summary), vacancy duration logic, and vendor CRUD/association logic are
+covered by tests. The vendor tests use mocked DB connections and include an audit
+coverage check that verifies every mutation route calls `_audit`. They run without
+any real database or external services:
 
 ```bash
 ./venv/bin/python -m unittest discover -s tests

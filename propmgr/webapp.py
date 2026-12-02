@@ -223,8 +223,11 @@ def create_app() -> Flask:
         items = storage.get_items(prop)
         for a in items:
             a["service"] = storage.get_item_service(a["id"])
+            a["vendors"] = storage.get_item_vendors(a["id"])
         shells = storage.get_shells()
         vacancies = storage.get_vacancies(prop)
+        all_vendors = storage.get_vendors()
+        prop_vendors = storage.get_property_vendors(prop)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
@@ -232,6 +235,7 @@ def create_app() -> Flask:
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
             mortgage=mortgage, items=items, shells=shells, vacancies=vacancies,
+            all_vendors=all_vendors, prop_vendors=prop_vendors,
         )
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
@@ -968,6 +972,117 @@ def create_app() -> Flask:
     @app.route("/health")
     def health():
         return {"status": "ok"}
+
+    # ---- Vendors --------------------------------------------------------
+    @app.route("/vendors")
+    def vendors_page():
+        vendors = storage.get_vendors()
+        for v in vendors:
+            v["associations"] = storage.get_vendor_associations(v["id"])
+        return render_template("vendors.html", vendors=vendors)
+
+    @app.route("/vendors/add", methods=["POST"])
+    def add_vendor():
+        f = request.form
+        name = f.get("name", "").strip()
+        if not name:
+            flash("Vendor name is required.")
+            return redirect(request.referrer or url_for("vendors_page"))
+        v = storage.add_vendor(
+            name=name,
+            phone=f.get("phone", "").strip() or None,
+            website=f.get("website", "").strip() or None,
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("add_vendor", "vendor", v["id"], details={"name": name})
+        # If tag_prop or tag_item was passed, immediately tag after creation
+        tag_prop = f.get("tag_prop", "").strip()
+        tag_item = f.get("tag_item", "").strip()
+        if tag_prop:
+            storage.tag_property_vendor(tag_prop, v["id"])
+            _audit("tag_property_vendor", "vendor", v["id"], prop=tag_prop,
+                   details={"vendor_name": name})
+            flash(f"Vendor \"{name}\" added and tagged to property.")
+            return redirect(url_for("property_detail", prop=tag_prop) + "#info")
+        if tag_item:
+            prop = storage.get_item_prop(tag_item)
+            storage.tag_item_vendor(tag_item, v["id"])
+            _audit("tag_item_vendor", "vendor", v["id"], prop=prop,
+                   details={"vendor_name": name, "item_id": tag_item})
+            flash(f"Vendor \"{name}\" added and tagged to item.")
+            return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+        flash(f"Vendor \"{name}\" added.")
+        return redirect(url_for("vendors_page"))
+
+    @app.route("/vendor/<vid>/update", methods=["POST"])
+    def update_vendor(vid):
+        f = request.form
+        name = f.get("name", "").strip()
+        if not name:
+            flash("Vendor name is required.")
+            return redirect(request.referrer or url_for("vendors_page"))
+        storage.update_vendor(
+            vid,
+            name=name,
+            phone=f.get("phone", "").strip() or None,
+            website=f.get("website", "").strip() or None,
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("update_vendor", "vendor", vid, details={"name": name})
+        flash("Vendor updated.")
+        return redirect(request.referrer or url_for("vendors_page"))
+
+    @app.route("/vendor/<vid>/delete", methods=["POST"])
+    def delete_vendor(vid):
+        v = storage.get_vendor(vid)
+        storage.delete_vendor(vid)
+        _audit("delete_vendor", "vendor", vid,
+               details={"name": v["name"] if v else None})
+        flash("Vendor removed.")
+        return redirect(url_for("vendors_page"))
+
+    @app.route("/property/<prop>/vendors/tag", methods=["POST"])
+    def tag_property_vendor(prop):
+        vendor_id = request.form.get("vendor_id", "").strip()
+        if not vendor_id:
+            flash("Select a vendor to tag.")
+            return redirect(url_for("property_detail", prop=prop) + "#info")
+        storage.tag_property_vendor(prop, vendor_id)
+        v = storage.get_vendor(vendor_id)
+        _audit("tag_property_vendor", "vendor", vendor_id, prop=prop,
+               details={"vendor_name": v["name"] if v else None})
+        flash("Vendor tagged to property.")
+        return redirect(url_for("property_detail", prop=prop) + "#info")
+
+    @app.route("/property/<prop>/vendor/<vid>/untag", methods=["POST"])
+    def untag_property_vendor(prop, vid):
+        storage.untag_property_vendor(prop, vid)
+        _audit("untag_property_vendor", "vendor", vid, prop=prop)
+        flash("Vendor removed from property.")
+        return redirect(url_for("property_detail", prop=prop) + "#info")
+
+    @app.route("/item/<aid>/vendors/tag", methods=["POST"])
+    def tag_item_vendor(aid):
+        vendor_id = request.form.get("vendor_id", "").strip()
+        prop = storage.get_item_prop(aid)
+        if not vendor_id:
+            flash("Select a vendor to tag.")
+            return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+        storage.tag_item_vendor(aid, vendor_id)
+        v = storage.get_vendor(vendor_id)
+        _audit("tag_item_vendor", "vendor", vendor_id, prop=prop,
+               details={"vendor_name": v["name"] if v else None, "item_id": aid})
+        flash("Vendor tagged to item.")
+        return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+
+    @app.route("/item/<aid>/vendor/<vid>/untag", methods=["POST"])
+    def untag_item_vendor(aid, vid):
+        prop = storage.get_item_prop(aid)
+        storage.untag_item_vendor(aid, vid)
+        _audit("untag_item_vendor", "vendor", vid, prop=prop,
+               details={"item_id": aid})
+        flash("Vendor removed from item.")
+        return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
 
     return app
 

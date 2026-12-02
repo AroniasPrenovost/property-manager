@@ -911,6 +911,71 @@ a.prop-num-link:hover { text-decoration: none; }
 .doc-soon { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
 
+/* ── VENDORS ──────────────────────────────────────────────── */
+.vendor-list { display: flex; flex-direction: column; gap: 12px; }
+
+.vendor-card {
+  background: var(--surface);
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--elev-1);
+}
+
+.vendor-head {
+  display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; justify-content: space-between;
+}
+
+.vendor-title {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;
+}
+
+.vendor-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+
+.vendor-contact-chip {
+  font-size: 12px; color: var(--primary);
+  background: var(--primary-tonal);
+  border-radius: var(--radius-xl);
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+.vendor-contact-chip:hover { text-decoration: underline; }
+
+.vendor-assoc-chip {
+  display: inline-block;
+  font-size: 12px; padding: 2px 10px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--outline-2);
+}
+.vendor-assoc-prop {
+  background: var(--primary-tonal); color: var(--primary-on-tonal);
+}
+.vendor-assoc-item {
+  background: var(--surface-2); color: var(--ink-2);
+}
+.vendor-assoc-chip:hover { text-decoration: underline; }
+
+/* Vendor tag rows (inside property/item pages) */
+.vendor-tag-list { display: flex; flex-direction: column; gap: 6px; }
+
+.vendor-tag-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 7px 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.vendor-tag-name { font-weight: 500; color: var(--ink); }
+
+.item-vendors-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--outline-2);
+}
+
 /* ── RESPONSIVE ───────────────────────────────────────────── */
 @media (max-width: 720px) {
   main { margin: 20px auto; padding: 0 14px; }
