@@ -69,7 +69,9 @@
       {% endif %}
       <button name="action" value="save" class="btn">Save</button>
       <button formaction="{{ url_for('delete_receipt', rid=rec.id) }}"
-              class="btn danger" onclick="return confirm('Delete this receipt?')">Delete</button>
+              class="btn danger"
+              data-confirm="Delete this receipt?"
+              onclick="return safeConfirm(this)">Delete</button>
     </div>
   </form>
 </div>

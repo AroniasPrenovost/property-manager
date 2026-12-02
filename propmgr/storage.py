@@ -4,6 +4,8 @@ Public API is unchanged from the previous JSON-file implementation so no
 other module needs to be touched.
 """
 import json
+import sys
+import uuid
 from datetime import datetime
 
 import psycopg2.extras
@@ -577,7 +579,6 @@ def get_tenants(property_number: str) -> list:
 
 
 def add_tenant(property_number: str, name: str, phone: str, email: str) -> dict:
-    import uuid
     tid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -603,6 +604,14 @@ def delete_tenant(tid: str) -> bool:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM tenants WHERE id = %s", (tid,))
             return cur.rowcount > 0
+
+
+def get_tenant_prop(tid: str) -> str | None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT property_number FROM tenants WHERE id = %s", (tid,))
+            row = cur.fetchone()
+            return row["property_number"] if row else None
 
 
 # ---------------------------------------------------------------------------
@@ -634,7 +643,7 @@ def get_current_rent_rate(property_number: str) -> dict | None:
                 SELECT id, monthly_amount, effective_date, notes
                 FROM rent_history
                 WHERE property_number = %s
-                  AND effective_date <= CURRENT_DATE::TEXT
+                  AND effective_date::DATE <= CURRENT_DATE
                 ORDER BY effective_date DESC, id DESC
                 LIMIT 1
                 """,
@@ -646,7 +655,6 @@ def get_current_rent_rate(property_number: str) -> dict | None:
 
 def add_rent_rate(property_number: str, monthly_amount: float,
                   effective_date: str, notes: str) -> dict:
-    import uuid
     rid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -674,7 +682,6 @@ def delete_rent_rate(rid: str) -> bool:
 
 def log_audit(action: str, entity_type: str, entity_id: str = None,
               prop: str = None, details: dict = None, username: str = None) -> None:
-    import uuid, sys
     try:
         aid = str(uuid.uuid4())
         with db.get_conn() as conn:
@@ -710,7 +717,6 @@ def upsert_mortgage(property_number: str, lender=None, lender_url=None,
                     loan_type=None, original_amount=None, interest_rate=None,
                     loan_term_years=None, monthly_payment=None,
                     origination_date=None, notes=None) -> dict:
-    import uuid
     existing = get_mortgage(property_number)
     mid = existing["id"] if existing else str(uuid.uuid4())
     with db.get_conn() as conn:
@@ -770,7 +776,6 @@ def get_shells() -> list:
 
 
 def add_shell(name: str, notes=None) -> dict:
-    import uuid
     sid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -813,7 +818,6 @@ def get_public_forms(active_only=False) -> list:
 
 
 def add_public_form(name: str, description=None, url=None, filename=None, position=0) -> dict:
-    import uuid
     fid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -876,7 +880,6 @@ def get_items(property_number: str) -> list:
 def add_item(property_number: str, name: str, type=None, location=None, make=None,
              model=None, serial=None, manual_url=None, purchase_date=None,
              cost=None, notes=None) -> dict:
-    import uuid
     aid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -937,7 +940,6 @@ def get_item_service(item_id: str) -> list:
 
 def add_item_service(item_id: str, service_date: str,
                      description=None, cost=None, notes=None) -> dict:
-    import uuid
     sid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -1015,7 +1017,6 @@ def get_vacancies(property_number: str) -> list:
 
 def add_vacancy(property_number: str, start_date: str,
                 end_date=None, notes=None) -> dict:
-    import uuid
     vid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -1115,7 +1116,6 @@ def get_vendor(vid: str) -> dict | None:
 
 
 def add_vendor(name: str, phone=None, website=None, notes=None) -> dict:
-    import uuid
     vid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:

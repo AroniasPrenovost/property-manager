@@ -30,6 +30,15 @@ def _parse_aliases(raw):
     return [a.strip() for a in (raw or "").replace("\n", ",").split(",") if a.strip()]
 
 
+def _parse_money(raw) -> float | None:
+    """Parse a form money field to float, returning None for blank/invalid."""
+    v = (raw or "").strip()
+    try:
+        return float(v) if v else None
+    except ValueError:
+        return None
+
+
 def create_app() -> Flask:
     app = Flask(__name__,
                 template_folder=str(config.BASE_DIR / "templates"),
@@ -190,8 +199,7 @@ def create_app() -> Flask:
         rent_tracked = storage.get_rent_tracked_properties()
         shells = storage.get_shells()
         # Group props by shell; preserve sort order within each group
-        from collections import OrderedDict
-        grouped = OrderedDict((s["id"], {"shell": s, "props": []}) for s in shells)
+        grouped = {s["id"]: {"shell": s, "props": []} for s in shells}
         ungrouped = []
         for num, info in props:
             sid = info.get("shell_id")
@@ -506,9 +514,11 @@ def create_app() -> Flask:
 
     @app.route("/rent-rate/<rid>/delete", methods=["POST"])
     def delete_rent_rate(rid):
-        storage.delete_rent_rate(rid)
-        _audit("delete_rent_rate", "rent_rate", rid)
-        flash("Rent rate entry removed.")
+        if storage.delete_rent_rate(rid):
+            _audit("delete_rent_rate", "rent_rate", rid)
+            flash("Rent rate entry removed.")
+        else:
+            flash("Rent rate entry not found.")
         return redirect(request.referrer or url_for("index"))
 
     # ---- Tenants --------------------------------------------------------
@@ -542,9 +552,12 @@ def create_app() -> Flask:
 
     @app.route("/tenant/<tid>/delete", methods=["POST"])
     def delete_tenant(tid):
-        storage.delete_tenant(tid)
-        _audit("delete_tenant", "tenant", tid)
-        flash("Tenant removed.")
+        prop = storage.get_tenant_prop(tid)
+        if storage.delete_tenant(tid):
+            _audit("delete_tenant", "tenant", tid, prop=prop)
+            flash("Tenant removed.")
+        else:
+            flash("Tenant not found.")
         return redirect(request.referrer or url_for("index"))
 
     @app.route("/receipt/<rid>/delete", methods=["POST"])
@@ -624,9 +637,11 @@ def create_app() -> Flask:
 
     @app.route("/property/<prop>/mortgage/delete", methods=["POST"])
     def delete_mortgage_route(prop):
-        storage.delete_mortgage(prop)
-        _audit("delete_mortgage", "mortgage", prop, prop=prop)
-        flash("Mortgage info removed.")
+        if storage.delete_mortgage(prop):
+            _audit("delete_mortgage", "mortgage", prop, prop=prop)
+            flash("Mortgage info removed.")
+        else:
+            flash("No mortgage info found.")
         return redirect(url_for("property_detail", prop=prop))
 
     # ---- Export ---------------------------------------------------------
@@ -717,11 +732,7 @@ def create_app() -> Flask:
     @app.route("/property/<prop>/items/add", methods=["POST"])
     def add_item(prop):
         f = request.form
-        raw_cost = (f.get("cost") or "").strip()
-        try:
-            cost = float(raw_cost) if raw_cost else None
-        except ValueError:
-            cost = None
+        cost = _parse_money(f.get("cost"))
         a = storage.add_item(
             prop,
             name=f.get("name", "").strip(),
@@ -744,11 +755,7 @@ def create_app() -> Flask:
     def update_item(aid):
         f = request.form
         prop = storage.get_item_prop(aid)
-        raw_cost = (f.get("cost") or "").strip()
-        try:
-            cost = float(raw_cost) if raw_cost else None
-        except ValueError:
-            cost = None
+        cost = _parse_money(f.get("cost"))
         storage.update_item(
             aid,
             name=f.get("name", "").strip(),
@@ -780,11 +787,7 @@ def create_app() -> Flask:
     def add_item_service(aid):
         f = request.form
         prop = storage.get_item_prop(aid)
-        raw_cost = (f.get("cost") or "").strip()
-        try:
-            cost = float(raw_cost) if raw_cost else None
-        except ValueError:
-            cost = None
+        cost = _parse_money(f.get("cost"))
         s = storage.add_item_service(
             aid,
             service_date=f.get("service_date", ""),
