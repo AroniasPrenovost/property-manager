@@ -79,6 +79,13 @@
       });
     });
 
+    // Safe confirm: reads message from data-confirm attribute to avoid JS-escaping
+    // issues with apostrophes/quotes in entity names. Usage:
+    //   <button data-confirm="Delete this?" onclick="return safeConfirm(this)">
+    function safeConfirm(el) {
+      return confirm(el.getAttribute('data-confirm') || 'Are you sure?');
+    }
+
     // Sync icon with current theme on load
     (function() {
       var icon = document.getElementById('theme-icon');

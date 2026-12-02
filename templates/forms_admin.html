@@ -86,7 +86,8 @@
           <button class="btn danger" style="margin-left:auto"
                   formaction="{{ url_for('delete_form', fid=f.id) }}"
                   formmethod="post"
-                  onclick="return confirm('Remove {{ f.name }}?')">Delete</button>
+                  data-confirm="Remove {{ f.name }}?"
+                  onclick="return safeConfirm(this)">Delete</button>
         </div>
       </form>
     </div>

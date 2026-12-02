@@ -86,7 +86,8 @@
                 <button class="btn primary">Save</button>
                 <button class="btn danger" formaction="{{ url_for('delete_category', name=c.name) }}"
                         formmethod="post"
-                        onclick="return confirm('Remove the \'{{ c.name }}\' category? Existing receipts keep their label but it drops off the totals columns.')">
+                        data-confirm="Remove the {{ c.name }} category? Existing receipts keep their label but it drops off the totals columns."
+                        onclick="return safeConfirm(this)">
                   Delete
                 </button>
               </div>

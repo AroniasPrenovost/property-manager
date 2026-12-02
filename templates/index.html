@@ -55,7 +55,8 @@
           <button type="button" class="btn outlined" onclick="toggleShellEdit('{{ s.id }}')">Cancel</button>
           <button class="btn danger" style="margin-left:auto"
                   formaction="{{ url_for('delete_shell', sid=s.id) }}" formmethod="post"
-                  onclick="return confirm('Remove {{ s.name }}? Properties will become unassigned.')">Delete</button>
+                  data-confirm="Remove {{ s.name }}? Properties will become unassigned."
+                  onclick="return safeConfirm(this)">Delete</button>
         </div>
       </form>
     </div>

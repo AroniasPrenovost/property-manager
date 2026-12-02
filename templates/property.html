@@ -178,7 +178,8 @@
               <button class="btn danger" style="margin-left:auto"
                       formaction="{{ url_for('delete_tenant', tid=t.id) }}"
                       formmethod="post"
-                      onclick="return confirm('Remove {{ t.name or 'this tenant' }}?')">Remove</button>
+                      data-confirm="Remove {{ t.name or 'this tenant' }}?"
+                      onclick="return safeConfirm(this)">Remove</button>
             </div>
           </form>
         </div>
@@ -347,7 +348,7 @@
         {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
         {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(28, True) }} ↗</a>{% endif %}
         <form method="post" action="{{ url_for('untag_property_vendor', prop=prop, vid=v.id) }}" style="display:inline;margin-left:auto">
-          <button class="btn danger sm" onclick="return confirm('Remove {{ v.name }} from this property?')">×</button>
+          <button class="btn danger sm" data-confirm="Remove {{ v.name }} from this property?" onclick="return safeConfirm(this)">×</button>
         </form>
       </div>
       {% endfor %}
@@ -678,7 +679,7 @@
               {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
               {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(26, True) }} ↗</a>{% endif %}
               <form method="post" action="{{ url_for('untag_item_vendor', aid=a.id, vid=v.id) }}" style="display:inline;margin-left:auto">
-                <button class="btn danger sm" onclick="return confirm('Remove {{ v.name }} from this item?')">×</button>
+                <button class="btn danger sm" data-confirm="Remove {{ v.name }} from this item?" onclick="return safeConfirm(this)">×</button>
               </form>
             </div>
             {% endfor %}
@@ -757,7 +758,8 @@
               <button class="btn danger" style="margin-left:auto"
                       formaction="{{ url_for('delete_item', aid=a.id) }}"
                       formmethod="post"
-                      onclick="return confirm('Delete {{ a.name }}? This will also remove its service history.')">Delete</button>
+                      data-confirm="Delete {{ a.name }}? This will also remove its service history."
+                      onclick="return safeConfirm(this)">Delete</button>
             </div>
           </form>
         </div>
@@ -836,7 +838,8 @@
               <button class="btn danger" style="margin-left:auto"
                       formaction="{{ url_for('delete_item', aid=a.id) }}"
                       formmethod="post"
-                      onclick="return confirm('Delete {{ a.name }}?')">Delete</button>
+                      data-confirm="Delete {{ a.name }}?"
+                      onclick="return safeConfirm(this)">Delete</button>
             </div>
           </form>
         </div>

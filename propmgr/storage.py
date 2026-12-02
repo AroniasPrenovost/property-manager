@@ -187,6 +187,7 @@ def delete_property(number: str) -> bool:
     number = str(number)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
+            cur.execute("DELETE FROM property_vendors WHERE property_number = %s", (number,))
             cur.execute("DELETE FROM properties WHERE number = %s", (number,))
             return cur.rowcount > 0
 

@@ -78,7 +78,8 @@
           <button class="btn danger" style="margin-left:auto"
                   formaction="{{ url_for('delete_vendor', vid=v.id) }}"
                   formmethod="post"
-                  onclick="return confirm('Delete {{ v.name }}? This will remove it from all tagged properties and items.')">Delete</button>
+                  data-confirm="Delete {{ v.name }}? This will remove it from all tagged properties and items."
+                  onclick="return safeConfirm(this)">Delete</button>
         </div>
       </form>
     </div>

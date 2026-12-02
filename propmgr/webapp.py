@@ -90,7 +90,11 @@ def create_app() -> Flask:
                     _login_attempts.pop(ip, None)
                 session["logged_in"] = True
                 session["username"] = username
-                return redirect(request.form.get("next") or url_for("index"))
+                next_url = request.form.get("next", "").strip()
+                # Reject any absolute or protocol-relative URLs to prevent open redirect
+                if next_url and (next_url.startswith("//") or "://" in next_url):
+                    next_url = ""
+                return redirect(next_url or url_for("index"))
             with _login_lock:
                 _login_attempts[ip].append(datetime.now())
                 remaining_attempts = _MAX_ATTEMPTS - len(_login_attempts[ip])
@@ -1006,11 +1010,14 @@ def create_app() -> Flask:
             return redirect(url_for("property_detail", prop=tag_prop) + "#info")
         if tag_item:
             prop = storage.get_item_prop(tag_item)
+            if not prop:
+                flash(f"Vendor \"{name}\" added, but item not found for tagging.")
+                return redirect(url_for("vendors_page"))
             storage.tag_item_vendor(tag_item, v["id"])
             _audit("tag_item_vendor", "vendor", v["id"], prop=prop,
                    details={"vendor_name": name, "item_id": tag_item})
             flash(f"Vendor \"{name}\" added and tagged to item.")
-            return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+            return redirect(url_for("property_detail", prop=prop) + "#items")
         flash(f"Vendor \"{name}\" added.")
         return redirect(url_for("vendors_page"))
 
@@ -1063,26 +1070,30 @@ def create_app() -> Flask:
 
     @app.route("/item/<aid>/vendors/tag", methods=["POST"])
     def tag_item_vendor(aid):
-        vendor_id = request.form.get("vendor_id", "").strip()
         prop = storage.get_item_prop(aid)
+        if not prop:
+            abort(404)
+        vendor_id = request.form.get("vendor_id", "").strip()
         if not vendor_id:
             flash("Select a vendor to tag.")
-            return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+            return redirect(url_for("property_detail", prop=prop) + "#items")
         storage.tag_item_vendor(aid, vendor_id)
         v = storage.get_vendor(vendor_id)
         _audit("tag_item_vendor", "vendor", vendor_id, prop=prop,
                details={"vendor_name": v["name"] if v else None, "item_id": aid})
         flash("Vendor tagged to item.")
-        return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+        return redirect(url_for("property_detail", prop=prop) + "#items")
 
     @app.route("/item/<aid>/vendor/<vid>/untag", methods=["POST"])
     def untag_item_vendor(aid, vid):
         prop = storage.get_item_prop(aid)
+        if not prop:
+            abort(404)
         storage.untag_item_vendor(aid, vid)
         _audit("untag_item_vendor", "vendor", vid, prop=prop,
                details={"item_id": aid})
         flash("Vendor removed from item.")
-        return redirect((request.referrer or url_for("property_detail", prop=prop)) + "#items")
+        return redirect(url_for("property_detail", prop=prop) + "#items")
 
     return app
 
