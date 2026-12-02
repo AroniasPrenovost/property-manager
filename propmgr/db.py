@@ -266,3 +266,138 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE public_forms ADD COLUMN IF NOT EXISTS filename TEXT"
             )
+
+            # ----------------------------------------------------------------
+            # FK constraint migrations — idempotent, cleans orphans first so
+            # they never fail on existing production data.
+            # ----------------------------------------------------------------
+
+            # properties.shell_id → shells.id  (SET NULL so deleting a shell
+            # just unassigns its properties rather than deleting them)
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_properties_shell'
+                  ) THEN
+                    UPDATE properties SET shell_id = NULL
+                      WHERE shell_id IS NOT NULL
+                        AND shell_id NOT IN (SELECT id FROM shells);
+                    ALTER TABLE properties
+                      ADD CONSTRAINT fk_properties_shell
+                      FOREIGN KEY (shell_id) REFERENCES shells(id) ON DELETE SET NULL;
+                  END IF;
+                END $$
+            """)
+
+            # tenants → properties
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_tenants_property'
+                  ) THEN
+                    DELETE FROM tenants
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE tenants
+                      ADD CONSTRAINT fk_tenants_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)
+
+            # rent_payments → properties
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_rent_payments_property'
+                  ) THEN
+                    DELETE FROM rent_payments
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE rent_payments
+                      ADD CONSTRAINT fk_rent_payments_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)
+
+            # rent_history → properties
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_rent_history_property'
+                  ) THEN
+                    DELETE FROM rent_history
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE rent_history
+                      ADD CONSTRAINT fk_rent_history_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)
+
+            # mortgages → properties
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_mortgages_property'
+                  ) THEN
+                    DELETE FROM mortgages
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE mortgages
+                      ADD CONSTRAINT fk_mortgages_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)
+
+            # vacancy_periods → properties
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_vacancy_periods_property'
+                  ) THEN
+                    DELETE FROM vacancy_periods
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE vacancy_periods
+                      ADD CONSTRAINT fk_vacancy_periods_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)
+
+            # property_items → properties
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_property_items_property'
+                  ) THEN
+                    DELETE FROM property_items
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE property_items
+                      ADD CONSTRAINT fk_property_items_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)
+
+            # property_vendors → properties  (vendor side already has CASCADE)
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_property_vendors_property'
+                  ) THEN
+                    DELETE FROM property_vendors
+                      WHERE property_number NOT IN (SELECT number FROM properties);
+                    ALTER TABLE property_vendors
+                      ADD CONSTRAINT fk_property_vendors_property
+                      FOREIGN KEY (property_number) REFERENCES properties(number) ON DELETE CASCADE;
+                  END IF;
+                END $$
+            """)

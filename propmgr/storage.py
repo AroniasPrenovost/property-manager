@@ -187,7 +187,6 @@ def delete_property(number: str) -> bool:
     number = str(number)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM property_vendors WHERE property_number = %s", (number,))
             cur.execute("DELETE FROM properties WHERE number = %s", (number,))
             return cur.rowcount > 0
 
@@ -795,7 +794,8 @@ def update_shell(sid: str, name: str, notes=None) -> bool:
 def delete_shell(sid: str) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("UPDATE properties SET shell_id = NULL WHERE shell_id = %s", (sid,))
+            # FK constraint (fk_properties_shell ON DELETE SET NULL) handles nulling out
+            # properties.shell_id automatically — no manual UPDATE needed.
             cur.execute("DELETE FROM shells WHERE id = %s", (sid,))
             return cur.rowcount > 0
 
