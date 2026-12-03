@@ -563,7 +563,7 @@
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Items</h2>
-      <button class="btn tonal sm"
+      <button class="btn primary sm"
               onclick="document.getElementById('add-item-form').toggleAttribute('hidden')">
         + Add item
       </button>
@@ -735,6 +735,7 @@
 
         <!-- Task reminders for this item -->
         <div class="item-tasks-section">
+          <div class="item-tasks-label">Reminders</div>
           {% if a.tasks %}
           <div class="task-list">
             {% for t in a.tasks %}
@@ -789,9 +790,9 @@
             {% endfor %}
           </div>
           {% endif %}
-          <button class="btn tonal sm item-task-btn"
+          <button class="btn warn-tonal sm item-task-btn"
                   onclick="document.getElementById('task-{{ a.id }}').toggleAttribute('hidden')">
-            + Add task reminder
+            + Add reminder
           </button>
           <div id="task-{{ a.id }}" hidden class="inline-form-panel item-task-form">
             <form method="post" action="{{ url_for('add_item_task', aid=a.id) }}" class="fields">

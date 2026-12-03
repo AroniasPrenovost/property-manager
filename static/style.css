@@ -988,18 +988,26 @@ a.prop-num-link:hover { text-decoration: none; }
 
 /* ── ITEM TASKS ───────────────────────────────────────────── */
 .item-tasks-section {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--outline-2);
+  margin-top: 14px;
+  padding: 12px 14px 10px;
+  background: var(--warn-tonal);
+  border-radius: var(--radius);
+  border-left: 3px solid var(--warn);
 }
 
-.task-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.item-tasks-label {
+  font-size: 11px; font-weight: 600; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--warn);
+  margin-bottom: 8px;
+}
+
+.task-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
 
 .item-task-row {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 7px 12px;
-  background: var(--surface-1);
-  border: 1px solid var(--outline-2);
+  padding: 7px 10px;
+  background: var(--surface);
+  border: 1px solid rgba(0,0,0,.06);
   border-radius: var(--radius-sm);
 }
 
@@ -1011,7 +1019,7 @@ a.prop-num-link:hover { text-decoration: none; }
 
 .task-interval-chip {
   font-size: 11px; padding: 2px 7px;
-  background: var(--primary-tonal); color: var(--primary-on-tonal);
+  background: var(--surface-2); color: var(--muted);
   border-radius: var(--radius-xl);
   white-space: nowrap;
 }
@@ -1022,7 +1030,14 @@ a.prop-num-link:hover { text-decoration: none; }
 
 .task-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
 
-.item-task-btn { margin-top: 2px; }
+.btn.warn-tonal {
+  background: var(--warn-tonal); color: var(--warn);
+  border: 1px solid var(--warn);
+  font-size: 12px;
+}
+.btn.warn-tonal:hover { filter: brightness(.94); }
+
+.item-task-btn { margin-top: 6px; }
 .item-task-form { margin-top: 8px; margin-bottom: 0; }
 
 /* Task badges on property cards */
