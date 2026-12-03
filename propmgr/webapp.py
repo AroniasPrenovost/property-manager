@@ -648,6 +648,22 @@ def create_app() -> Flask:
         flash("Property updated.")
         return _back_to_prop(prop, "info")
 
+    @app.route("/property/<prop>/lease/save", methods=["POST"])
+    def update_lease(prop):
+        f = request.form
+        kwargs = {}
+        kwargs["lease_start"] = f.get("lease_start") or None
+        kwargs["lease_end"]   = f.get("lease_end") or None
+        kwargs["lease_type"]  = f.get("lease_type") or None
+        raw = (f.get("security_deposit") or "").strip()
+        try:
+            kwargs["security_deposit"] = float(raw) if raw else None
+        except ValueError:
+            pass
+        storage.update_property(prop, **kwargs)
+        flash("Lease updated.")
+        return _back_to_prop(prop, "lease")
+
     # ---- Mortgage -------------------------------------------------------
     @app.route("/property/<prop>/mortgage/save", methods=["POST"])
     def save_mortgage(prop):

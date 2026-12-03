@@ -27,7 +27,7 @@
       </label>
     </form>
     <a class="btn" href="{{ url_for('export_data') }}?prop={{ prop }}&year={{ year }}&datasets=receipts&datasets=rent&datasets=items">⬇ Export</a>
-    <button class="btn" id="edit-prop-btn" onclick="togglePropEdit()">✎ Edit property</button>
+    <button class="btn" id="edit-prop-btn" onclick="switchTab('info')">✎ Edit property</button>
   </div>
 </div>
 
@@ -48,7 +48,7 @@
     <strong>{% if mortgage and mortgage.monthly_payment %}{{ mortgage.monthly_payment | money }}{% else %}—{% endif %}</strong>
     <small>{% if mortgage and mortgage.lender %}{{ mortgage.lender }}{% else %}not set{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="togglePropEdit(); document.getElementById('prop-edit-details').scrollIntoView({behavior:'smooth'})" title="Edit lease details">
+  <button class="overview-tile" onclick="switchTab('lease')" title="Go to Lease">
     <span>Lease</span>
     <strong>{{ entry.lease_type or '—' }}</strong>
     <small>{% if entry.lease_end %}ends {{ entry.lease_end }}{% elif entry.lease_start %}started {{ entry.lease_start }}{% else %}no dates set{% endif %}</small>
@@ -61,7 +61,7 @@
   </button>
   {% endif %}
   {% if entry.security_deposit %}
-  <button class="overview-tile" onclick="togglePropEdit(); document.getElementById('prop-edit-details').scrollIntoView({behavior:'smooth'})" title="Edit deposit">
+  <button class="overview-tile" onclick="switchTab('lease')" title="Go to Lease">
     <span>Security Deposit</span>
     <strong>{{ entry.security_deposit | money }}</strong>
     <small>on file</small>
@@ -69,16 +69,23 @@
   {% endif %}
 </div>
 
-{% if entry.notes %}
-<div class="prop-detail-notes">
-  <span class="prop-detail-notes-label">Notes</span>{{ entry.notes }}
+<!-- ── TABS ───────────────────────────────────────────────── -->
+<div class="rtab-bar" role="tablist" aria-label="Property sections">
+  <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-lease"    data-tab="lease"    aria-controls="tab-lease"    aria-selected="false" onclick="switchTab('lease')">Lease</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
 </div>
-{% endif %}
 
-<!-- ── EDIT PROPERTY FORM (collapsed by default) ─────────── -->
-<details class="prop-edit" id="prop-edit-details" style="margin-bottom:24px">
-  <summary>Edit property info</summary>
-  <div style="margin-top:16px">
+<!-- ══ TAB: INFO ════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-info" role="tabpanel" aria-labelledby="tab-btn-info" tabindex="0">
+
+  <!-- Property info -->
+  <div class="detail-section">
+    <div class="detail-section-head"><h2>Property Info</h2></div>
     <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
       <label class="wide">Street address <input name="address" value="{{ entry.address or '' }}"></label>
       <label>City <input name="city" value="{{ entry.city or '' }}"></label>
@@ -93,18 +100,6 @@
           {% endfor %}
         </select>
       </label>
-      <label class="wide">Notes <textarea name="notes" rows="2">{{ entry.notes or '' }}</textarea></label>
-      <label>Lease type
-        <select name="lease_type">
-          <option value="">—</option>
-          {% for t in ['Annual', 'Month-to-Month', 'Other'] %}
-          <option value="{{ t }}" {{ 'selected' if entry.lease_type == t }}>{{ t }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>Lease start <input name="lease_start" type="date" value="{{ entry.lease_start or '' }}"></label>
-      <label>Lease end <input name="lease_end" type="date" value="{{ entry.lease_end or '' }}"></label>
-      <label>Security deposit ($) <input name="security_deposit" type="number" step="0.01" min="0" value="{{ entry.security_deposit or '' }}"></label>
       {% if shells %}
       <label>Shell / Entity
         <select name="shell_id">
@@ -113,23 +108,10 @@
         </select>
       </label>
       {% endif %}
+      <label class="wide">Notes <textarea name="notes" rows="3">{{ entry.notes or '' }}</textarea></label>
       <div class="actions"><button class="btn primary">Save</button></div>
     </form>
   </div>
-</details>
-
-<!-- ── TABS ───────────────────────────────────────────────── -->
-<div class="rtab-bar" role="tablist" aria-label="Property sections">
-  <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
-</div>
-
-<!-- ══ TAB: INFO ════════════════════════════════════════════ -->
-<div class="tab-panel" id="tab-info" role="tabpanel" aria-labelledby="tab-btn-info" tabindex="0">
 
   <!-- Vacancy periods -->
   <div class="detail-section" id="vacancy">
@@ -338,6 +320,29 @@
   </div>
 
 </div><!-- /tab-tenants -->
+
+<!-- ══ TAB: LEASE ═══════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-lease" role="tabpanel" aria-labelledby="tab-btn-lease" tabindex="0" hidden>
+
+  <div class="detail-section">
+    <div class="detail-section-head"><h2>Lease</h2></div>
+    <form method="post" action="{{ url_for('update_lease', prop=prop) }}" class="fields">
+      <label>Lease type
+        <select name="lease_type">
+          <option value="">—</option>
+          {% for t in ['Annual', 'Month-to-Month', 'Other'] %}
+          <option value="{{ t }}" {{ 'selected' if entry.lease_type == t }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Lease start <input name="lease_start" type="date" value="{{ entry.lease_start or '' }}"></label>
+      <label>Lease end <input name="lease_end" type="date" value="{{ entry.lease_end or '' }}"></label>
+      <label>Security deposit ($) <input name="security_deposit" type="number" step="0.01" min="0" value="{{ entry.security_deposit or '' }}"></label>
+      <div class="actions"><button class="btn primary">Save</button></div>
+    </form>
+  </div>
+
+</div><!-- /tab-lease -->
 
 <!-- ══ TAB: MORTGAGE ════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-mortgage" role="tabpanel" aria-labelledby="tab-btn-mortgage" tabindex="0" hidden>
@@ -973,13 +978,6 @@ document.querySelector('.rtab-bar').addEventListener('keydown', function(e) {
   if (e.key === 'End')        { e.preventDefault(); switchTab(tabs[tabs.length-1].dataset.tab); tabs[tabs.length-1].focus(); }
 });
 
-function togglePropEdit() {
-  const d = document.getElementById('prop-edit-details');
-  const btn = document.getElementById('edit-prop-btn');
-  d.toggleAttribute('open');
-  btn.textContent = d.open ? '✕ Close edit' : '✎ Edit property';
-}
-
 function toggleTenant(id) {
   const panel = document.getElementById('te-' + id);
   const item  = document.getElementById('ti-' + id);
@@ -1010,7 +1008,7 @@ function toggleVacancy(id) {
 // Activate correct tab on load (hash or default to info)
 (function() {
   const hash = location.hash.slice(1);
-  switchTab(['info','tenants','mortgage','rent','receipts','items'].includes(hash) ? hash : 'info');
+  switchTab(['info','tenants','lease','mortgage','rent','receipts','items'].includes(hash) ? hash : 'info');
 })();
 
 // Inject active tab into every form submit so the server can redirect back to it
