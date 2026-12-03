@@ -1442,8 +1442,7 @@ def get_task_summary_by_property() -> dict:
                     pi.property_number,
                     pi.name AS item_name,
                     t.name,
-                    t.next_due::DATE AS next_due_date,
-                    (t.next_due::DATE - CURRENT_DATE) AS days_until
+                    t.next_due::DATE AS next_due_date
                 FROM item_tasks t
                 JOIN property_items pi ON pi.id = t.item_id
                 ORDER BY pi.property_number, t.next_due::DATE
@@ -1451,7 +1450,7 @@ def get_task_summary_by_property() -> dict:
             )
             result = {}
             for r in cur.fetchall():
-                days = r['days_until']
+                days = (r['next_due_date'] - today).days
                 if days < 0:
                     status = 'overdue'
                 elif days <= 7:
