@@ -74,10 +74,10 @@
   <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
   <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-lease"    data-tab="lease"    aria-controls="tab-lease"    aria-selected="false" onclick="switchTab('lease')">Lease</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
   <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
 </div>
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
