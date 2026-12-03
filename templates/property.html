@@ -38,12 +38,12 @@
     <strong>{% if current_rate %}{{ current_rate.monthly_amount | money }}{% else %}—{% endif %}</strong>
     <small>{% if current_rate %}eff. {{ current_rate.effective_date }}{% else %}not set{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="switchTab('info'); document.getElementById('tenants').scrollIntoView({behavior:'smooth'})" title="Go to Tenants">
+  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
     <span>Tenants</span>
     <strong>{{ tenants | length if tenants else '—' }}</strong>
     <small>{% if tenants %}{{ tenants | map(attribute='name') | select | join(', ') | truncate(28, True) }}{% else %}none added{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="switchTab('info'); document.getElementById('mortgage').scrollIntoView({behavior:'smooth'})" title="Go to Mortgage">
+  <button class="overview-tile" onclick="switchTab('mortgage')" title="Go to Mortgage">
     <span>Mortgage P&amp;I</span>
     <strong>{% if mortgage and mortgage.monthly_payment %}{{ mortgage.monthly_payment | money }}{% else %}—{% endif %}</strong>
     <small>{% if mortgage and mortgage.lender %}{{ mortgage.lender }}{% else %}not set{% endif %}</small>
@@ -121,6 +121,8 @@
 <!-- ── TABS ───────────────────────────────────────────────── -->
 <div class="rtab-bar" role="tablist" aria-label="Property sections">
   <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
   <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
@@ -128,69 +130,6 @@
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-info" role="tabpanel" aria-labelledby="tab-btn-info" tabindex="0">
-
-  <!-- Tenants -->
-  <div class="detail-section" id="tenants">
-    <div class="detail-section-head">
-      <h2>Tenants</h2>
-      <button class="btn tonal sm"
-              onclick="document.getElementById('add-tenant-form').toggleAttribute('hidden')">
-        + Add tenant
-      </button>
-    </div>
-
-    <div id="add-tenant-form" hidden class="inline-form-panel">
-      <form method="post" action="{{ url_for('add_tenant', prop=prop) }}" class="fields">
-        <label>Full name <input name="name" placeholder="Jane Smith"></label>
-        <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
-        <label class="wide">Email <input name="email" type="email" placeholder="jane@example.com"></label>
-        <div class="actions">
-          <button class="btn primary">Add tenant</button>
-          <button type="button" class="btn outlined"
-                  onclick="document.getElementById('add-tenant-form').setAttribute('hidden','')">Cancel</button>
-        </div>
-      </form>
-    </div>
-
-    {% if tenants %}
-    <div class="tenant-list">
-      {% for t in tenants %}
-      <div class="tenant-item" id="ti-{{ t.id }}">
-        <div class="tenant-row">
-          <div class="tenant-name">{{ t.name or '—' }}</div>
-          <div class="tenant-contact">
-            {% if t.phone %}<a href="tel:{{ t.phone }}">{{ t.phone }}</a>{% else %}<span class="muted">—</span>{% endif %}
-          </div>
-          <div class="tenant-contact">
-            {% if t.email %}<a href="mailto:{{ t.email }}">{{ t.email }}</a>{% else %}<span class="muted">—</span>{% endif %}
-          </div>
-          <div class="tenant-actions">
-            <button class="btn sm outlined" onclick="toggleTenant('{{ t.id }}')">Edit</button>
-          </div>
-        </div>
-        <div class="tenant-edit-panel" id="te-{{ t.id }}" hidden>
-          <form method="post" action="{{ url_for('update_tenant', tid=t.id) }}" class="fields">
-            <label>Full name <input name="name" value="{{ t.name or '' }}"></label>
-            <label>Phone <input name="phone" type="tel" value="{{ t.phone or '' }}"></label>
-            <label class="wide">Email <input name="email" type="email" value="{{ t.email or '' }}"></label>
-            <div class="actions">
-              <button class="btn primary">Save</button>
-              <button type="button" class="btn outlined" onclick="toggleTenant('{{ t.id }}')">Cancel</button>
-              <button class="btn danger" style="margin-left:auto"
-                      formaction="{{ url_for('delete_tenant', tid=t.id) }}"
-                      formmethod="post"
-                      data-confirm="Remove {{ t.name or 'this tenant' }}?"
-                      onclick="return safeConfirm(this)">Remove</button>
-            </div>
-          </form>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p style="color:var(--muted);font-size:13.5px;padding:12px 0">No tenants added yet.</p>
-    {% endif %}
-  </div>
 
   <!-- Vacancy periods -->
   <div class="detail-section" id="vacancy">
@@ -256,79 +195,6 @@
     {% else %}
     <p class="empty">No vacancy periods logged.</p>
     {% endif %}
-  </div>
-
-  <!-- Mortgage -->
-  <div class="detail-section" id="mortgage">
-    <div class="detail-section-head">
-      <div>
-        <h2>Mortgage</h2>
-        {% if mortgage %}
-        <p class="sub" style="margin-top:2px">
-          {% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-yr {% endif %}{{ mortgage.loan_type or '' }}{% if mortgage.lender %} · {% if mortgage.lender_url %}<a href="{{ mortgage.lender_url }}" target="_blank" rel="noopener">{{ mortgage.lender }}</a>{% else %}{{ mortgage.lender }}{% endif %}{% endif %}
-        </p>
-        {% else %}
-        <p class="sub" style="margin-top:2px">No mortgage info on file</p>
-        {% endif %}
-      </div>
-      <button class="btn tonal sm"
-              onclick="document.getElementById('mortgage-form').toggleAttribute('hidden')">
-        {{ '✎ Edit' if mortgage else '+ Add' }} mortgage
-      </button>
-    </div>
-
-    {% if mortgage %}
-    <div class="mort-grid" style="margin-bottom:14px">
-      <div class="mort-stat"><span>Interest Rate</span><strong>{% if mortgage.interest_rate %}{{ '%.3f'|format(mortgage.interest_rate|float) }}%{% else %}—{% endif %}</strong></div>
-      <div class="mort-stat"><span>Monthly P&amp;I</span><strong>{{ mortgage.monthly_payment | money }}</strong></div>
-      <div class="mort-stat"><span>Original Amount</span><strong>{{ mortgage.original_amount | money }}</strong></div>
-      <div class="mort-stat"><span>Loan Type</span><strong>{{ mortgage.loan_type or '—' }}</strong></div>
-      <div class="mort-stat"><span>Term</span><strong>{% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-year{% else %}—{% endif %}</strong></div>
-      <div class="mort-stat"><span>Originated</span><strong>{{ mortgage.origination_date or '—' }}</strong></div>
-      {% if mortgage.notes %}
-      <div class="mort-stat" style="grid-column:1/-1"><span>Notes</span><strong style="font-size:14px;font-weight:400">{{ mortgage.notes }}</strong></div>
-      {% endif %}
-    </div>
-    {% endif %}
-
-    <div id="mortgage-form" {% if mortgage %}hidden{% endif %} class="inline-form-panel">
-      <form method="post" action="{{ url_for('save_mortgage', prop=prop) }}" class="fields">
-        <label>Lender <input name="lender" value="{{ mortgage.lender or '' if mortgage else '' }}" placeholder="Chase Bank"></label>
-        <label>Lender website <input name="lender_url" type="url" value="{{ mortgage.lender_url or '' if mortgage else '' }}" placeholder="https://chasemortgage.com"></label>
-        <label>Loan type
-          <select name="loan_type">
-            <option value="">—</option>
-            {% for t in ['Conventional', 'FHA', 'VA', 'USDA', 'Jumbo', 'Other'] %}
-            <option value="{{ t }}" {{ 'selected' if mortgage and mortgage.loan_type == t }}>{{ t }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label>Loan term
-          <select name="loan_term_years">
-            <option value="">—</option>
-            {% for t in [10, 15, 20, 25, 30] %}
-            <option value="{{ t }}" {{ 'selected' if mortgage and mortgage.loan_term_years == t }}>{{ t }}-year</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label>Interest rate (%) <input name="interest_rate" type="number" step="0.001" value="{{ mortgage.interest_rate or '' if mortgage else '' }}" placeholder="6.500"></label>
-        <label>Monthly P&amp;I ($) <input name="monthly_payment" type="number" step="0.01" value="{{ mortgage.monthly_payment or '' if mortgage else '' }}" placeholder="1847.00"></label>
-        <label>Original amount ($) <input name="original_amount" type="number" step="0.01" value="{{ mortgage.original_amount or '' if mortgage else '' }}" placeholder="285000.00"></label>
-        <label>Origination date <input name="origination_date" type="date" value="{{ mortgage.origination_date or '' if mortgage else '' }}"></label>
-        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="e.g. Refinanced 2022">{{ mortgage.notes or '' if mortgage else '' }}</textarea></label>
-        <div class="actions">
-          <button class="btn primary">Save mortgage</button>
-          <button type="button" class="btn outlined"
-                  onclick="document.getElementById('mortgage-form').setAttribute('hidden','')">Cancel</button>
-          {% if mortgage %}
-          <button class="btn danger" style="margin-left:auto"
-                  formaction="{{ url_for('delete_mortgage_route', prop=prop) }}"
-                  formmethod="post"
-                  onclick="return confirm('Remove mortgage info for property {{ prop }}?')">Remove</button>
-          {% endif %}
-        </div>
-      </form>
-    </div>
   </div>
 
   <!-- Vendors (property-level) -->
@@ -405,6 +271,150 @@
   </div>
 
 </div><!-- /tab-info -->
+
+<!-- ══ TAB: TENANTS ═════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-tenants" role="tabpanel" aria-labelledby="tab-btn-tenants" tabindex="0" hidden>
+
+  <div class="detail-section" id="tenants">
+    <div class="detail-section-head">
+      <h2>Tenants</h2>
+      <button class="btn tonal sm"
+              onclick="document.getElementById('add-tenant-form').toggleAttribute('hidden')">
+        + Add tenant
+      </button>
+    </div>
+
+    <div id="add-tenant-form" hidden class="inline-form-panel">
+      <form method="post" action="{{ url_for('add_tenant', prop=prop) }}" class="fields">
+        <label>Full name <input name="name" placeholder="Jane Smith"></label>
+        <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
+        <label class="wide">Email <input name="email" type="email" placeholder="jane@example.com"></label>
+        <div class="actions">
+          <button class="btn primary">Add tenant</button>
+          <button type="button" class="btn outlined"
+                  onclick="document.getElementById('add-tenant-form').setAttribute('hidden','')">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    {% if tenants %}
+    <div class="tenant-list">
+      {% for t in tenants %}
+      <div class="tenant-item" id="ti-{{ t.id }}">
+        <div class="tenant-row">
+          <div class="tenant-name">{{ t.name or '—' }}</div>
+          <div class="tenant-contact">
+            {% if t.phone %}<a href="tel:{{ t.phone }}">{{ t.phone }}</a>{% else %}<span class="muted">—</span>{% endif %}
+          </div>
+          <div class="tenant-contact">
+            {% if t.email %}<a href="mailto:{{ t.email }}">{{ t.email }}</a>{% else %}<span class="muted">—</span>{% endif %}
+          </div>
+          <div class="tenant-actions">
+            <button class="btn sm outlined" onclick="toggleTenant('{{ t.id }}')">Edit</button>
+          </div>
+        </div>
+        <div class="tenant-edit-panel" id="te-{{ t.id }}" hidden>
+          <form method="post" action="{{ url_for('update_tenant', tid=t.id) }}" class="fields">
+            <label>Full name <input name="name" value="{{ t.name or '' }}"></label>
+            <label>Phone <input name="phone" type="tel" value="{{ t.phone or '' }}"></label>
+            <label class="wide">Email <input name="email" type="email" value="{{ t.email or '' }}"></label>
+            <div class="actions">
+              <button class="btn primary">Save</button>
+              <button type="button" class="btn outlined" onclick="toggleTenant('{{ t.id }}')">Cancel</button>
+              <button class="btn danger" style="margin-left:auto"
+                      formaction="{{ url_for('delete_tenant', tid=t.id) }}"
+                      formmethod="post"
+                      data-confirm="Remove {{ t.name or 'this tenant' }}?"
+                      onclick="return safeConfirm(this)">Remove</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-size:13.5px;padding:12px 0">No tenants added yet.</p>
+    {% endif %}
+  </div>
+
+</div><!-- /tab-tenants -->
+
+<!-- ══ TAB: MORTGAGE ════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-mortgage" role="tabpanel" aria-labelledby="tab-btn-mortgage" tabindex="0" hidden>
+
+  <div class="detail-section" id="mortgage">
+    <div class="detail-section-head">
+      <div>
+        <h2>Mortgage</h2>
+        {% if mortgage %}
+        <p class="sub" style="margin-top:2px">
+          {% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-yr {% endif %}{{ mortgage.loan_type or '' }}{% if mortgage.lender %} · {% if mortgage.lender_url %}<a href="{{ mortgage.lender_url }}" target="_blank" rel="noopener">{{ mortgage.lender }}</a>{% else %}{{ mortgage.lender }}{% endif %}{% endif %}
+        </p>
+        {% else %}
+        <p class="sub" style="margin-top:2px">No mortgage info on file</p>
+        {% endif %}
+      </div>
+      <button class="btn tonal sm"
+              onclick="document.getElementById('mortgage-form').toggleAttribute('hidden')">
+        {{ '✎ Edit' if mortgage else '+ Add' }} mortgage
+      </button>
+    </div>
+
+    {% if mortgage %}
+    <div class="mort-grid" style="margin-bottom:14px">
+      <div class="mort-stat"><span>Interest Rate</span><strong>{% if mortgage.interest_rate %}{{ '%.3f'|format(mortgage.interest_rate|float) }}%{% else %}—{% endif %}</strong></div>
+      <div class="mort-stat"><span>Monthly P&amp;I</span><strong>{{ mortgage.monthly_payment | money }}</strong></div>
+      <div class="mort-stat"><span>Original Amount</span><strong>{{ mortgage.original_amount | money }}</strong></div>
+      <div class="mort-stat"><span>Loan Type</span><strong>{{ mortgage.loan_type or '—' }}</strong></div>
+      <div class="mort-stat"><span>Term</span><strong>{% if mortgage.loan_term_years %}{{ mortgage.loan_term_years }}-year{% else %}—{% endif %}</strong></div>
+      <div class="mort-stat"><span>Originated</span><strong>{{ mortgage.origination_date or '—' }}</strong></div>
+      {% if mortgage.notes %}
+      <div class="mort-stat" style="grid-column:1/-1"><span>Notes</span><strong style="font-size:14px;font-weight:400">{{ mortgage.notes }}</strong></div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div id="mortgage-form" {% if mortgage %}hidden{% endif %} class="inline-form-panel">
+      <form method="post" action="{{ url_for('save_mortgage', prop=prop) }}" class="fields">
+        <label>Lender <input name="lender" value="{{ mortgage.lender or '' if mortgage else '' }}" placeholder="Chase Bank"></label>
+        <label>Lender website <input name="lender_url" type="url" value="{{ mortgage.lender_url or '' if mortgage else '' }}" placeholder="https://chasemortgage.com"></label>
+        <label>Loan type
+          <select name="loan_type">
+            <option value="">—</option>
+            {% for t in ['Conventional', 'FHA', 'VA', 'USDA', 'Jumbo', 'Other'] %}
+            <option value="{{ t }}" {{ 'selected' if mortgage and mortgage.loan_type == t }}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Loan term
+          <select name="loan_term_years">
+            <option value="">—</option>
+            {% for t in [10, 15, 20, 25, 30] %}
+            <option value="{{ t }}" {{ 'selected' if mortgage and mortgage.loan_term_years == t }}>{{ t }}-year</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Interest rate (%) <input name="interest_rate" type="number" step="0.001" value="{{ mortgage.interest_rate or '' if mortgage else '' }}" placeholder="6.500"></label>
+        <label>Monthly P&amp;I ($) <input name="monthly_payment" type="number" step="0.01" value="{{ mortgage.monthly_payment or '' if mortgage else '' }}" placeholder="1847.00"></label>
+        <label>Original amount ($) <input name="original_amount" type="number" step="0.01" value="{{ mortgage.original_amount or '' if mortgage else '' }}" placeholder="285000.00"></label>
+        <label>Origination date <input name="origination_date" type="date" value="{{ mortgage.origination_date or '' if mortgage else '' }}"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="e.g. Refinanced 2022">{{ mortgage.notes or '' if mortgage else '' }}</textarea></label>
+        <div class="actions">
+          <button class="btn primary">Save mortgage</button>
+          <button type="button" class="btn outlined"
+                  onclick="document.getElementById('mortgage-form').setAttribute('hidden','')">Cancel</button>
+          {% if mortgage %}
+          <button class="btn danger" style="margin-left:auto"
+                  formaction="{{ url_for('delete_mortgage_route', prop=prop) }}"
+                  formmethod="post"
+                  onclick="return confirm('Remove mortgage info for property {{ prop }}?')">Remove</button>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div><!-- /tab-mortgage -->
 
 <!-- ══ TAB: RENT ════════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-rent" role="tabpanel" aria-labelledby="tab-btn-rent" tabindex="0" hidden>
@@ -1000,7 +1010,7 @@ function toggleVacancy(id) {
 // Activate correct tab on load (hash or default to info)
 (function() {
   const hash = location.hash.slice(1);
-  switchTab(['info','rent','receipts','items'].includes(hash) ? hash : 'info');
+  switchTab(['info','tenants','mortgage','rent','receipts','items'].includes(hash) ? hash : 'info');
 })();
 
 // Inject active tab into every form submit so the server can redirect back to it
