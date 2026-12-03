@@ -34,6 +34,7 @@
       </a>
     </nav>
     <div class="topbar-end">
+      <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Prenovost Properties" class="topbar-logo">
       <a href="{{ url_for('audit_page') }}" class="audit-link {{ 'active' if request.endpoint == 'audit_page' }}" {{ 'aria-current="page"' | safe if request.endpoint == 'audit_page' }}>Audit log</a>
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
         <span id="theme-icon">☀</span>
