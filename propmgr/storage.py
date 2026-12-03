@@ -1308,22 +1308,31 @@ def get_all_item_service_for_export(property_number: str = None) -> list:
 # Item tasks (recurring maintenance reminders)
 # ---------------------------------------------------------------------------
 
+def _add_months(d: date, months: int) -> date:
+    month = d.month - 1 + months
+    year = d.year + month // 12
+    month = month % 12 + 1
+    day = min(d.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+
 def _next_due_date(from_date: date, interval: str) -> str:
     if interval == 'weekly':
         return (from_date + timedelta(days=7)).isoformat()
     if interval == 'biweekly':
         return (from_date + timedelta(days=14)).isoformat()
     if interval == 'monthly':
-        month = from_date.month % 12 + 1
-        year = from_date.year + (1 if from_date.month == 12 else 0)
-        day = min(from_date.day, calendar.monthrange(year, month)[1])
-        return date(year, month, day).isoformat()
+        return _add_months(from_date, 1).isoformat()
+    if interval == 'bimonthly':
+        return _add_months(from_date, 2).isoformat()
+    if interval == 'quarterly':
+        return _add_months(from_date, 3).isoformat()
     if interval == 'yearly':
         try:
             return from_date.replace(year=from_date.year + 1).isoformat()
         except ValueError:
             return from_date.replace(year=from_date.year + 1, day=28).isoformat()
-    return (from_date + timedelta(days=30)).isoformat()
+    return _add_months(from_date, 1).isoformat()
 
 
 def _task_status(next_due_str: str) -> str:

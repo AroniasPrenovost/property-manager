@@ -738,7 +738,7 @@
           {% if a.tasks %}
           <div class="task-list">
             {% for t in a.tasks %}
-            {%- set interval_label = {'weekly': 'Weekly', 'biweekly': 'Bi-weekly', 'monthly': 'Monthly', 'yearly': 'Yearly'}.get(t.interval, t.interval) -%}
+            {%- set interval_label = {'weekly': 'Weekly', 'biweekly': 'Bi-weekly', 'monthly': 'Monthly', 'bimonthly': 'Bi-monthly', 'quarterly': 'Every 3 months', 'yearly': 'Yearly'}.get(t.interval, t.interval) -%}
             <div class="item-task-row">
               <div class="task-info">
                 <span class="task-name">{{ t.name }}</span>
@@ -779,6 +779,8 @@
                   <option value="weekly">Weekly</option>
                   <option value="biweekly">Bi-weekly</option>
                   <option value="monthly" selected>Monthly</option>
+                  <option value="bimonthly">Bi-monthly</option>
+                  <option value="quarterly">Every 3 months</option>
                   <option value="yearly">Yearly</option>
                 </select>
               </label>
