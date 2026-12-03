@@ -413,3 +413,24 @@ def init_schema() -> None:
                   END IF;
                 END $$
             """)
+
+            # receipts.item_id → property_items  (nullable; SET NULL so deleting
+            # an item keeps the receipt, just unlinks it)
+            cur.execute(
+                "ALTER TABLE receipts ADD COLUMN IF NOT EXISTS item_id TEXT"
+            )
+            cur.execute("""
+                DO $$ BEGIN
+                  IF NOT EXISTS (
+                    SELECT FROM pg_constraint
+                    WHERE conname = 'fk_receipts_item'
+                  ) THEN
+                    UPDATE receipts SET item_id = NULL
+                      WHERE item_id IS NOT NULL
+                        AND item_id NOT IN (SELECT id FROM property_items);
+                    ALTER TABLE receipts
+                      ADD CONSTRAINT fk_receipts_item
+                      FOREIGN KEY (item_id) REFERENCES property_items(id) ON DELETE SET NULL;
+                  END IF;
+                END $$
+            """)
