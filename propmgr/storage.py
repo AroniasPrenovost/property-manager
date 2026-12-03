@@ -306,6 +306,7 @@ _RECEIPT_COLS = (
     "vendor", "receipt_date", "confidence", "notes", "needs_review",
     "review_reasons", "agreement", "runs", "source_image", "preview_image",
     "source_filename", "source_hash", "model", "scanned_at", "edited",
+    "item_id",
 )
 
 
@@ -562,7 +563,10 @@ def year_summary(year) -> dict:
 
 
 def needs_review_records() -> list:
-    return [r for r in all_records() if r.get("needs_review")]
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM receipts WHERE needs_review = TRUE ORDER BY scanned_at DESC")
+            return [dict(r) for r in cur.fetchall()]
 
 
 # ---------------------------------------------------------------------------

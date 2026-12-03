@@ -20,10 +20,15 @@
 
   --ok:         #059669;
   --ok-tonal:   #ecfdf5;
+  --ok-on-tonal: #065f46;
+
   --warn:       #d97706;
   --warn-tonal: #fffbeb;
+  --warn-on-tonal: #92400e;
+
   --danger:     #dc2626;
   --danger-tonal: #fef2f2;
+  --danger-on-tonal: #b91c1c;
 
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -56,10 +61,15 @@
 
   --ok:         #34d399;
   --ok-tonal:   rgba(52,211,153,0.12);
+  --ok-on-tonal: #34d399;
+
   --warn:       #fbbf24;
   --warn-tonal: rgba(251,191,36,0.12);
+  --warn-on-tonal: #fbbf24;
+
   --danger:     #f87171;
   --danger-tonal: rgba(248,113,113,0.12);
+  --danger-on-tonal: #f87171;
 
   --elev-1: 0 1px 3px rgba(0,0,0,0.30), 0 1px 2px rgba(0,0,0,0.22);
   --elev-2: 0 3px 8px rgba(0,0,0,0.38), 0 1px 2px rgba(0,0,0,0.26);
@@ -267,7 +277,7 @@ input[style*="max-width"] { width: auto; }
 }
 .btn.outlined:hover { background: var(--surface-2); }
 
-.btn.danger { background: var(--danger-tonal); color: var(--danger); border-color: transparent; }
+.btn.danger { background: var(--danger-tonal); color: var(--danger-on-tonal); border-color: transparent; }
 .btn.danger:hover { background: #fee2e2; }
 
 .btn.sm { padding: 5px 12px; font-size: 12px; }
@@ -278,14 +288,14 @@ input[style*="max-width"] { width: auto; }
   display: flex; align-items: center; gap: 10px;
   background: var(--ok-tonal); border-radius: var(--radius);
   padding: 12px 18px; margin-bottom: 20px;
-  color: var(--ok); font-size: 14px; font-weight: 500;
+  color: var(--ok-on-tonal); font-size: 14px; font-weight: 500;
   border: 1px solid rgba(5,150,105,.18);
 }
 .callout {
   display: flex; align-items: center; gap: 10px;
   background: var(--warn-tonal); border-radius: var(--radius);
   padding: 12px 18px; margin-bottom: 20px;
-  color: var(--warn); font-size: 14px; font-weight: 500;
+  color: var(--warn-on-tonal); font-size: 14px; font-weight: 500;
   border: 1px solid rgba(217,119,6,.18);
 }
 .callout a { color: inherit; font-weight: 700; text-decoration: underline; }
@@ -336,7 +346,7 @@ table.grid {
   display: inline-flex; align-items: center; border-radius: 20px;
   padding: 2px 10px; font-size: 11.5px; font-weight: 600; margin-top: 3px;
 }
-.pill.warn { background: var(--warn-tonal); color: var(--warn); }
+.pill.warn { background: var(--warn-tonal); color: var(--warn-on-tonal); }
 
 
 /* ── STAT CHIPS — bento strip ─────────────────────────────── */
@@ -572,7 +582,7 @@ a.prop-num-link:hover { text-decoration: none; }
 .prop-edit { margin-bottom: 20px; }
 .prop-edit summary {
   display: inline-flex; align-items: center; gap: 8px;
-  cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted);
+  cursor: pointer; font-size: 14px; font-weight: 500; color: var(--ink-2);
   padding: 7px 16px; border-radius: var(--radius-xl);
   background: var(--surface-2); letter-spacing: .01em;
   border: 1px solid var(--outline-2);
@@ -684,9 +694,9 @@ a.prop-num-link:hover { text-decoration: none; }
   border-radius: 20px; padding: 2px 10px;
   font-size: 11.5px; font-weight: 600; white-space: nowrap;
 }
-.audit-action.ok     { background: var(--ok-tonal);      color: var(--ok); }
+.audit-action.ok     { background: var(--ok-tonal);      color: var(--ok-on-tonal); }
 .audit-action.info   { background: var(--primary-tonal);  color: var(--primary-on-tonal); }
-.audit-action.danger { background: var(--danger-tonal);   color: var(--danger); }
+.audit-action.danger { background: var(--danger-tonal);   color: var(--danger-on-tonal); }
 .audit-ts     { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .audit-entity { font-size: 12px; }
 .audit-prop   { font-weight: 600; }
@@ -734,7 +744,7 @@ a.prop-num-link:hover { text-decoration: none; }
 
 .reasons {
   background: var(--warn-tonal); border-radius: var(--radius-sm);
-  padding: 10px 14px; font-size: 13px; color: var(--warn); margin-bottom: 14px;
+  padding: 10px 14px; font-size: 13px; color: var(--warn-on-tonal); margin-bottom: 14px;
   border: 1px solid rgba(217,119,6,.18);
 }
 .variants { color: var(--muted); font-size: 12px; margin-top: 4px; }
@@ -752,9 +762,9 @@ a.prop-num-link:hover { text-decoration: none; }
 .status-rented         { background: #ecfdf5; color: #065f46; }
 .status-owner_occupied { background: #eef2ff; color: #3730a3; }
 .status-vacant         { background: var(--surface-2); color: var(--muted); }
-.status-late_rent      { background: var(--warn-tonal); color: var(--warn); }
+.status-late_rent      { background: var(--warn-tonal); color: var(--warn-on-tonal); }
 .status-notice_14      { background: #fff7ed; color: #9a3412; }
-.status-eviction       { background: var(--danger-tonal); color: var(--danger); }
+.status-eviction       { background: var(--danger-tonal); color: var(--danger-on-tonal); }
 
 
 /* ── RENT STATUS (dashboard) ──────────────────────────────── */
@@ -766,9 +776,9 @@ a.prop-num-link:hover { text-decoration: none; }
   white-space: nowrap;
 }
 .rsb-paid    { background: #ecfdf5; color: #065f46; }
-.rsb-late    { background: var(--warn-tonal); color: var(--warn); }
+.rsb-late    { background: var(--warn-tonal); color: var(--warn-on-tonal); }
 .rsb-due     { background: #fefce8; color: #854d0e; }
-.rsb-overdue { background: var(--danger-tonal); color: var(--danger); }
+.rsb-overdue { background: var(--danger-tonal); color: var(--danger-on-tonal); }
 
 
 /* ── RENT TABLE ───────────────────────────────────────────── */
@@ -997,7 +1007,7 @@ a.prop-num-link:hover { text-decoration: none; }
 
 .item-tasks-label {
   font-size: 11px; font-weight: 600; letter-spacing: .07em;
-  text-transform: uppercase; color: var(--warn);
+  text-transform: uppercase; color: var(--warn-on-tonal);
   margin-bottom: 8px;
 }
 
@@ -1019,7 +1029,7 @@ a.prop-num-link:hover { text-decoration: none; }
 
 .task-interval-chip {
   font-size: 11px; padding: 2px 7px;
-  background: var(--surface-2); color: var(--muted);
+  background: var(--surface-2); color: var(--ink-2);
   border-radius: var(--radius-xl);
   white-space: nowrap;
 }
@@ -1031,7 +1041,7 @@ a.prop-num-link:hover { text-decoration: none; }
 .task-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
 
 .btn.warn-tonal {
-  background: var(--warn-tonal); color: var(--warn);
+  background: var(--warn-tonal); color: var(--warn-on-tonal);
   border: 1px solid var(--warn);
   font-size: 12px;
 }
@@ -1043,12 +1053,12 @@ a.prop-num-link:hover { text-decoration: none; }
 /* Task badges on property cards */
 .task-badge-overdue {
   background: var(--danger-tonal) !important;
-  color: var(--danger) !important;
+  color: var(--danger-on-tonal) !important;
   border-color: transparent !important;
 }
 .task-badge-soon {
   background: var(--warn-tonal) !important;
-  color: var(--warn) !important;
+  color: var(--warn-on-tonal) !important;
   border-color: transparent !important;
 }
 .task-badge-ok {
@@ -1118,10 +1128,10 @@ a.prop-num-link:hover { text-decoration: none; }
 .reminder-overdue  .reminder-when { color: var(--danger); font-weight: 600; }
 
 .reminder-due_soon .reminder-dot  { background: var(--warn); }
-.reminder-due_soon .reminder-when { color: var(--warn); font-weight: 600; }
+.reminder-due_soon .reminder-when { color: var(--warn-on-tonal); font-weight: 600; }
 
 .reminder-due_month .reminder-dot { background: var(--warn); opacity: .5; }
-.reminder-due_month .reminder-when { color: var(--warn); }
+.reminder-due_month .reminder-when { color: var(--warn-on-tonal); }
 
 /* ── RESPONSIVE ───────────────────────────────────────────── */
 @media (max-width: 720px) {

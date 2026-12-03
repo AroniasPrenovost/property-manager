@@ -53,7 +53,12 @@ def create_app() -> Flask:
     app = Flask(__name__,
                 template_folder=str(config.BASE_DIR / "templates"),
                 static_folder=str(config.BASE_DIR / "static"))
-    app.secret_key = os.environ.get("SECRET_KEY", "property-manager-local")
+    _secret = os.environ.get("SECRET_KEY", "")
+    if not _secret:
+        import sys as _sys
+        print("WARNING: SECRET_KEY not set — sessions are insecure. Set SECRET_KEY in .env or Railway.", file=_sys.stderr)
+        _secret = "property-manager-local"
+    app.secret_key = _secret
 
     db.init_schema()
 
@@ -335,20 +340,43 @@ def create_app() -> Flask:
         "delete_rent_rate": "Rent Rate Deleted",
         "save_mortgage":        "Mortgage Saved",
         "delete_mortgage":      "Mortgage Removed",
+        "add_item":             "Item Added",
+        "update_item":          "Item Updated",
+        "delete_item":          "Item Deleted",
+        "add_item_service":     "Service Record Added",
+        "delete_item_service":  "Service Record Deleted",
         "add_item_task":        "Task Reminder Added",
         "update_item_task":     "Task Reminder Updated",
         "complete_item_task":   "Task Marked Complete",
         "delete_item_task":     "Task Reminder Deleted",
+        "add_vacancy":          "Vacancy Added",
+        "update_vacancy":       "Vacancy Updated",
+        "delete_vacancy":       "Vacancy Deleted",
+        "add_shell":            "Shell Added",
+        "update_shell":         "Shell Updated",
+        "delete_shell":         "Shell Deleted",
+        "add_vendor":           "Vendor Added",
+        "update_vendor":        "Vendor Updated",
+        "delete_vendor":        "Vendor Deleted",
+        "tag_property_vendor":   "Vendor Tagged to Property",
+        "untag_property_vendor": "Vendor Removed from Property",
+        "tag_item_vendor":       "Vendor Tagged to Item",
+        "untag_item_vendor":     "Vendor Removed from Item",
     }
     _TYPE_LABELS = {
-        "receipt":   "Receipt",
-        "property":  "Property",
-        "category":  "Category",
-        "rent":      "Rent",
-        "rent_rate": "Rent Rate",
-        "tenant":    "Tenant",
-        "mortgage":  "Mortgage",
-        "item_task": "Task Reminder",
+        "receipt":      "Receipt",
+        "property":     "Property",
+        "category":     "Category",
+        "rent":         "Rent",
+        "rent_rate":    "Rent Rate",
+        "tenant":       "Tenant",
+        "mortgage":     "Mortgage",
+        "item":         "Item",
+        "item_service": "Service Record",
+        "item_task":    "Task Reminder",
+        "vacancy":      "Vacancy",
+        "shell":        "Shell",
+        "vendor":       "Vendor",
     }
     _AUDIT_LIMIT = 500
 
@@ -808,10 +836,12 @@ def create_app() -> Flask:
     @app.route("/item/<aid>/delete", methods=["POST"])
     def delete_item(aid):
         prop = storage.get_item_prop(aid)
-        storage.delete_item(aid)
-        _audit("delete_item", "item", aid, prop=prop)
-        flash("Item removed.")
-        return _back_to_prop(prop, "items")
+        if storage.delete_item(aid):
+            _audit("delete_item", "item", aid, prop=prop)
+            flash("Item removed.")
+        else:
+            flash("Item not found.")
+        return _back_to_prop(prop or "", "items")
 
     @app.route("/item/<aid>/service/add", methods=["POST"])
     def add_item_service(aid):
@@ -948,18 +978,19 @@ def create_app() -> Flask:
     @app.route("/shell/<sid>/update", methods=["POST"])
     def update_shell(sid):
         f = request.form
-        storage.update_shell(
-            sid,
-            name=f.get("name", "").strip(),
-            notes=f.get("notes", "").strip() or None,
-        )
+        name = f.get("name", "").strip()
+        storage.update_shell(sid, name=name, notes=f.get("notes", "").strip() or None)
+        _audit("update_shell", "shell", sid, details={"name": name})
         flash("Shell updated.")
         return redirect(url_for("index"))
 
     @app.route("/shell/<sid>/delete", methods=["POST"])
     def delete_shell(sid):
-        storage.delete_shell(sid)
-        flash("Shell removed.")
+        if storage.delete_shell(sid):
+            _audit("delete_shell", "shell", sid)
+            flash("Shell removed.")
+        else:
+            flash("Shell not found.")
         return redirect(url_for("index"))
 
     @app.route("/health")
