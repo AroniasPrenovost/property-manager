@@ -326,6 +326,7 @@ def create_app() -> Flask:
         "save_mortgage":        "Mortgage Saved",
         "delete_mortgage":      "Mortgage Removed",
         "add_item_task":        "Task Reminder Added",
+        "update_item_task":     "Task Reminder Updated",
         "complete_item_task":   "Task Marked Complete",
         "delete_item_task":     "Task Reminder Deleted",
     }
@@ -845,6 +846,25 @@ def create_app() -> Flask:
         _audit("add_item_task", "item_task", t["id"], prop=prop,
                details={"name": t["name"], "interval": t["interval"]})
         flash("Task reminder added.")
+        return redirect(request.referrer or url_for("property_detail", prop=prop))
+
+    @app.route("/item-task/<tid>/update", methods=["POST"])
+    def update_item_task(tid):
+        prop = storage.get_task_prop(tid)
+        if not prop:
+            abort(404)
+        f = request.form
+        if storage.update_item_task(
+            tid,
+            name=f.get("name", "").strip(),
+            interval=f.get("interval", "monthly"),
+            notes=f.get("notes", "").strip() or None,
+        ):
+            _audit("update_item_task", "item_task", tid, prop=prop,
+                   details={"name": f.get("name", "").strip(), "interval": f.get("interval")})
+            flash("Task reminder updated.")
+        else:
+            flash("Task not found.")
         return redirect(request.referrer or url_for("property_detail", prop=prop))
 
     @app.route("/item-task/<tid>/complete", methods=["POST"])

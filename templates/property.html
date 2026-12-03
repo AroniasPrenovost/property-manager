@@ -756,6 +756,7 @@
                 <form method="post" action="{{ url_for('complete_item_task', tid=t.id) }}" style="display:inline">
                   <button class="btn tonal sm" title="Mark done today">✓ Done</button>
                 </form>
+                <button class="btn sm outlined" onclick="document.getElementById('tedit-{{ t.id }}').toggleAttribute('hidden')">Edit</button>
                 <form method="post" action="{{ url_for('delete_item_task', tid=t.id) }}" style="display:inline">
                   <button class="btn danger sm"
                           data-confirm="Delete the '{{ t.name }}' reminder?"
@@ -763,6 +764,27 @@
                           aria-label="Delete {{ t.name }} reminder">×</button>
                 </form>
               </div>
+            </div>
+            <div id="tedit-{{ t.id }}" hidden class="inline-form-panel item-task-form">
+              <form method="post" action="{{ url_for('update_item_task', tid=t.id) }}" class="fields">
+                <label>Task <input name="name" value="{{ t.name }}" required></label>
+                <label>Repeat
+                  <select name="interval">
+                    <option value="weekly"    {{ 'selected' if t.interval == 'weekly' }}>Weekly</option>
+                    <option value="biweekly"  {{ 'selected' if t.interval == 'biweekly' }}>Bi-weekly</option>
+                    <option value="monthly"   {{ 'selected' if t.interval == 'monthly' }}>Monthly</option>
+                    <option value="bimonthly" {{ 'selected' if t.interval == 'bimonthly' }}>Bi-monthly</option>
+                    <option value="quarterly" {{ 'selected' if t.interval == 'quarterly' }}>Every 3 months</option>
+                    <option value="yearly"    {{ 'selected' if t.interval == 'yearly' }}>Yearly</option>
+                  </select>
+                </label>
+                <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional">{{ t.notes or '' }}</textarea></label>
+                <div class="actions">
+                  <button class="btn primary">Save</button>
+                  <button type="button" class="btn outlined"
+                          onclick="document.getElementById('tedit-{{ t.id }}').setAttribute('hidden','')">Cancel</button>
+                </div>
+              </form>
             </div>
             {% endfor %}
           </div>

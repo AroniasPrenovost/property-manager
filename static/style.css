@@ -1026,6 +1026,11 @@ a.prop-num-link:hover { text-decoration: none; }
   color: var(--warn) !important;
   border-color: transparent !important;
 }
+.task-badge-ok {
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+  border-color: transparent !important;
+}
 
 /* ── RESPONSIVE ───────────────────────────────────────────── */
 @media (max-width: 720px) {

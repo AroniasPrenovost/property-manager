@@ -1375,6 +1375,16 @@ def add_item_task(item_id: str, name: str, interval: str, notes=None) -> dict:
     return {"id": tid, "item_id": item_id, "name": name, "interval": interval, "next_due": next_due}
 
 
+def update_item_task(tid: str, name: str, interval: str, notes=None) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE item_tasks SET name = %s, interval = %s, notes = %s WHERE id = %s",
+                (name, interval, notes or None, tid),
+            )
+            return cur.rowcount > 0
+
+
 def complete_item_task(tid: str) -> bool:
     today_str = date.today().isoformat()
     with db.get_conn() as conn:
@@ -1414,22 +1424,33 @@ def get_task_prop(tid: str) -> str | None:
 
 
 def get_task_due_counts_by_property() -> dict:
-    """Returns {property_number: {overdue: n, due_soon: n}} for dashboard badges."""
+    """Returns {property_number: {overdue, due_soon, total, next_due_date, days_until}} for dashboard."""
+    today = date.today()
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT
                     pi.property_number,
+                    COUNT(*) AS total,
                     COUNT(*) FILTER (WHERE t.next_due::DATE < CURRENT_DATE) AS overdue,
                     COUNT(*) FILTER (WHERE t.next_due::DATE >= CURRENT_DATE
-                                      AND t.next_due::DATE <= CURRENT_DATE + 7) AS due_soon
+                                      AND t.next_due::DATE <= CURRENT_DATE + 7) AS due_soon,
+                    MIN(t.next_due::DATE) AS next_due_date
                 FROM item_tasks t
                 JOIN property_items pi ON pi.id = t.item_id
                 GROUP BY pi.property_number
                 """
             )
-            return {
-                r['property_number']: {'overdue': r['overdue'], 'due_soon': r['due_soon']}
-                for r in cur.fetchall()
-            }
+            result = {}
+            for r in cur.fetchall():
+                nd = r['next_due_date']
+                days = (nd - today).days if nd else None
+                result[r['property_number']] = {
+                    'total': r['total'],
+                    'overdue': r['overdue'],
+                    'due_soon': r['due_soon'],
+                    'next_due_date': nd.isoformat() if nd else None,
+                    'days_until': days,
+                }
+            return result

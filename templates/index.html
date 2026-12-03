@@ -150,10 +150,14 @@
         <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
         {% endif %}
         {%- set tc = task_counts.get(num, {}) -%}
-        {% if tc.get('overdue', 0) > 0 %}
-        <span class="status-badge task-badge-overdue" title="{{ tc.overdue }} overdue task reminder{{ 's' if tc.overdue != 1 }}">Reminder: {{ tc.overdue }} overdue</span>
-        {% elif tc.get('due_soon', 0) > 0 %}
-        <span class="status-badge task-badge-soon" title="{{ tc.due_soon }} task reminder{{ 's' if tc.due_soon != 1 }} due within 7 days">Reminder: {{ tc.due_soon }} upcoming</span>
+        {% if tc.get('total', 0) > 0 %}
+          {% if tc.get('overdue', 0) > 0 %}
+          <span class="status-badge task-badge-overdue" title="{{ tc.overdue }} overdue task reminder{{ 's' if tc.overdue != 1 }}">Reminder: {{ tc.overdue }} overdue</span>
+          {% elif tc.get('due_soon', 0) > 0 %}
+          <span class="status-badge task-badge-soon" title="{{ tc.due_soon }} task reminder{{ 's' if tc.due_soon != 1 }} due within 7 days">Reminder: {{ tc.due_soon }} in &lt;7 days</span>
+          {% elif tc.get('days_until') is not none %}
+          <span class="status-badge task-badge-ok" title="Next reminder in {{ tc.days_until }} day{{ 's' if tc.days_until != 1 }}">Reminder: {{ tc.days_until }}d</span>
+          {% endif %}
         {% endif %}
       </div>
     </div>
