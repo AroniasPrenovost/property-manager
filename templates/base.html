@@ -19,6 +19,7 @@
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="topbar">
+    <div class="topbar-left">
     <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Prenovost Properties" class="topbar-logo">
     <nav class="topbar-links" aria-label="Main navigation">
       <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}" {{ 'aria-current="page"' | safe if request.endpoint == 'index' }}>
@@ -34,6 +35,7 @@
         Vendors
       </a>
     </nav>
+    </div>
     <div class="topbar-end">
       <a href="{{ url_for('audit_page') }}" class="audit-link {{ 'active' if request.endpoint == 'audit_page' }}" {{ 'aria-current="page"' | safe if request.endpoint == 'audit_page' }}>Audit log</a>
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">

@@ -136,9 +136,12 @@ a:hover { text-decoration: underline; }
 .topbar-end {
   display: flex; align-items: center; gap: 6px;
 }
+.topbar-left {
+  display: flex; align-items: center; gap: 6px;
+}
 .topbar-logo {
   width: 26px; height: 26px; border-radius: 6px;
-  display: block; flex-shrink: 0; margin-right: 6px;
+  display: block; flex-shrink: 0;
 }
 
 .audit-link {
