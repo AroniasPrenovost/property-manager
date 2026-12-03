@@ -285,12 +285,18 @@ input[style*="max-width"] { width: auto; }
 
 /* ── FLASH / CALLOUT ──────────────────────────────────────── */
 .flash {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px;
-  background: var(--ok-tonal); border-radius: var(--radius);
-  padding: 12px 18px; margin-bottom: 20px;
-  color: var(--ok-on-tonal); font-size: 14px; font-weight: 500;
-  border: 1px solid rgba(5,150,105,.18);
+  background: var(--ink); color: var(--surface);
+  border-radius: var(--radius-xl);
+  padding: 12px 20px;
+  font-size: 14px; font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0,0,0,.18);
+  z-index: 9999; white-space: nowrap;
+  animation: toast-in .2s ease, toast-out .4s ease 4.6s forwards;
 }
+@keyframes toast-in  { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toast-out { from { opacity: 1; } to { opacity: 0; pointer-events: none; } }
 .callout {
   display: flex; align-items: center; gap: 10px;
   background: var(--warn-tonal); border-radius: var(--radius);

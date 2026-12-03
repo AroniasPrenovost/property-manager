@@ -62,6 +62,10 @@
   <footer>&copy; {{ now_year }} Prenovost Properties</footer>
 
   <script>
+    // Auto-dismiss toast after 5s
+    var _flash = document.querySelector('.flash');
+    if (_flash) setTimeout(function() { _flash.remove(); }, 5000);
+
     document.addEventListener('submit', function(e) {
       e.target.querySelectorAll('input[type="text"],input[type="email"],input[type="tel"],input[type="url"],input[type="search"],input:not([type]),textarea').forEach(function(el) {
         el.value = el.value.trim();
