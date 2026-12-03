@@ -19,6 +19,7 @@
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="topbar">
+    <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Prenovost Properties" class="topbar-logo">
     <nav class="topbar-links" aria-label="Main navigation">
       <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}" {{ 'aria-current="page"' | safe if request.endpoint == 'index' }}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -34,7 +35,6 @@
       </a>
     </nav>
     <div class="topbar-end">
-      <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Prenovost Properties" class="topbar-logo">
       <a href="{{ url_for('audit_page') }}" class="audit-link {{ 'active' if request.endpoint == 'audit_page' }}" {{ 'aria-current="page"' | safe if request.endpoint == 'audit_page' }}>Audit log</a>
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
         <span id="theme-icon">☀</span>

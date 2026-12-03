@@ -138,7 +138,7 @@ a:hover { text-decoration: underline; }
 }
 .topbar-logo {
   width: 26px; height: 26px; border-radius: 6px;
-  display: block; flex-shrink: 0;
+  display: block; flex-shrink: 0; margin-right: 6px;
 }
 
 .audit-link {
