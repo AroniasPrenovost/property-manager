@@ -1,17 +1,28 @@
-# Property Manager — receipt scanner & expense tracker
+# Property Manager — property management dashboard
 
-Reads scanned repair receipts with an AI vision model and files them by property
-and year, so year-end tax totals (per property, per category) are one click away.
+Full-stack property management tool: scans repair receipts with an AI vision model,
+tracks rent, tenants, mortgages, vacancies, vendors, property items with service
+history and recurring maintenance reminders, and exports everything to Excel.
+Year-end tax totals (per property, per category) are one click away.
 
 ## Screenshots
 
-**Dashboard** — the full properties list with per-property rent status indicators (**Paid** · **Late** · **Due** · **Overdue**), property status badges, receipt counts, and inline Add/Edit/Delete. Below the list: year-end expense totals by property and category, with year selector. The **↓ Export** panel lets you filter by property, year, and dataset (receipts, rent, items) and download as Excel.
+![Dashboard](docs/screenshots/dashboard.png)
+**Dashboard** — properties list with per-property rent status (**Paid · Late · Due · Overdue**), status badges, task reminder badges (red = overdue, orange = due soon), and receipt counts. Below: year-end expense totals by property and category. The **↓ Export** panel filters by property, year, and dataset (receipts, rent, items & service) and downloads as Excel.
 
-**Property detail** — per-property deep-dive with mortgage info, lease details, monthly rent tracker (payment log, late flags, format), tenant list, and expense receipts.
+![Property detail](docs/screenshots/property-detail.png)
+**Property detail** — tabbed deep-dive: **Info** (mortgage, lease details, tenants, rent tracker, rent rate history, vacancies, tagged vendors), **Items** (appliances/fixtures with service log, vendor tags, and recurring task reminders), **Receipts** (every expense for that property, editable inline).
 
-**Receipts** — two sub-tabs: *Review Queue* (AI-flagged receipts to confirm) and *Categories* (editable work-type list with aliases and catch-all fallback).
+![Review queue](docs/screenshots/review.png)
+**Receipts** — *Review Queue*: AI-flagged receipts with the scan image and three differing reads side-by-side. *Categories*: editable work-type list with aliases and catch-all fallback.
 
-**Audit Log** — complete timestamped history of every action (adds, edits, deletes, confirmations) with filters by type, property, and date range.
+![Properties](docs/screenshots/properties.png)
+**Properties** — the full registry linking receipt numbers to addresses, owners, and statuses.
+
+![Categories](docs/screenshots/categories.png)
+**Audit Log** — complete timestamped trail of every action with filters by type, property, and date range.
+
+> **Note:** screenshots may not reflect the latest UI — retake from a running instance after deploy.
 
 ---
 
@@ -193,7 +204,10 @@ Clicking a property opens its detail page, where you can set:
 - **Expense receipts** — every receipt for that property, editable inline.
 - **Vendors** (Info tab) — tag one or more vendors to the property; create new vendors inline.
 
-Each item in the **Items** tab also supports vendor tagging — multiple vendors per item are supported, reflecting that the same appliance or fixture may be serviced by different companies over time.
+The **Items** tab tracks appliances, fixtures, and systems for each property. Each item supports:
+- **Service log** — date, description, and cost of every service visit.
+- **Vendor tags** — multiple vendors per item (e.g. the HVAC company that serviced it historically).
+- **Task reminders** — recurring maintenance tasks (Weekly / Bi-weekly / Monthly / Yearly). Mark done to advance the next due date. Overdue or soon-due tasks surface as a badge on the property card on the Dashboard.
 
 ### Receipts
 Two sub-tabs on one page:
@@ -221,9 +235,9 @@ The dedicated **Vendors** nav tab lists all vendors with their associated proper
 ### Audit Log
 Complete timestamped trail of every action taken in the app: receipt updates, confirmations, deletions,
 property adds/edits/deletes, category changes, rent saves, tenant changes, vendor adds/edits/deletes,
-and all vendor tag/untag events.
+vendor tag/untag events, and task reminder adds/completions/deletes.
 
-Filters: **Type** (receipt / property / category / rent / tenant / mortgage / vendor) · **Property #** · **Date range**.
+Filters: **Type** (receipt / property / category / rent / tenant / mortgage / vendor / task reminder) · **Property #** · **Date range**.
 Actions are color-coded: green = add/confirm, blue = edit, red = delete.
 
 ## Receipt images & audit
@@ -260,9 +274,9 @@ columns in the Excel export. Like properties, you can hand-edit the file (a bare
 ## Where everything lives
 
 All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
-Tables: `properties`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`, `mortgages`,
-`property_items`, `item_service`, `vacancy_periods`, `shells`, `public_forms`,
-`vendors`, `property_vendors`, `item_vendors`, `audit_log`.
+Tables: `properties`, `shells`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`,
+`mortgages`, `property_items`, `item_service`, `item_tasks`, `vacancy_periods`,
+`vendors`, `property_vendors`, `item_vendors`, `public_forms`, `audit_log`.
 
 ```
 images/processed/   archived scan originals + JPEG previews
