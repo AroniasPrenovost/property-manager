@@ -93,7 +93,7 @@
           {% endfor %}
         </select>
       </label>
-      <label class="wide">Notes <input name="notes" value="{{ entry.notes or '' }}"></label>
+      <label class="wide">Notes <textarea name="notes" rows="2">{{ entry.notes or '' }}</textarea></label>
       <label>Lease type
         <select name="lease_type">
           <option value="">—</option>
@@ -315,7 +315,7 @@
         <label>Monthly P&amp;I ($) <input name="monthly_payment" type="number" step="0.01" value="{{ mortgage.monthly_payment or '' if mortgage else '' }}" placeholder="1847.00"></label>
         <label>Original amount ($) <input name="original_amount" type="number" step="0.01" value="{{ mortgage.original_amount or '' if mortgage else '' }}" placeholder="285000.00"></label>
         <label>Origination date <input name="origination_date" type="date" value="{{ mortgage.origination_date or '' if mortgage else '' }}"></label>
-        <label class="wide">Notes <input name="notes" value="{{ mortgage.notes or '' if mortgage else '' }}" placeholder="e.g. Refinanced 2022"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="e.g. Refinanced 2022">{{ mortgage.notes or '' if mortgage else '' }}</textarea></label>
         <div class="actions">
           <button class="btn primary">Save mortgage</button>
           <button type="button" class="btn outlined"
@@ -434,7 +434,7 @@
         <label>Effective date
           <input name="effective_date" type="date" value="{{ now_year }}-01-01">
         </label>
-        <label class="wide">Notes <input name="notes" placeholder="e.g. Annual increase, New lease"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="e.g. Annual increase, New lease"></textarea></label>
         <div class="actions">
           <button class="btn primary">Save rate</button>
           <button type="button" class="btn outlined"
@@ -744,13 +744,13 @@
                 <span class="task-name">{{ t.name }}</span>
                 <span class="task-interval-chip">{{ interval_label }}</span>
                 {% if t.status == 'overdue' %}
-                <span class="pill warn task-due-chip">Overdue · {{ t.next_due }}</span>
+                <span class="pill warn task-due-chip">Overdue · <span class="fmt-date" data-due="{{ t.next_due }}">{{ t.next_due }}</span></span>
                 {% elif t.status == 'due_soon' %}
-                <span class="pill warn task-due-chip" style="background:var(--warn-tonal);color:var(--warn)">Due {{ t.next_due }}</span>
+                <span class="pill warn task-due-chip" style="background:var(--warn-tonal);color:var(--warn)">Due <span class="fmt-date" data-due="{{ t.next_due }}">{{ t.next_due }}</span></span>
                 {% else %}
-                <span class="task-due-ok">Next: {{ t.next_due }}</span>
+                <span class="task-due-ok">Next: <span class="fmt-date" data-due="{{ t.next_due }}">{{ t.next_due }}</span></span>
                 {% endif %}
-                {% if t.last_completed %}<span class="task-last-done">Done {{ t.last_completed }}</span>{% endif %}
+                {% if t.last_completed %}<span class="task-last-done">Done <span class="fmt-date" data-due="{{ t.last_completed }}">{{ t.last_completed }}</span></span>{% endif %}
               </div>
               <div class="task-actions">
                 <form method="post" action="{{ url_for('complete_item_task', tid=t.id) }}" style="display:inline">
@@ -784,7 +784,7 @@
                   <option value="yearly">Yearly</option>
                 </select>
               </label>
-              <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+              <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
               <div class="actions">
                 <button class="btn primary">Add reminder</button>
                 <button type="button" class="btn outlined"
@@ -978,6 +978,19 @@ function toggleVacancy(id) {
 (function() {
   const hash = location.hash.slice(1);
   switchTab(['info','rent','receipts','items'].includes(hash) ? hash : 'info');
+})();
+
+// Format task due/done dates using browser's local timezone
+(function() {
+  var fmt = new Intl.DateTimeFormat(undefined, {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZoneName: 'short'
+  });
+  document.querySelectorAll('.fmt-date[data-due]').forEach(function(el) {
+    var parts = el.dataset.due.split('-');
+    if (parts.length !== 3) return;
+    var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+    el.textContent = fmt.format(d);
+  });
 })();
 </script>
 

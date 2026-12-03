@@ -59,7 +59,7 @@
   <div id="add-shell-form" hidden style="margin-bottom:14px">
     <form method="post" action="{{ url_for('add_shell') }}" class="fields">
       <label>Name <input name="name" placeholder="Prenovost LLC, Blind Trust A…" required></label>
-      <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+      <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
       <div class="actions">
         <button class="btn primary">Add</button>
         <button type="button" class="btn outlined" onclick="document.getElementById('add-shell-form').setAttribute('hidden','')">Cancel</button>
@@ -78,7 +78,7 @@
     <div id="she-{{ s.id }}" hidden style="padding:12px;background:var(--surface-1);border:1px solid var(--outline-2);border-radius:var(--radius);margin-top:-4px">
       <form method="post" action="{{ url_for('update_shell', sid=s.id) }}" class="fields">
         <label>Name <input name="name" value="{{ s.name }}" required></label>
-        <label class="wide">Notes <input name="notes" value="{{ s.notes or '' }}"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2">{{ s.notes or '' }}</textarea></label>
         <div class="actions">
           <button class="btn primary">Save</button>
           <button type="button" class="btn outlined" onclick="toggleShellEdit('{{ s.id }}')">Cancel</button>
@@ -124,7 +124,7 @@
       </select>
     </label>
     {% endif %}
-    <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+    <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
     <div class="actions">
       <button class="btn primary">Add property</button>
       <button type="button" class="btn" onclick="document.getElementById('dash-add-form').setAttribute('hidden','')">Cancel</button>
@@ -151,9 +151,9 @@
         {% endif %}
         {%- set tc = task_counts.get(num, {}) -%}
         {% if tc.get('overdue', 0) > 0 %}
-        <span class="status-badge task-badge-overdue" title="{{ tc.overdue }} overdue task reminder{{ 's' if tc.overdue != 1 }}">{{ tc.overdue }} task{{ 's' if tc.overdue != 1 }}</span>
+        <span class="status-badge task-badge-overdue" title="{{ tc.overdue }} overdue task reminder{{ 's' if tc.overdue != 1 }}">Reminder: {{ tc.overdue }} overdue</span>
         {% elif tc.get('due_soon', 0) > 0 %}
-        <span class="status-badge task-badge-soon" title="{{ tc.due_soon }} task reminder{{ 's' if tc.due_soon != 1 }} due within 7 days">{{ tc.due_soon }} due soon</span>
+        <span class="status-badge task-badge-soon" title="{{ tc.due_soon }} task reminder{{ 's' if tc.due_soon != 1 }} due within 7 days">Reminder: {{ tc.due_soon }} upcoming</span>
         {% endif %}
       </div>
     </div>
@@ -167,14 +167,14 @@
         {% if num in rent_tracked %}
           {% if rent_info %}
             {% if rent_info.late %}
-              <span class="rent-status-badge rsb-late" title="Paid late">Late</span>
+              <span class="rent-status-badge rsb-late" title="Rent paid late this month">Rent: Late</span>
             {% else %}
-              <span class="rent-status-badge rsb-paid" title="Rent received this month">Paid</span>
+              <span class="rent-status-badge rsb-paid" title="Rent received this month">Rent: Paid</span>
             {% endif %}
           {% elif day_of_month <= 5 %}
-            <span class="rent-status-badge rsb-due" title="Rent not yet logged — within grace period">Due</span>
+            <span class="rent-status-badge rsb-due" title="Rent not yet logged — within grace period">Rent: Due</span>
           {% else %}
-            <span class="rent-status-badge rsb-overdue" title="No rent recorded this month">Overdue</span>
+            <span class="rent-status-badge rsb-overdue" title="No rent recorded this month">Rent: Past Due</span>
           {% endif %}
         {% endif %}
       </div>
