@@ -1341,10 +1341,13 @@ def _task_status(next_due_str: str) -> str:
         nd = date.fromisoformat(next_due_str)
     except (ValueError, TypeError):
         return 'ok'
-    if nd < today:
+    days = (nd - today).days
+    if days < 0:
         return 'overdue'
-    if nd <= today + timedelta(days=7):
+    if days <= 7:
         return 'due_soon'
+    if days <= 30:
+        return 'due_month'
     return 'ok'
 
 
@@ -1423,34 +1426,41 @@ def get_task_prop(tid: str) -> str | None:
             return row['property_number'] if row else None
 
 
-def get_task_due_counts_by_property() -> dict:
-    """Returns {property_number: {overdue, due_soon, total, next_due_date, days_until}} for dashboard."""
+def get_task_summary_by_property() -> dict:
+    """Returns {property_number: [{name, next_due, days_until, status}, ...]} sorted by urgency."""
     today = date.today()
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT
+                    t.id,
                     pi.property_number,
-                    COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE t.next_due::DATE < CURRENT_DATE) AS overdue,
-                    COUNT(*) FILTER (WHERE t.next_due::DATE >= CURRENT_DATE
-                                      AND t.next_due::DATE <= CURRENT_DATE + 7) AS due_soon,
-                    MIN(t.next_due::DATE) AS next_due_date
+                    t.name,
+                    t.next_due::DATE AS next_due_date,
+                    (t.next_due::DATE - CURRENT_DATE) AS days_until
                 FROM item_tasks t
                 JOIN property_items pi ON pi.id = t.item_id
-                GROUP BY pi.property_number
+                ORDER BY pi.property_number, t.next_due::DATE
                 """
             )
             result = {}
             for r in cur.fetchall():
-                nd = r['next_due_date']
-                days = (nd - today).days if nd else None
-                result[r['property_number']] = {
-                    'total': r['total'],
-                    'overdue': r['overdue'],
-                    'due_soon': r['due_soon'],
-                    'next_due_date': nd.isoformat() if nd else None,
+                days = r['days_until']
+                if days < 0:
+                    status = 'overdue'
+                elif days <= 7:
+                    status = 'due_soon'
+                elif days <= 30:
+                    status = 'due_month'
+                else:
+                    status = 'ok'
+                entry = {
+                    'id': r['id'],
+                    'name': r['name'],
+                    'next_due': r['next_due_date'].isoformat(),
                     'days_until': days,
+                    'status': status,
                 }
+                result.setdefault(r['property_number'], []).append(entry)
             return result

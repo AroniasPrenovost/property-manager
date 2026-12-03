@@ -140,6 +140,7 @@
 {% macro prop_card(num, info) %}
 {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
 {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
+{%- set tasks = task_summary.get(num, []) -%}
 <div class="prop-item" id="dash-prop-{{ num }}">
   <div class="prop-row" onclick="window.location='{{ url_for('property_detail', prop=num) }}'" role="link" tabindex="0"
        onkeydown="if(event.key==='Enter')window.location='{{ url_for('property_detail', prop=num) }}'">
@@ -148,16 +149,6 @@
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
         {% if info.status %}
         <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
-        {% endif %}
-        {%- set tc = task_counts.get(num, {}) -%}
-        {% if tc.get('total', 0) > 0 %}
-          {% if tc.get('overdue', 0) > 0 %}
-          <span class="status-badge task-badge-overdue" title="{{ tc.overdue }} overdue task reminder{{ 's' if tc.overdue != 1 }}">Reminder: {{ tc.overdue }} overdue</span>
-          {% elif tc.get('due_soon', 0) > 0 %}
-          <span class="status-badge task-badge-soon" title="{{ tc.due_soon }} task reminder{{ 's' if tc.due_soon != 1 }} due within 7 days">Reminder: {{ tc.due_soon }} in &lt;7 days</span>
-          {% elif tc.get('days_until') is not none %}
-          <span class="status-badge task-badge-ok" title="Next reminder in {{ tc.days_until }} day{{ 's' if tc.days_until != 1 }}">Reminder: {{ tc.days_until }}d</span>
-          {% endif %}
         {% endif %}
       </div>
     </div>
@@ -185,6 +176,32 @@
       <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
     </div>
   </div>
+  {% if tasks %}
+  <div class="prop-reminders" onclick="event.stopPropagation()">
+    {% for t in tasks %}
+    <div class="prop-reminder-row reminder-{{ t.status }}">
+      <span class="reminder-label">
+        <span class="reminder-dot"></span>
+        <span class="reminder-name">{{ t.name }}</span>
+        <span class="reminder-when">
+          {%- if t.days_until < 0 -%}
+            Overdue by {{ (-t.days_until) }} day{{ 's' if t.days_until != -1 }}
+          {%- elif t.days_until == 0 -%}
+            Due today
+          {%- elif t.days_until == 1 -%}
+            Tomorrow
+          {%- else -%}
+            In {{ t.days_until }} days
+          {%- endif -%}
+        </span>
+      </span>
+      <form method="post" action="{{ url_for('complete_item_task', tid=t.id) }}" style="display:inline" onclick="event.stopPropagation()">
+        <button class="btn sm tonal reminder-done-btn" title="Mark done">✓</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 </div>
 {% endmacro %}
 

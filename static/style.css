@@ -1032,6 +1032,72 @@ a.prop-num-link:hover { text-decoration: none; }
   border-color: transparent !important;
 }
 
+/* ── PROPERTY CARD REMINDERS ─────────────────────────────── */
+.prop-reminders {
+  border-top: 1px solid var(--outline-2);
+  padding: 6px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prop-reminder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 2px;
+  border-radius: var(--radius-sm);
+}
+
+.reminder-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.reminder-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.reminder-name {
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.reminder-when {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.reminder-done-btn {
+  font-size: 11px;
+  padding: 2px 8px;
+  flex-shrink: 0;
+}
+
+.reminder-overdue  .reminder-dot  { background: var(--danger); }
+.reminder-overdue  .reminder-name { color: var(--danger); }
+.reminder-overdue  .reminder-when { color: var(--danger); font-weight: 600; }
+
+.reminder-due_soon .reminder-dot  { background: var(--warn); }
+.reminder-due_soon .reminder-when { color: var(--warn); font-weight: 600; }
+
+.reminder-due_month .reminder-dot { background: var(--warn); opacity: .5; }
+.reminder-due_month .reminder-when { color: var(--warn); }
+
 /* ── RESPONSIVE ───────────────────────────────────────────── */
 @media (max-width: 720px) {
   main { margin: 20px auto; padding: 0 14px; }

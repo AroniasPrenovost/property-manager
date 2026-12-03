@@ -1002,6 +1002,20 @@ function toggleVacancy(id) {
   switchTab(['info','rent','receipts','items'].includes(hash) ? hash : 'info');
 })();
 
+// Inject active tab into every form submit so the server can redirect back to it
+document.addEventListener('submit', function(e) {
+  var active = document.querySelector('[role="tab"][aria-selected="true"]');
+  if (!active) return;
+  var inp = e.target.querySelector('[name="_tab"]');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = '_tab';
+    e.target.appendChild(inp);
+  }
+  inp.value = active.dataset.tab;
+}, true);
+
 // Format task due/done dates using browser's local timezone
 (function() {
   var fmt = new Intl.DateTimeFormat(undefined, {

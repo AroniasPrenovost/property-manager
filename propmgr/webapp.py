@@ -39,6 +39,16 @@ def _parse_money(raw) -> float | None:
         return None
 
 
+_VALID_TABS = {"info", "rent", "receipts", "items"}
+
+
+def _back_to_prop(prop, default_tab=None):
+    """Redirect back to a property detail page, restoring the active tab."""
+    tab = request.form.get("_tab", default_tab or "")
+    base = url_for("property_detail", prop=prop)
+    return redirect(base + ("#" + tab if tab in _VALID_TABS else ""))
+
+
 def create_app() -> Flask:
     app = Flask(__name__,
                 template_folder=str(config.BASE_DIR / "templates"),
@@ -217,7 +227,7 @@ def create_app() -> Flask:
             rent_tracked=rent_tracked,
             day_of_month=today.day,
             shells=shells, grouped=grouped, ungrouped=ungrouped,
-            task_counts=storage.get_task_due_counts_by_property(),
+            task_summary=storage.get_task_summary_by_property(),
         )
 
     # ---- Property detail ------------------------------------------------
@@ -483,7 +493,7 @@ def create_app() -> Flask:
                           details={"month": month,
                                    "amount": str(record["amount"]) if record.get("amount") is not None else None})
         flash("Rent saved.")
-        return redirect(url_for("property_detail", prop=prop, year=year))
+        return _back_to_prop(prop, "rent")
 
     @app.route("/property/<prop>/rent/<month>/delete", methods=["POST"])
     def delete_rent(prop, month):
@@ -496,7 +506,7 @@ def create_app() -> Flask:
             flash("Rent record deleted.")
         else:
             flash("Rent record not found.")
-        return redirect(url_for("property_detail", prop=prop, year=year))
+        return _back_to_prop(prop, "rent")
 
     # ---- Rent rate history ----------------------------------------------
     @app.route("/property/<prop>/rent-rate/add", methods=["POST"])
@@ -507,17 +517,17 @@ def create_app() -> Flask:
             amount = round(float(raw), 2)
         except ValueError:
             flash("Enter a valid monthly amount.")
-            return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
+            return _back_to_prop(prop, "rent")
         effective_date = (f.get("effective_date") or "").strip()
         if not effective_date:
             flash("Enter an effective date.")
-            return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
+            return _back_to_prop(prop, "rent")
         storage.add_rent_rate(prop, amount, effective_date,
                               (f.get("notes") or "").strip())
         _audit("add_rent_rate", "rent_rate", f"{prop}/{effective_date}", prop=prop,
                           details={"monthly_amount": str(amount), "effective_date": effective_date})
         flash("Rent rate saved.")
-        return redirect(url_for("property_detail", prop=prop) + "#rent-rate")
+        return _back_to_prop(prop, "rent")
 
     @app.route("/rent-rate/<rid>/delete", methods=["POST"])
     def delete_rent_rate(rid):
@@ -526,7 +536,7 @@ def create_app() -> Flask:
             flash("Rent rate entry removed.")
         else:
             flash("Rent rate entry not found.")
-        return redirect(request.referrer or url_for("index"))
+        return redirect(request.referrer or url_for("index"))  # called from rent tab, referrer works
 
     # ---- Tenants --------------------------------------------------------
     @app.route("/property/<prop>/tenants/add", methods=["POST"])
@@ -541,7 +551,7 @@ def create_app() -> Flask:
         _audit("add_tenant", "tenant", tenant["id"], prop=prop,
                           details={"name": f.get("name")})
         flash("Tenant added.")
-        return redirect(url_for("property_detail", prop=prop) + "#tenants")
+        return _back_to_prop(prop, "info")
 
     @app.route("/tenant/<tid>/update", methods=["POST"])
     def update_tenant(tid):
@@ -555,7 +565,7 @@ def create_app() -> Flask:
         _audit("update_tenant", "tenant", tid,
                           details={"name": f.get("name")})
         flash("Tenant updated.")
-        return redirect(request.referrer or url_for("index"))
+        return _back_to_prop(storage.get_tenant_prop(tid) or "", "info")
 
     @app.route("/tenant/<tid>/delete", methods=["POST"])
     def delete_tenant(tid):
@@ -565,7 +575,7 @@ def create_app() -> Flask:
             flash("Tenant removed.")
         else:
             flash("Tenant not found.")
-        return redirect(request.referrer or url_for("index"))
+        return _back_to_prop(prop or "", "info")
 
     @app.route("/receipt/<rid>/delete", methods=["POST"])
     def delete_receipt(rid):
@@ -608,8 +618,7 @@ def create_app() -> Flask:
         _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})
         flash("Property updated.")
-        return redirect(request.referrer
-                        or url_for("property_detail", prop=prop, year=request.args.get("year")))
+        return _back_to_prop(prop, "info")
 
     # ---- Mortgage -------------------------------------------------------
     @app.route("/property/<prop>/mortgage/save", methods=["POST"])
@@ -640,7 +649,7 @@ def create_app() -> Flask:
                           details={"lender": f.get("lender"),
                                    "rate": f.get("interest_rate")})
         flash("Mortgage info saved.")
-        return redirect(url_for("property_detail", prop=prop) + "#mortgage")
+        return _back_to_prop(prop, "info")
 
     @app.route("/property/<prop>/mortgage/delete", methods=["POST"])
     def delete_mortgage_route(prop):
@@ -649,7 +658,7 @@ def create_app() -> Flask:
             flash("Mortgage info removed.")
         else:
             flash("No mortgage info found.")
-        return redirect(url_for("property_detail", prop=prop))
+        return _back_to_prop(prop, "info")
 
     # ---- Export ---------------------------------------------------------
     _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -770,7 +779,7 @@ def create_app() -> Flask:
         _audit("add_item", "item", a["id"], prop=prop,
                details={"name": f.get("name")})
         flash("Item added.")
-        return redirect(url_for("property_detail", prop=prop) + "#items")
+        return _back_to_prop(prop, "items")
 
     @app.route("/item/<aid>/update", methods=["POST"])
     def update_item(aid):
@@ -794,7 +803,7 @@ def create_app() -> Flask:
         _audit("update_item", "item", aid, prop=prop,
                details={"name": f.get("name"), "status": f.get("status")})
         flash("Item updated.")
-        return redirect(request.referrer or url_for("property_detail", prop=prop))
+        return _back_to_prop(prop, "items")
 
     @app.route("/item/<aid>/delete", methods=["POST"])
     def delete_item(aid):
@@ -802,7 +811,7 @@ def create_app() -> Flask:
         storage.delete_item(aid)
         _audit("delete_item", "item", aid, prop=prop)
         flash("Item removed.")
-        return redirect(url_for("property_detail", prop=prop) + "#items")
+        return _back_to_prop(prop, "items")
 
     @app.route("/item/<aid>/service/add", methods=["POST"])
     def add_item_service(aid):
@@ -819,7 +828,7 @@ def create_app() -> Flask:
         _audit("add_item_service", "item", aid, prop=prop,
                details={"service_date": f.get("service_date")})
         flash("Service record added.")
-        return redirect(request.referrer or url_for("property_detail", prop=prop))
+        return _back_to_prop(prop, "items")
 
     @app.route("/item-service/<sid>/delete", methods=["POST"])
     def delete_item_service(sid):
@@ -827,7 +836,7 @@ def create_app() -> Flask:
         storage.delete_item_service(sid)
         _audit("delete_item_service", "item_service", sid, prop=prop)
         flash("Service record removed.")
-        return redirect(request.referrer or url_for("index"))
+        return _back_to_prop(prop or "", "items")
 
     # ---- Item tasks (recurring reminders) -------------------------------
 
@@ -846,7 +855,7 @@ def create_app() -> Flask:
         _audit("add_item_task", "item_task", t["id"], prop=prop,
                details={"name": t["name"], "interval": t["interval"]})
         flash("Task reminder added.")
-        return redirect(request.referrer or url_for("property_detail", prop=prop))
+        return _back_to_prop(prop, "items")
 
     @app.route("/item-task/<tid>/update", methods=["POST"])
     def update_item_task(tid):
@@ -865,7 +874,7 @@ def create_app() -> Flask:
             flash("Task reminder updated.")
         else:
             flash("Task not found.")
-        return redirect(request.referrer or url_for("property_detail", prop=prop))
+        return _back_to_prop(prop, "items")
 
     @app.route("/item-task/<tid>/complete", methods=["POST"])
     def complete_item_task(tid):
@@ -875,7 +884,7 @@ def create_app() -> Flask:
             flash("Task marked complete.")
         else:
             flash("Task not found.")
-        return redirect(request.referrer or url_for("index"))
+        return _back_to_prop(prop or "", "items")
 
     @app.route("/item-task/<tid>/delete", methods=["POST"])
     def delete_item_task(tid):
@@ -885,7 +894,7 @@ def create_app() -> Flask:
             flash("Task reminder removed.")
         else:
             flash("Task not found.")
-        return redirect(request.referrer or url_for("index"))
+        return _back_to_prop(prop or "", "items")
 
     # ---- Vacancy periods ------------------------------------------------
     @app.route("/property/<prop>/vacancy/add", methods=["POST"])
@@ -900,7 +909,7 @@ def create_app() -> Flask:
         _audit("add_vacancy", "vacancy", v["id"], prop=prop,
                details={"start_date": f.get("start_date")})
         flash("Vacancy period added.")
-        return redirect(url_for("property_detail", prop=prop) + "#info")
+        return _back_to_prop(prop, "info")
 
     @app.route("/vacancy/<vid>/update", methods=["POST"])
     def update_vacancy(vid):
@@ -914,7 +923,7 @@ def create_app() -> Flask:
         )
         _audit("update_vacancy", "vacancy", vid, prop=prop)
         flash("Vacancy period updated.")
-        return redirect(request.referrer or url_for("property_detail", prop=prop))
+        return _back_to_prop(prop or "", "info")
 
     @app.route("/vacancy/<vid>/delete", methods=["POST"])
     def delete_vacancy(vid):
@@ -922,7 +931,7 @@ def create_app() -> Flask:
         storage.delete_vacancy(vid)
         _audit("delete_vacancy", "vacancy", vid, prop=prop)
         flash("Vacancy period removed.")
-        return redirect(url_for("property_detail", prop=prop) + "#info")
+        return _back_to_prop(prop or "", "info")
 
     # ---- Shells ---------------------------------------------------------
     @app.route("/shells/add", methods=["POST"])
@@ -1089,7 +1098,7 @@ def create_app() -> Flask:
             _audit("tag_property_vendor", "vendor", v["id"], prop=tag_prop,
                    details={"vendor_name": name})
             flash(f"Vendor \"{name}\" added and tagged to property.")
-            return redirect(url_for("property_detail", prop=tag_prop) + "#info")
+            return _back_to_prop(tag_prop, "info")
         if tag_item:
             prop = storage.get_item_prop(tag_item)
             if not prop:
@@ -1099,7 +1108,7 @@ def create_app() -> Flask:
             _audit("tag_item_vendor", "vendor", v["id"], prop=prop,
                    details={"vendor_name": name, "item_id": tag_item})
             flash(f"Vendor \"{name}\" added and tagged to item.")
-            return redirect(url_for("property_detail", prop=prop) + "#items")
+            return _back_to_prop(prop, "items")
         flash(f"Vendor \"{name}\" added.")
         return redirect(url_for("vendors_page"))
 
@@ -1135,20 +1144,20 @@ def create_app() -> Flask:
         vendor_id = request.form.get("vendor_id", "").strip()
         if not vendor_id:
             flash("Select a vendor to tag.")
-            return redirect(url_for("property_detail", prop=prop) + "#info")
+            return _back_to_prop(prop, "info")
         storage.tag_property_vendor(prop, vendor_id)
         v = storage.get_vendor(vendor_id)
         _audit("tag_property_vendor", "vendor", vendor_id, prop=prop,
                details={"vendor_name": v["name"] if v else None})
         flash("Vendor tagged to property.")
-        return redirect(url_for("property_detail", prop=prop) + "#info")
+        return _back_to_prop(prop, "info")
 
     @app.route("/property/<prop>/vendor/<vid>/untag", methods=["POST"])
     def untag_property_vendor(prop, vid):
         storage.untag_property_vendor(prop, vid)
         _audit("untag_property_vendor", "vendor", vid, prop=prop)
         flash("Vendor removed from property.")
-        return redirect(url_for("property_detail", prop=prop) + "#info")
+        return _back_to_prop(prop, "info")
 
     @app.route("/item/<aid>/vendors/tag", methods=["POST"])
     def tag_item_vendor(aid):
@@ -1158,13 +1167,13 @@ def create_app() -> Flask:
         vendor_id = request.form.get("vendor_id", "").strip()
         if not vendor_id:
             flash("Select a vendor to tag.")
-            return redirect(url_for("property_detail", prop=prop) + "#items")
+            return _back_to_prop(prop, "items")
         storage.tag_item_vendor(aid, vendor_id)
         v = storage.get_vendor(vendor_id)
         _audit("tag_item_vendor", "vendor", vendor_id, prop=prop,
                details={"vendor_name": v["name"] if v else None, "item_id": aid})
         flash("Vendor tagged to item.")
-        return redirect(url_for("property_detail", prop=prop) + "#items")
+        return _back_to_prop(prop, "items")
 
     @app.route("/item/<aid>/vendor/<vid>/untag", methods=["POST"])
     def untag_item_vendor(aid, vid):
@@ -1175,7 +1184,7 @@ def create_app() -> Flask:
         _audit("untag_item_vendor", "vendor", vid, prop=prop,
                details={"item_id": aid})
         flash("Vendor removed from item.")
-        return redirect(url_for("property_detail", prop=prop) + "#items")
+        return _back_to_prop(prop, "items")
 
     return app
 
