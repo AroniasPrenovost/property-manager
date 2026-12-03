@@ -75,7 +75,9 @@
   <button class="rtab-btn" role="tab" id="tab-btn-lease"    data-tab="lease"    aria-controls="tab-lease"    aria-selected="false" onclick="switchTab('lease')">Lease</button>
   <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-vacancy"  data-tab="vacancy"  aria-controls="tab-vacancy"  aria-selected="false" onclick="switchTab('vacancy')">Vacancy</button>
   <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
 </div>
 
@@ -110,145 +112,6 @@
       <label class="wide">Notes <textarea name="notes" rows="3">{{ entry.notes or '' }}</textarea></label>
       <div class="actions"><button class="btn primary">Save</button></div>
     </form>
-  </div>
-
-  <!-- Vacancy periods -->
-  <div class="detail-section" id="vacancy">
-    <div class="detail-section-head">
-      <h2>Vacancy</h2>
-      <button class="btn tonal sm"
-              onclick="document.getElementById('add-vacancy-form').toggleAttribute('hidden')">
-        + Log vacancy
-      </button>
-    </div>
-
-    <div id="add-vacancy-form" hidden class="inline-form-panel">
-      <form method="post" action="{{ url_for('add_vacancy', prop=prop) }}" class="fields">
-        <label>Start date <input name="start_date" type="date" required></label>
-        <label>End date <input name="end_date" type="date" placeholder="leave blank if ongoing"></label>
-        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Reason, plans, etc."></textarea></label>
-        <div class="actions">
-          <button class="btn primary">Add</button>
-          <button type="button" class="btn outlined"
-                  onclick="document.getElementById('add-vacancy-form').setAttribute('hidden','')">Cancel</button>
-        </div>
-      </form>
-    </div>
-
-    {% if vacancies %}
-    <table class="grid" style="margin-top:8px">
-      <thead>
-        <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Duration</th><th scope="col">Notes</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
-      </thead>
-      <tbody>
-        {% for v in vacancies %}
-        <tr id="vr-{{ v.id }}">
-          <td style="white-space:nowrap">{{ v.start_date | fmt_date }}</td>
-          <td style="white-space:nowrap">{{ v.end_date | fmt_date if v.end_date else '<span style="color:var(--warn-fg);font-weight:600">Ongoing</span>' | safe }}</td>
-          <td style="white-space:nowrap;color:var(--muted);font-size:13px">
-            {% if v.duration_days is not none %}{{ v.duration_days }} days{% else %}—{% endif %}
-          </td>
-          <td style="font-size:13px;color:var(--muted)">{{ v.notes or '—' }}</td>
-          <td style="text-align:right;white-space:nowrap">
-            <button class="btn sm outlined" onclick="toggleVacancy('{{ v.id }}')">Edit</button>
-          </td>
-        </tr>
-        <tr id="ve-{{ v.id }}" hidden>
-          <td colspan="5" style="padding:12px 0">
-            <form method="post" action="{{ url_for('update_vacancy', vid=v.id) }}" class="fields">
-              <label>Start date <input name="start_date" type="date" value="{{ v.start_date }}" required></label>
-              <label>End date <input name="end_date" type="date" value="{{ v.end_date or '' }}"></label>
-              <label class="wide">Notes <textarea name="notes" rows="2">{{ v.notes or '' }}</textarea></label>
-              <div class="actions">
-                <button class="btn primary">Save</button>
-                <button type="button" class="btn outlined" onclick="toggleVacancy('{{ v.id }}')">Cancel</button>
-                <button class="btn danger" style="margin-left:auto"
-                        formaction="{{ url_for('delete_vacancy', vid=v.id) }}"
-                        formmethod="post"
-                        onclick="return confirm('Remove this vacancy period?')">Delete</button>
-              </div>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="empty">No vacancy periods logged.</p>
-    {% endif %}
-  </div>
-
-  <!-- Vendors (property-level) -->
-  <div class="detail-section" id="prop-vendors">
-    <div class="detail-section-head">
-      <h2>Vendors</h2>
-      <button class="btn tonal sm"
-              onclick="document.getElementById('tag-prop-vendor-form').toggleAttribute('hidden')">
-        + Tag vendor
-      </button>
-    </div>
-
-    {% if prop_vendors %}
-    <div class="vendor-tag-list" style="margin-bottom:12px">
-      {% for v in prop_vendors %}
-      <div class="vendor-tag-row">
-        <span class="vendor-tag-name">{{ v.name }}</span>
-        {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
-        {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(28, True) }} ↗</a>{% endif %}
-        <form method="post" action="{{ url_for('untag_property_vendor', prop=prop, vid=v.id) }}" style="display:inline;margin-left:auto">
-          <button class="btn danger sm" data-confirm="Remove {{ v.name }} from this property?" onclick="return safeConfirm(this)">×</button>
-        </form>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p style="color:var(--muted);font-size:13.5px;padding:8px 0 12px">No vendors tagged to this property.</p>
-    {% endif %}
-
-    <!-- Tag existing vendor -->
-    <div id="tag-prop-vendor-form" hidden class="inline-form-panel">
-      {% set tagged_ids = prop_vendors | map(attribute='id') | list %}
-      {% set untagged = all_vendors | rejectattr('id', 'in', tagged_ids) | list %}
-      {% if untagged %}
-      <form method="post" action="{{ url_for('tag_property_vendor', prop=prop) }}" class="fields" style="margin-bottom:0">
-        <label>Vendor
-          <select name="vendor_id" required>
-            <option value="">— select —</option>
-            {% for v in untagged %}
-            <option value="{{ v.id }}">{{ v.name }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <div class="actions">
-          <button class="btn primary">Tag vendor</button>
-          <button type="button" class="btn outlined"
-                  onclick="document.getElementById('tag-prop-vendor-form').setAttribute('hidden','')">Cancel</button>
-        </div>
-      </form>
-      {% else %}
-      <p style="color:var(--muted);font-size:13px;padding:4px 0">All vendors are already tagged, or no vendors exist yet.</p>
-      {% endif %}
-      <!-- Quick-add new vendor inline -->
-      <div style="margin-top:12px;border-top:1px solid var(--outline-2);padding-top:12px">
-        <button class="btn tonal sm" style="margin-bottom:10px"
-                onclick="document.getElementById('quick-add-prop-vendor').toggleAttribute('hidden')">+ Create new vendor</button>
-        <div id="quick-add-prop-vendor" hidden>
-          <form method="post" action="{{ url_for('add_vendor') }}" class="fields">
-            <input type="hidden" name="tag_prop" value="{{ prop }}">
-            <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
-            <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
-            <label>Website <input name="website" type="url" placeholder="https://…"></label>
-            <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person…"></textarea></label>
-            <div class="actions">
-              <button class="btn primary">Create &amp; tag</button>
-              <button type="button" class="btn outlined"
-                      onclick="document.getElementById('quick-add-prop-vendor').setAttribute('hidden','')">Cancel</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-
   </div>
 
 </div><!-- /tab-info -->
@@ -568,6 +431,80 @@
   </div>
 
 </div><!-- /tab-receipts -->
+
+<!-- ══ TAB: VENDORS ═════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-vendors" role="tabpanel" aria-labelledby="tab-btn-vendors" tabindex="0" hidden>
+
+  <div class="detail-section" id="prop-vendors">
+    <div class="detail-section-head">
+      <h2>Vendors</h2>
+      <button class="btn tonal sm"
+              onclick="document.getElementById('tag-prop-vendor-form').toggleAttribute('hidden')">
+        + Tag vendor
+      </button>
+    </div>
+
+    {% if prop_vendors %}
+    <div class="vendor-tag-list" style="margin-bottom:12px">
+      {% for v in prop_vendors %}
+      <div class="vendor-tag-row">
+        <span class="vendor-tag-name">{{ v.name }}</span>
+        {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
+        {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(28, True) }} ↗</a>{% endif %}
+        <form method="post" action="{{ url_for('untag_property_vendor', prop=prop, vid=v.id) }}" style="display:inline;margin-left:auto">
+          <button class="btn danger sm" data-confirm="Remove {{ v.name }} from this property?" onclick="return safeConfirm(this)">×</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-size:13.5px;padding:8px 0 12px">No vendors tagged to this property.</p>
+    {% endif %}
+
+    <div id="tag-prop-vendor-form" hidden class="inline-form-panel">
+      {% set tagged_ids = prop_vendors | map(attribute='id') | list %}
+      {% set untagged = all_vendors | rejectattr('id', 'in', tagged_ids) | list %}
+      {% if untagged %}
+      <form method="post" action="{{ url_for('tag_property_vendor', prop=prop) }}" class="fields" style="margin-bottom:0">
+        <label>Vendor
+          <select name="vendor_id" required>
+            <option value="">— select —</option>
+            {% for v in untagged %}
+            <option value="{{ v.id }}">{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="actions">
+          <button class="btn primary">Tag vendor</button>
+          <button type="button" class="btn outlined"
+                  onclick="document.getElementById('tag-prop-vendor-form').setAttribute('hidden','')">Cancel</button>
+        </div>
+      </form>
+      {% else %}
+      <p style="color:var(--muted);font-size:13px;padding:4px 0">All vendors are already tagged, or no vendors exist yet.</p>
+      {% endif %}
+      <div style="margin-top:12px;border-top:1px solid var(--outline-2);padding-top:12px">
+        <button class="btn tonal sm" style="margin-bottom:10px"
+                onclick="document.getElementById('quick-add-prop-vendor').toggleAttribute('hidden')">+ Create new vendor</button>
+        <div id="quick-add-prop-vendor" hidden>
+          <form method="post" action="{{ url_for('add_vendor') }}" class="fields">
+            <input type="hidden" name="tag_prop" value="{{ prop }}">
+            <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
+            <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
+            <label>Website <input name="website" type="url" placeholder="https://…"></label>
+            <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person…"></textarea></label>
+            <div class="actions">
+              <button class="btn primary">Create &amp; tag</button>
+              <button type="button" class="btn outlined"
+                      onclick="document.getElementById('quick-add-prop-vendor').setAttribute('hidden','')">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-vendors -->
 
 <!-- ══ TAB: ITEMS ════════════════════════════════════════════ -->
 {%- set active_items   = items | selectattr('status', 'equalto', 'active') | list -%}
@@ -950,6 +887,76 @@
 
 </div><!-- /tab-items -->
 
+<!-- ══ TAB: VACANCY ══════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-vacancy" role="tabpanel" aria-labelledby="tab-btn-vacancy" tabindex="0" hidden>
+
+  <div class="detail-section" id="vacancy">
+    <div class="detail-section-head">
+      <h2>Vacancy</h2>
+      <button class="btn tonal sm"
+              onclick="document.getElementById('add-vacancy-form').toggleAttribute('hidden')">
+        + Log vacancy
+      </button>
+    </div>
+
+    <div id="add-vacancy-form" hidden class="inline-form-panel">
+      <form method="post" action="{{ url_for('add_vacancy', prop=prop) }}" class="fields">
+        <label>Start date <input name="start_date" type="date" required></label>
+        <label>End date <input name="end_date" type="date" placeholder="leave blank if ongoing"></label>
+        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Reason, plans, etc."></textarea></label>
+        <div class="actions">
+          <button class="btn primary">Add</button>
+          <button type="button" class="btn outlined"
+                  onclick="document.getElementById('add-vacancy-form').setAttribute('hidden','')">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    {% if vacancies %}
+    <table class="grid" style="margin-top:8px">
+      <thead>
+        <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Duration</th><th scope="col">Notes</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for v in vacancies %}
+        <tr id="vr-{{ v.id }}">
+          <td style="white-space:nowrap">{{ v.start_date | fmt_date }}</td>
+          <td style="white-space:nowrap">{{ v.end_date | fmt_date if v.end_date else '<span style="color:var(--warn-fg);font-weight:600">Ongoing</span>' | safe }}</td>
+          <td style="white-space:nowrap;color:var(--muted);font-size:13px">
+            {% if v.duration_days is not none %}{{ v.duration_days }} days{% else %}—{% endif %}
+          </td>
+          <td style="font-size:13px;color:var(--muted)">{{ v.notes or '—' }}</td>
+          <td style="text-align:right;white-space:nowrap">
+            <button class="btn sm outlined" onclick="toggleVacancy('{{ v.id }}')">Edit</button>
+          </td>
+        </tr>
+        <tr id="ve-{{ v.id }}" hidden>
+          <td colspan="5" style="padding:12px 0">
+            <form method="post" action="{{ url_for('update_vacancy', vid=v.id) }}" class="fields">
+              <label>Start date <input name="start_date" type="date" value="{{ v.start_date }}" required></label>
+              <label>End date <input name="end_date" type="date" value="{{ v.end_date or '' }}"></label>
+              <label class="wide">Notes <textarea name="notes" rows="2">{{ v.notes or '' }}</textarea></label>
+              <div class="actions">
+                <button class="btn primary">Save</button>
+                <button type="button" class="btn outlined" onclick="toggleVacancy('{{ v.id }}')">Cancel</button>
+                <button class="btn danger" style="margin-left:auto"
+                        formaction="{{ url_for('delete_vacancy', vid=v.id) }}"
+                        formmethod="post"
+                        onclick="return confirm('Remove this vacancy period?')">Delete</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No vacancy periods logged.</p>
+    {% endif %}
+  </div>
+
+</div><!-- /tab-vacancy -->
+
 <script>
 function switchTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.hidden = true);
@@ -1007,7 +1014,7 @@ function toggleVacancy(id) {
 // Activate correct tab on load (hash or default to info)
 (function() {
   const hash = location.hash.slice(1);
-  switchTab(['info','tenants','lease','mortgage','rent','receipts','items'].includes(hash) ? hash : 'info');
+  switchTab(['info','tenants','lease','rent','receipts','vendors','items','vacancy','mortgage'].includes(hash) ? hash : 'info');
 })();
 
 // Inject active tab into every form submit so the server can redirect back to it
