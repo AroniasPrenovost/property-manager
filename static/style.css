@@ -127,6 +127,16 @@ a:hover { text-decoration: underline; }
   display: flex; align-items: center; gap: 6px;
 }
 
+.audit-link {
+  font-size: 12px; font-weight: 500;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 8px; border-radius: var(--radius-sm);
+  transition: color .15s, background .15s;
+  white-space: nowrap;
+}
+.audit-link:hover { color: var(--ink); background: var(--surface-2); }
+.audit-link.active { color: var(--primary); }
+
 .user-chip {
   display: flex; align-items: center; gap: 7px;
   background: var(--surface-2); border: 1px solid var(--outline-2);
