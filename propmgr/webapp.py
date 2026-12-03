@@ -67,7 +67,7 @@ def create_app() -> Flask:
 
     _AUTH_ENABLED = bool(_USERS)
 
-    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static", "apply", "apply_file", "listing"}
+    _PUBLIC_ENDPOINTS = {"login", "logout", "health", "static"}
 
     def _audit(action, entity_type, entity_id=None, prop=None, details=None):
         storage.log_audit(action, entity_type, entity_id, prop=prop,
@@ -961,108 +961,6 @@ def create_app() -> Flask:
         storage.delete_shell(sid)
         flash("Shell removed.")
         return redirect(url_for("index"))
-
-    # ---- Public forms / apply page --------------------------------------
-    _ALLOWED_FORM_EXTS = {".pdf", ".doc", ".docx", ".odt", ".rtf"}
-
-    def _save_form_file(file_storage) -> str | None:
-        """Save an uploaded form file; return the stored filename or None."""
-        if not file_storage or not file_storage.filename:
-            return None
-        from werkzeug.utils import secure_filename
-        import uuid
-        ext = os.path.splitext(file_storage.filename)[1].lower()
-        if ext not in _ALLOWED_FORM_EXTS:
-            return None
-        config.PUBLIC_FORMS_DIR.mkdir(parents=True, exist_ok=True)
-        safe = secure_filename(f"{uuid.uuid4()}{ext}")
-        file_storage.save(config.PUBLIC_FORMS_DIR / safe)
-        return safe
-
-    @app.route("/apply")
-    def apply():
-        return render_template("apply.html", forms=config.FORMS_CONFIG)
-
-    @app.route("/listing/<prop_num>")
-    def listing(prop_num):
-        prop = storage.get_property(prop_num)
-        if not prop:
-            abort(404)
-        rent = storage.get_current_rent_rate(prop_num)
-        _available_statuses = {"vacant"}
-        available = prop.get("status") in _available_statuses
-        return render_template(
-            "listing.html",
-            prop=prop,
-            prop_num=prop_num,
-            rent=rent,
-            available=available,
-            docs=config.LISTING_DOCS,
-        )
-
-    @app.route("/apply/files/<filename>")
-    def apply_file(filename):
-        safe = os.path.basename(filename)
-        path = config.PUBLIC_FORMS_DIR / safe
-        if not path.exists():
-            abort(404)
-        return send_from_directory(config.PUBLIC_FORMS_DIR, safe, as_attachment=True)
-
-    @app.route("/forms")
-    def forms_admin():
-        forms = storage.get_public_forms(active_only=False)
-        return render_template("forms_admin.html", forms=forms)
-
-    @app.route("/forms/add", methods=["POST"])
-    def add_form():
-        f = request.form
-        try:
-            pos = int(f.get("position") or 0)
-        except ValueError:
-            pos = 0
-        filename = _save_form_file(request.files.get("file"))
-        storage.add_public_form(
-            name=f.get("name", "").strip(),
-            description=f.get("description", "").strip() or None,
-            url=f.get("url", "").strip() or None,
-            filename=filename,
-            position=pos,
-        )
-        flash("Form added.")
-        return redirect(url_for("forms_admin"))
-
-    @app.route("/form/<fid>/update", methods=["POST"])
-    def update_form(fid):
-        f = request.form
-        try:
-            pos = int(f.get("position") or 0)
-        except ValueError:
-            pos = 0
-        new_file = _save_form_file(request.files.get("file"))
-        storage.update_public_form(
-            fid,
-            name=f.get("name", "").strip(),
-            description=f.get("description", "").strip() or None,
-            url=f.get("url", "").strip() or None,
-            filename=new_file,  # None = keep existing
-            position=pos,
-            active="active" in f,
-        )
-        flash("Form updated.")
-        return redirect(url_for("forms_admin"))
-
-    @app.route("/form/<fid>/delete", methods=["POST"])
-    def delete_form(fid):
-        forms = storage.get_public_forms()
-        form = next((x for x in forms if x["id"] == fid), None)
-        if form and form.get("filename"):
-            try:
-                (config.PUBLIC_FORMS_DIR / form["filename"]).unlink(missing_ok=True)
-            except Exception:
-                pass
-        storage.delete_public_form(fid)
-        flash("Form removed.")
-        return redirect(url_for("forms_admin"))
 
     @app.route("/health")
     def health():
