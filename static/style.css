@@ -1002,7 +1002,7 @@ a.prop-num-link:hover { text-decoration: none; }
   padding: 12px 14px 10px;
   background: var(--warn-tonal);
   border-radius: var(--radius);
-  border-left: 3px solid var(--warn);
+  border: 1px solid rgba(0,0,0,.06);
 }
 
 .item-tasks-label {

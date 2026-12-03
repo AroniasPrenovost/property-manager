@@ -1440,6 +1440,7 @@ def get_task_summary_by_property() -> dict:
                 SELECT
                     t.id,
                     pi.property_number,
+                    pi.name AS item_name,
                     t.name,
                     t.next_due::DATE AS next_due_date,
                     (t.next_due::DATE - CURRENT_DATE) AS days_until
@@ -1462,6 +1463,7 @@ def get_task_summary_by_property() -> dict:
                 entry = {
                     'id': r['id'],
                     'name': r['name'],
+                    'item_name': r['item_name'],
                     'next_due': r['next_due_date'].isoformat(),
                     'days_until': days,
                     'status': status,

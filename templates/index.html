@@ -182,7 +182,7 @@
     <div class="prop-reminder-row reminder-{{ t.status }}">
       <span class="reminder-label">
         <span class="reminder-dot"></span>
-        <span class="reminder-name">{{ t.name }}</span>
+        <span class="reminder-name">{{ t.item_name }} — {{ t.name }}</span>
         <span class="reminder-when">
           {%- if t.days_until < 0 -%}
             Overdue by {{ (-t.days_until) }} day{{ 's' if t.days_until != -1 }}
