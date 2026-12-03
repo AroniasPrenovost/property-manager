@@ -217,6 +217,7 @@ def create_app() -> Flask:
             rent_tracked=rent_tracked,
             day_of_month=today.day,
             shells=shells, grouped=grouped, ungrouped=ungrouped,
+            task_counts=storage.get_task_due_counts_by_property(),
         )
 
     # ---- Property detail ------------------------------------------------
@@ -236,6 +237,7 @@ def create_app() -> Flask:
         for a in items:
             a["service"] = storage.get_item_service(a["id"])
             a["vendors"] = storage.get_item_vendors(a["id"])
+            a["tasks"] = storage.get_item_tasks(a["id"])
         shells = storage.get_shells()
         vacancies = storage.get_vacancies(prop)
         all_vendors = storage.get_vendors()
@@ -321,8 +323,11 @@ def create_app() -> Flask:
         "delete_tenant":    "Tenant Deleted",
         "add_rent_rate":    "Rent Rate Added",
         "delete_rent_rate": "Rent Rate Deleted",
-        "save_mortgage":    "Mortgage Saved",
-        "delete_mortgage":  "Mortgage Removed",
+        "save_mortgage":        "Mortgage Saved",
+        "delete_mortgage":      "Mortgage Removed",
+        "add_item_task":        "Task Reminder Added",
+        "complete_item_task":   "Task Marked Complete",
+        "delete_item_task":     "Task Reminder Deleted",
     }
     _TYPE_LABELS = {
         "receipt":   "Receipt",
@@ -332,6 +337,7 @@ def create_app() -> Flask:
         "rent_rate": "Rent Rate",
         "tenant":    "Tenant",
         "mortgage":  "Mortgage",
+        "item_task": "Task Reminder",
     }
     _AUDIT_LIMIT = 500
 
@@ -820,6 +826,45 @@ def create_app() -> Flask:
         storage.delete_item_service(sid)
         _audit("delete_item_service", "item_service", sid, prop=prop)
         flash("Service record removed.")
+        return redirect(request.referrer or url_for("index"))
+
+    # ---- Item tasks (recurring reminders) -------------------------------
+
+    @app.route("/item/<aid>/tasks/add", methods=["POST"])
+    def add_item_task(aid):
+        prop = storage.get_item_prop(aid)
+        if not prop:
+            abort(404)
+        f = request.form
+        t = storage.add_item_task(
+            aid,
+            name=f.get("name", "").strip(),
+            interval=f.get("interval", "monthly"),
+            notes=f.get("notes", "").strip() or None,
+        )
+        _audit("add_item_task", "item_task", t["id"], prop=prop,
+               details={"name": t["name"], "interval": t["interval"]})
+        flash("Task reminder added.")
+        return redirect(request.referrer or url_for("property_detail", prop=prop))
+
+    @app.route("/item-task/<tid>/complete", methods=["POST"])
+    def complete_item_task(tid):
+        prop = storage.get_task_prop(tid)
+        if storage.complete_item_task(tid):
+            _audit("complete_item_task", "item_task", tid, prop=prop)
+            flash("Task marked complete.")
+        else:
+            flash("Task not found.")
+        return redirect(request.referrer or url_for("index"))
+
+    @app.route("/item-task/<tid>/delete", methods=["POST"])
+    def delete_item_task(tid):
+        prop = storage.get_task_prop(tid)
+        if storage.delete_item_task(tid):
+            _audit("delete_item_task", "item_task", tid, prop=prop)
+            flash("Task reminder removed.")
+        else:
+            flash("Task not found.")
         return redirect(request.referrer or url_for("index"))
 
     # ---- Vacancy periods ------------------------------------------------

@@ -145,9 +145,15 @@
        onkeydown="if(event.key==='Enter')window.location='{{ url_for('property_detail', prop=num) }}'">
     <div class="prop-card-top">
       <span class="prop-num-link" data-tip="{{ full_addr or 'No address set' }}">{{ num }}</span>
-      <div>
+      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
         {% if info.status %}
         <span class="status-badge status-{{ info.status }}">{{ property_statuses.get(info.status, info.status) }}</span>
+        {% endif %}
+        {%- set tc = task_counts.get(num, {}) -%}
+        {% if tc.get('overdue', 0) > 0 %}
+        <span class="status-badge task-badge-overdue" title="{{ tc.overdue }} overdue task reminder{{ 's' if tc.overdue != 1 }}">{{ tc.overdue }} task{{ 's' if tc.overdue != 1 }}</span>
+        {% elif tc.get('due_soon', 0) > 0 %}
+        <span class="status-badge task-badge-soon" title="{{ tc.due_soon }} task reminder{{ 's' if tc.due_soon != 1 }} due within 7 days">{{ tc.due_soon }} due soon</span>
         {% endif %}
       </div>
     </div>

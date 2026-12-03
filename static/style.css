@@ -976,6 +976,57 @@ a.prop-num-link:hover { text-decoration: none; }
   border-top: 1px solid var(--outline-2);
 }
 
+/* ── ITEM TASKS ───────────────────────────────────────────── */
+.item-tasks-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--outline-2);
+}
+
+.task-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+
+.item-task-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 7px 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius-sm);
+}
+
+.task-info {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; flex: 1; min-width: 0;
+}
+
+.task-name { font-size: 13px; font-weight: 500; color: var(--ink); }
+
+.task-interval-chip {
+  font-size: 11px; padding: 2px 7px;
+  background: var(--primary-tonal); color: var(--primary-on-tonal);
+  border-radius: var(--radius-xl);
+  white-space: nowrap;
+}
+
+.task-due-chip { font-size: 11px; white-space: nowrap; }
+.task-due-ok   { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.task-last-done { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+.task-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+
+.item-task-btn { margin-top: 2px; }
+.item-task-form { margin-top: 8px; margin-bottom: 0; }
+
+/* Task badges on property cards */
+.task-badge-overdue {
+  background: var(--danger-tonal) !important;
+  color: var(--danger) !important;
+  border-color: transparent !important;
+}
+.task-badge-soon {
+  background: var(--warn-tonal) !important;
+  color: var(--warn) !important;
+  border-color: transparent !important;
+}
+
 /* ── RESPONSIVE ───────────────────────────────────────────── */
 @media (max-width: 720px) {
   main { margin: 20px auto; padding: 0 14px; }

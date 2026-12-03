@@ -3,10 +3,11 @@
 Public API is unchanged from the previous JSON-file implementation so no
 other module needs to be touched.
 """
+import calendar
 import json
 import sys
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 import psycopg2.extras
 
@@ -1301,3 +1302,125 @@ def get_all_item_service_for_export(property_number: str = None) -> list:
                     """
                 )
             return [dict(r) for r in cur.fetchall()]
+
+
+# ---------------------------------------------------------------------------
+# Item tasks (recurring maintenance reminders)
+# ---------------------------------------------------------------------------
+
+def _next_due_date(from_date: date, interval: str) -> str:
+    if interval == 'weekly':
+        return (from_date + timedelta(days=7)).isoformat()
+    if interval == 'biweekly':
+        return (from_date + timedelta(days=14)).isoformat()
+    if interval == 'monthly':
+        month = from_date.month % 12 + 1
+        year = from_date.year + (1 if from_date.month == 12 else 0)
+        day = min(from_date.day, calendar.monthrange(year, month)[1])
+        return date(year, month, day).isoformat()
+    if interval == 'yearly':
+        try:
+            return from_date.replace(year=from_date.year + 1).isoformat()
+        except ValueError:
+            return from_date.replace(year=from_date.year + 1, day=28).isoformat()
+    return (from_date + timedelta(days=30)).isoformat()
+
+
+def _task_status(next_due_str: str) -> str:
+    today = date.today()
+    try:
+        nd = date.fromisoformat(next_due_str)
+    except (ValueError, TypeError):
+        return 'ok'
+    if nd < today:
+        return 'overdue'
+    if nd <= today + timedelta(days=7):
+        return 'due_soon'
+    return 'ok'
+
+
+def get_item_tasks(item_id: str) -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, interval, last_completed, next_due, notes "
+                "FROM item_tasks WHERE item_id = %s ORDER BY next_due",
+                (item_id,),
+            )
+            rows = [dict(r) for r in cur.fetchall()]
+    for r in rows:
+        r['status'] = _task_status(r['next_due'])
+    return rows
+
+
+def add_item_task(item_id: str, name: str, interval: str, notes=None) -> dict:
+    tid = str(uuid.uuid4())
+    next_due = _next_due_date(date.today(), interval)
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO item_tasks (id, item_id, name, interval, next_due, notes) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (tid, item_id, name, interval, next_due, notes or None),
+            )
+    return {"id": tid, "item_id": item_id, "name": name, "interval": interval, "next_due": next_due}
+
+
+def complete_item_task(tid: str) -> bool:
+    today_str = date.today().isoformat()
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT interval FROM item_tasks WHERE id = %s", (tid,))
+            row = cur.fetchone()
+            if not row:
+                return False
+            next_due = _next_due_date(date.today(), row['interval'])
+            cur.execute(
+                "UPDATE item_tasks SET last_completed = %s, next_due = %s WHERE id = %s",
+                (today_str, next_due, tid),
+            )
+            return cur.rowcount > 0
+
+
+def delete_item_task(tid: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM item_tasks WHERE id = %s", (tid,))
+            return cur.rowcount > 0
+
+
+def get_task_prop(tid: str) -> str | None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT pi.property_number FROM item_tasks t
+                JOIN property_items pi ON pi.id = t.item_id
+                WHERE t.id = %s
+                """,
+                (tid,),
+            )
+            row = cur.fetchone()
+            return row['property_number'] if row else None
+
+
+def get_task_due_counts_by_property() -> dict:
+    """Returns {property_number: {overdue: n, due_soon: n}} for dashboard badges."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    pi.property_number,
+                    COUNT(*) FILTER (WHERE t.next_due::DATE < CURRENT_DATE) AS overdue,
+                    COUNT(*) FILTER (WHERE t.next_due::DATE >= CURRENT_DATE
+                                      AND t.next_due::DATE <= CURRENT_DATE + 7) AS due_soon
+                FROM item_tasks t
+                JOIN property_items pi ON pi.id = t.item_id
+                GROUP BY pi.property_number
+                """
+            )
+            return {
+                r['property_number']: {'overdue': r['overdue'], 'due_soon': r['due_soon']}
+                for r in cur.fetchall()
+            }

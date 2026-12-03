@@ -180,6 +180,18 @@ CREATE TABLE IF NOT EXISTS item_vendors (
     vendor_id TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
     PRIMARY KEY (item_id, vendor_id)
 );
+
+CREATE TABLE IF NOT EXISTS item_tasks (
+    id             TEXT PRIMARY KEY,
+    item_id        TEXT NOT NULL REFERENCES property_items(id) ON DELETE CASCADE,
+    name           TEXT NOT NULL,
+    interval       TEXT NOT NULL,
+    last_completed TEXT,
+    next_due       TEXT NOT NULL,
+    notes          TEXT
+);
+CREATE INDEX IF NOT EXISTS item_tasks_item_idx ON item_tasks (item_id);
+CREATE INDEX IF NOT EXISTS item_tasks_next_due_idx ON item_tasks (next_due);
 """
 
 

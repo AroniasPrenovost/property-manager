@@ -733,6 +733,65 @@
           </div>
         </div>
 
+        <!-- Task reminders for this item -->
+        <div class="item-tasks-section">
+          {% if a.tasks %}
+          <div class="task-list">
+            {% for t in a.tasks %}
+            {%- set interval_label = {'weekly': 'Weekly', 'biweekly': 'Bi-weekly', 'monthly': 'Monthly', 'yearly': 'Yearly'}.get(t.interval, t.interval) -%}
+            <div class="item-task-row">
+              <div class="task-info">
+                <span class="task-name">{{ t.name }}</span>
+                <span class="task-interval-chip">{{ interval_label }}</span>
+                {% if t.status == 'overdue' %}
+                <span class="pill warn task-due-chip">Overdue · {{ t.next_due }}</span>
+                {% elif t.status == 'due_soon' %}
+                <span class="pill warn task-due-chip" style="background:var(--warn-tonal);color:var(--warn)">Due {{ t.next_due }}</span>
+                {% else %}
+                <span class="task-due-ok">Next: {{ t.next_due }}</span>
+                {% endif %}
+                {% if t.last_completed %}<span class="task-last-done">Done {{ t.last_completed }}</span>{% endif %}
+              </div>
+              <div class="task-actions">
+                <form method="post" action="{{ url_for('complete_item_task', tid=t.id) }}" style="display:inline">
+                  <button class="btn tonal sm" title="Mark done today">✓ Done</button>
+                </form>
+                <form method="post" action="{{ url_for('delete_item_task', tid=t.id) }}" style="display:inline">
+                  <button class="btn danger sm"
+                          data-confirm="Delete the '{{ t.name }}' reminder?"
+                          onclick="return safeConfirm(this)"
+                          aria-label="Delete {{ t.name }} reminder">×</button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <button class="btn tonal sm item-task-btn"
+                  onclick="document.getElementById('task-{{ a.id }}').toggleAttribute('hidden')">
+            + Add task reminder
+          </button>
+          <div id="task-{{ a.id }}" hidden class="inline-form-panel item-task-form">
+            <form method="post" action="{{ url_for('add_item_task', aid=a.id) }}" class="fields">
+              <label>Task <input name="name" placeholder="Change filter, Inspect roof…" required></label>
+              <label>Repeat
+                <select name="interval">
+                  <option value="weekly">Weekly</option>
+                  <option value="biweekly">Bi-weekly</option>
+                  <option value="monthly" selected>Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </label>
+              <label class="wide">Notes <input name="notes" placeholder="optional"></label>
+              <div class="actions">
+                <button class="btn primary">Add reminder</button>
+                <button type="button" class="btn outlined"
+                        onclick="document.getElementById('task-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
         <!-- Edit item panel -->
         <div id="ae-{{ a.id }}" hidden class="inline-form-panel item-edit-panel">
           <form method="post" action="{{ url_for('update_item', aid=a.id) }}" class="fields">
