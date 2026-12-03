@@ -265,7 +265,7 @@
         <label>Monthly P&amp;I ($) <input name="monthly_payment" type="number" step="0.01" value="{{ mortgage.monthly_payment or '' if mortgage else '' }}" placeholder="1847.00"></label>
         <label>Original amount ($) <input name="original_amount" type="number" step="0.01" value="{{ mortgage.original_amount or '' if mortgage else '' }}" placeholder="285000.00"></label>
         <label>Origination date <input name="origination_date" type="date" value="{{ mortgage.origination_date or '' if mortgage else '' }}"></label>
-        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="e.g. Refinanced 2022">{{ mortgage.notes or '' if mortgage else '' }}</textarea></label>
+        <label class="wide">Notes <textarea name="notes" rows="3" placeholder="e.g. Refinanced 2022">{{ mortgage.notes or '' if mortgage else '' }}</textarea></label>
         <div class="actions">
           <button class="btn primary">Save mortgage</button>
           <button type="button" class="btn outlined"
@@ -311,7 +311,7 @@
         <label>Effective date
           <input name="effective_date" type="date" value="{{ now_year }}-01-01">
         </label>
-        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="e.g. Annual increase, New lease"></textarea></label>
+        <label class="wide">Notes <textarea name="notes" rows="3" placeholder="e.g. Annual increase, New lease"></textarea></label>
         <div class="actions">
           <button class="btn primary">Save rate</button>
           <button type="button" class="btn outlined"
@@ -492,7 +492,7 @@
             <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
             <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
             <label>Website <input name="website" type="url" placeholder="https://…"></label>
-            <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person…"></textarea></label>
+            <label class="wide">Notes <textarea name="notes" rows="3" placeholder="Specialties, contact person…"></textarea></label>
             <div class="actions">
               <button class="btn primary">Create &amp; tag</button>
               <button type="button" class="btn outlined"
@@ -606,7 +606,7 @@
               <label>Date <input name="service_date" type="date" required></label>
               <label>Description <input name="description" placeholder="Annual cleaning, Repair…"></label>
               <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
-              <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
+              <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
               <div class="actions">
                 <button class="btn primary">Log service</button>
                 <button type="button" class="btn outlined"
@@ -672,7 +672,7 @@
                   <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
                   <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
                   <label>Website <input name="website" type="url" placeholder="https://…"></label>
-                  <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Specialties, contact person…"></textarea></label>
+                  <label class="wide">Notes <textarea name="notes" rows="3" placeholder="Specialties, contact person…"></textarea></label>
                   <div class="actions">
                     <button class="btn primary">Create &amp; tag</button>
                     <button type="button" class="btn outlined"
@@ -730,7 +730,7 @@
                     <option value="yearly"    {{ 'selected' if t.interval == 'yearly' }}>Yearly</option>
                   </select>
                 </label>
-                <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional">{{ t.notes or '' }}</textarea></label>
+                <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional">{{ t.notes or '' }}</textarea></label>
                 <div class="actions">
                   <button class="btn primary">Save</button>
                   <button type="button" class="btn outlined"
@@ -758,7 +758,7 @@
                   <option value="yearly">Yearly</option>
                 </select>
               </label>
-              <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
+              <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
               <div class="actions">
                 <button class="btn primary">Add reminder</button>
                 <button type="button" class="btn outlined"
@@ -903,7 +903,7 @@
       <form method="post" action="{{ url_for('add_vacancy', prop=prop) }}" class="fields">
         <label>Start date <input name="start_date" type="date" required></label>
         <label>End date <input name="end_date" type="date" placeholder="leave blank if ongoing"></label>
-        <label class="wide">Notes <textarea name="notes" rows="2" placeholder="Reason, plans, etc."></textarea></label>
+        <label class="wide">Notes <textarea name="notes" rows="3" placeholder="Reason, plans, etc."></textarea></label>
         <div class="actions">
           <button class="btn primary">Add</button>
           <button type="button" class="btn outlined"
@@ -935,7 +935,7 @@
             <form method="post" action="{{ url_for('update_vacancy', vid=v.id) }}" class="fields">
               <label>Start date <input name="start_date" type="date" value="{{ v.start_date }}" required></label>
               <label>End date <input name="end_date" type="date" value="{{ v.end_date or '' }}"></label>
-              <label class="wide">Notes <textarea name="notes" rows="2">{{ v.notes or '' }}</textarea></label>
+              <label class="wide">Notes <textarea name="notes" rows="3">{{ v.notes or '' }}</textarea></label>
               <div class="actions">
                 <button class="btn primary">Save</button>
                 <button type="button" class="btn outlined" onclick="toggleVacancy('{{ v.id }}')">Cancel</button>

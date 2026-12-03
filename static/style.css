@@ -249,6 +249,18 @@ select:focus, input:focus {
 }
 select { cursor: pointer; width: auto; }
 input[style*="max-width"] { width: auto; }
+textarea {
+  font: 14px 'Inter', sans-serif;
+  padding: 9px 13px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+  width: 100%; resize: vertical;
+  min-height: calc(3 * 1.5em + 18px);
+}
+[data-theme="dark"] textarea { background: var(--surface-1); border-color: var(--outline); }
+textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.10); }
 
 
 /* ── BUTTONS ──────────────────────────────────────────────── */

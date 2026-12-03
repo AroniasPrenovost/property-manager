@@ -59,7 +59,7 @@
   <div id="add-shell-form" hidden style="margin-bottom:14px">
     <form method="post" action="{{ url_for('add_shell') }}" class="fields">
       <label>Name <input name="name" placeholder="Prenovost LLC, Blind Trust A…" required></label>
-      <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
+      <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
       <div class="actions">
         <button class="btn primary">Add</button>
         <button type="button" class="btn outlined" onclick="document.getElementById('add-shell-form').setAttribute('hidden','')">Cancel</button>
@@ -78,7 +78,7 @@
     <div id="she-{{ s.id }}" hidden style="padding:12px;background:var(--surface-1);border:1px solid var(--outline-2);border-radius:var(--radius);margin-top:-4px">
       <form method="post" action="{{ url_for('update_shell', sid=s.id) }}" class="fields">
         <label>Name <input name="name" value="{{ s.name }}" required></label>
-        <label class="wide">Notes <textarea name="notes" rows="2">{{ s.notes or '' }}</textarea></label>
+        <label class="wide">Notes <textarea name="notes" rows="3">{{ s.notes or '' }}</textarea></label>
         <div class="actions">
           <button class="btn primary">Save</button>
           <button type="button" class="btn outlined" onclick="toggleShellEdit('{{ s.id }}')">Cancel</button>
@@ -124,7 +124,7 @@
       </select>
     </label>
     {% endif %}
-    <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
+    <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
     <div class="actions">
       <button class="btn primary">Add property</button>
       <button type="button" class="btn" onclick="document.getElementById('dash-add-form').setAttribute('hidden','')">Cancel</button>

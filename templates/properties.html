@@ -32,7 +32,7 @@
         {% endfor %}
       </select>
     </label>
-    <label class="wide">Notes <textarea name="notes" rows="2" placeholder="optional"></textarea></label>
+    <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
     <div class="actions">
       <button class="btn primary">Add property</button>
       <button type="button" class="btn" onclick="document.getElementById('add-form').setAttribute('hidden','')">Cancel</button>
@@ -86,7 +86,7 @@
             {% endfor %}
           </select>
         </label>
-        <label class="wide">Notes <textarea name="notes" rows="2">{{ info.notes or '' }}</textarea></label>
+        <label class="wide">Notes <textarea name="notes" rows="3">{{ info.notes or '' }}</textarea></label>
         <div class="actions">
           <button class="btn primary">Save</button>
           <button type="button" class="btn" onclick="toggleEdit('{{ num }}')">Cancel</button>
