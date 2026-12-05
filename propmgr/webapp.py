@@ -62,8 +62,24 @@ def create_app() -> Flask:
         print("WARNING: SECRET_KEY not set — sessions are insecure. Set SECRET_KEY in .env or Railway.", file=_sys.stderr)
         _secret = "property-manager-local"
     app.secret_key = _secret
+    # Railway runs behind a TLS-terminating proxy; without this flag Flask-WTF's
+    # SSL-strict referer check trips on every POST and reports the token as missing.
+    app.config["WTF_CSRF_SSL_STRICT"] = False
+    # Give tokens a generous window so a tab left open doesn't suddenly break.
+    app.config["WTF_CSRF_TIME_LIMIT"] = 86400  # 24 h
 
-    CSRFProtect(app)
+    csrf = CSRFProtect(app)
+
+    @app.errorhandler(400)
+    def _csrf_error(e):
+        # Flask-WTF raises a 400 with "CSRF" in the description when validation fails.
+        desc = getattr(e, "description", "") or ""
+        if "CSRF" in desc or "csrf" in desc:
+            from flask import request as _req, flash as _flash, redirect as _redir, url_for as _url
+            _flash("Your session expired. Please sign in again.")
+            return _redir(_url("login")), 303
+        return e
+
     db.init_schema()
 
     # Build user table from env vars: APP_USER_1_NAME / APP_USER_1_PASS (slots 1–3)
@@ -1186,6 +1202,11 @@ def create_app() -> Flask:
                details={"item_id": aid})
         flash("Vendor removed from item.")
         return _back_to_prop(prop, "items")
+
+    # Trust Railway's (and any other single-hop) reverse proxy so that
+    # request.scheme, request.remote_addr, etc. are correct.
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     return app
 
