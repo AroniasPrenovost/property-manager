@@ -943,6 +943,27 @@ def get_item_service(item_id: str) -> list:
             return [dict(r) for r in cur.fetchall()]
 
 
+def get_all_item_service(property_number: str) -> dict:
+    """Returns {item_id: [service rows]} for all items in a property."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT s.id, s.item_id, s.service_date, s.description, s.cost, s.notes
+                FROM item_service s
+                JOIN property_items pi ON pi.id = s.item_id
+                WHERE pi.property_number = %s
+                ORDER BY s.service_date DESC, s.id DESC
+                """,
+                (str(property_number),),
+            )
+            result: dict = {}
+            for r in cur.fetchall():
+                row = dict(r)
+                result.setdefault(row['item_id'], []).append(row)
+    return result
+
+
 def add_item_service(item_id: str, service_date: str,
                      description=None, cost=None, notes=None) -> dict:
     sid = str(uuid.uuid4())
@@ -1186,6 +1207,28 @@ def untag_property_vendor(property_number: str, vendor_id: str) -> None:
             )
 
 
+def get_all_item_vendors(property_number: str) -> dict:
+    """Returns {item_id: [vendor rows]} for all items in a property."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT iv.item_id, v.id, v.name, v.phone, v.website, v.notes
+                FROM vendors v
+                JOIN item_vendors iv ON iv.vendor_id = v.id
+                JOIN property_items pi ON pi.id = iv.item_id
+                WHERE pi.property_number = %s
+                ORDER BY v.name
+                """,
+                (str(property_number),),
+            )
+            result: dict = {}
+            for r in cur.fetchall():
+                row = dict(r)
+                result.setdefault(row['item_id'], []).append(row)
+    return result
+
+
 def get_item_vendors(item_id: str) -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -1353,6 +1396,29 @@ def _task_status(next_due_str: str) -> str:
     if days <= 30:
         return 'due_month'
     return 'ok'
+
+
+def get_all_item_tasks(property_number: str) -> dict:
+    """Returns {item_id: [task rows]} for all items in a property."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT t.id, t.item_id, t.name, t.interval, t.last_completed,
+                       t.next_due, t.start_from, t.notes
+                FROM item_tasks t
+                JOIN property_items pi ON pi.id = t.item_id
+                WHERE pi.property_number = %s
+                ORDER BY t.next_due
+                """,
+                (str(property_number),),
+            )
+            result: dict = {}
+            for r in cur.fetchall():
+                row = dict(r)
+                row['status'] = _task_status(row['next_due'])
+                result.setdefault(row['item_id'], []).append(row)
+    return result
 
 
 def get_item_tasks(item_id: str) -> list:

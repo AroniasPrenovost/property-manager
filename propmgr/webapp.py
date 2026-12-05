@@ -8,6 +8,7 @@ from threading import Lock
 
 from flask import (Flask, abort, flash, redirect, render_template, request,
                    send_file, send_from_directory, session, url_for)
+from flask_wtf.csrf import CSRFProtect
 
 from . import config, db, export_excel, storage
 
@@ -44,6 +45,8 @@ _VALID_TABS = {"info", "rent", "receipts", "items"}
 
 def _back_to_prop(prop, default_tab=None):
     """Redirect back to a property detail page, restoring the active tab."""
+    if not prop:
+        return redirect(url_for("index"))
     tab = request.form.get("_tab", default_tab or "")
     base = url_for("property_detail", prop=prop)
     return redirect(base + ("#" + tab if tab in _VALID_TABS else ""))
@@ -60,6 +63,7 @@ def create_app() -> Flask:
         _secret = "property-manager-local"
     app.secret_key = _secret
 
+    CSRFProtect(app)
     db.init_schema()
 
     # Build user table from env vars: APP_USER_1_NAME / APP_USER_1_PASS (slots 1–3)
@@ -249,10 +253,13 @@ def create_app() -> Flask:
         current_rate = storage.get_current_rent_rate(prop)
         mortgage = storage.get_mortgage(prop)
         items = storage.get_items(prop)
+        all_service = storage.get_all_item_service(prop)
+        all_vendors = storage.get_all_item_vendors(prop)
+        all_tasks   = storage.get_all_item_tasks(prop)
         for a in items:
-            a["service"] = storage.get_item_service(a["id"])
-            a["vendors"] = storage.get_item_vendors(a["id"])
-            a["tasks"] = storage.get_item_tasks(a["id"])
+            a["service"] = all_service.get(a["id"], [])
+            a["vendors"] = all_vendors.get(a["id"], [])
+            a["tasks"]   = all_tasks.get(a["id"], [])
         shells = storage.get_shells()
         vacancies = storage.get_vacancies(prop)
         all_vendors = storage.get_vendors()
