@@ -1,0 +1,22 @@
+{% import "_macros.html" as m %}
+
+  {% if totals %}
+  <div class="detail-section">
+    <div class="totals-strip" style="margin-top:0">
+      {% for c in categories %}
+        <div class="chip"><span>{{ c|capitalize }}</span><b>{{ totals.categories.get(c, 0) | money }}</b></div>
+      {% endfor %}
+      <div class="chip total"><span>{{ year }} total</span><b>{{ totals.total | money }}</b></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="detail-section">
+    {% if not records %}
+      <p class="empty" style="padding:48px 0">No receipts for property {{ prop }} in {{ year }}.</p>
+    {% else %}
+      <div class="cards">
+        {% for rec in records %}{{ m.receipt_card(rec, categories) }}{% endfor %}
+      </div>
+    {% endif %}
+  </div>

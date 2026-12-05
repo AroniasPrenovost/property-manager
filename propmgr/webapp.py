@@ -243,8 +243,6 @@ def create_app() -> Flask:
     @app.route("/property/<prop>")
     def property_detail(prop):
         year = _current_year()
-        records = sorted(storage.load_year(prop, year),
-                         key=lambda r: r.get("receipt_date") or "", reverse=True)
         entry = storage.get_property(prop) or {}
         totals = storage.year_summary(year).get(prop, {})
         rent = storage.load_rent_year(prop, year)
@@ -253,28 +251,50 @@ def create_app() -> Flask:
         current_rate = storage.get_current_rent_rate(prop)
         mortgage = storage.get_mortgage(prop)
         items = storage.get_items(prop)
-        all_service = storage.get_all_item_service(prop)
-        all_vendors = storage.get_all_item_vendors(prop)
-        all_tasks   = storage.get_all_item_tasks(prop)
-        for a in items:
-            a["service"] = all_service.get(a["id"], [])
-            a["vendors"] = all_vendors.get(a["id"], [])
-            a["tasks"]   = all_tasks.get(a["id"], [])
         shells = storage.get_shells()
         vacancies = storage.get_vacancies(prop)
         all_vendors = storage.get_vendors()
         prop_vendors = storage.get_property_vendors(prop)
-        from datetime import date as _date
+        receipts_count = storage.count_receipts_year(prop, year)
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
-            records=records, totals=totals, categories=storage.category_names(),
+            receipts_count=receipts_count, totals=totals,
+            categories=storage.category_names(),
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
             mortgage=mortgage, items=items, shells=shells, vacancies=vacancies,
             all_vendors=all_vendors, prop_vendors=prop_vendors,
-            today=_date.today().isoformat(),
         )
+
+    @app.route("/property/<prop>/tab/items")
+    def property_items_tab(prop):
+        if not storage.get_property(prop):
+            abort(404)
+        items = storage.get_items(prop)
+        all_svc = storage.get_all_item_service(prop)
+        all_vnd = storage.get_all_item_vendors(prop)
+        all_tsk = storage.get_all_item_tasks(prop)
+        for a in items:
+            a["service"] = all_svc.get(a["id"], [])
+            a["vendors"] = all_vnd.get(a["id"], [])
+            a["tasks"]   = all_tsk.get(a["id"], [])
+        from datetime import date as _date
+        return render_template("_tab_items.html", prop=prop, items=items,
+                               all_vendors=storage.get_vendors(),
+                               today=_date.today().isoformat())
+
+    @app.route("/property/<prop>/tab/receipts")
+    def property_receipts_tab(prop):
+        if not storage.get_property(prop):
+            abort(404)
+        year = request.args.get("year", _current_year())
+        records = sorted(storage.load_year(prop, year),
+                         key=lambda r: r.get("receipt_date") or "", reverse=True)
+        totals = storage.year_summary(year).get(prop, {})
+        return render_template("_tab_receipts.html", prop=prop, year=year,
+                               records=records, totals=totals,
+                               categories=storage.category_names())
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
     @app.route("/properties")

@@ -341,6 +341,16 @@ def load_year(property_number: str, year) -> list:
             return [dict(r) for r in cur.fetchall()]
 
 
+def count_receipts_year(property_number: str, year) -> int:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT COUNT(*) FROM receipts WHERE property_number = %s AND year = %s",
+                (str(property_number), str(year)),
+            )
+            return cur.fetchone()[0]
+
+
 def all_records(year=None) -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:

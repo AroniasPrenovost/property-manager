@@ -74,7 +74,7 @@
   <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-lease"    data-tab="lease"    aria-controls="tab-lease"    aria-selected="false" onclick="switchTab('lease')">Lease</button>
   <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if records %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ records|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vacancy"  data-tab="vacancy"  aria-controls="tab-vacancy"  aria-selected="false" onclick="switchTab('vacancy')">Vacancy</button>
@@ -407,29 +407,9 @@
 </div><!-- /tab-rent -->
 
 <!-- ══ TAB: RECEIPTS ════════════════════════════════════════ -->
-<div class="tab-panel" id="tab-receipts" role="tabpanel" aria-labelledby="tab-btn-receipts" tabindex="0" hidden>
-
-  {% if totals %}
-  <div class="detail-section">
-    <div class="totals-strip" style="margin-top:0">
-      {% for c in categories %}
-        <div class="chip"><span>{{ c|capitalize }}</span><b>{{ totals.categories.get(c, 0) | money }}</b></div>
-      {% endfor %}
-      <div class="chip total"><span>{{ year }} total</span><b>{{ totals.total | money }}</b></div>
-    </div>
-  </div>
-  {% endif %}
-
-  <div class="detail-section">
-    {% if not records %}
-      <p class="empty" style="padding:48px 0">No receipts for property {{ prop }} in {{ year }}.</p>
-    {% else %}
-      <div class="cards">
-        {% for rec in records %}{{ m.receipt_card(rec, categories) }}{% endfor %}
-      </div>
-    {% endif %}
-  </div>
-
+<div class="tab-panel" id="tab-receipts" role="tabpanel" aria-labelledby="tab-btn-receipts" tabindex="0" hidden
+     data-lazy-src="{{ url_for('property_receipts_tab', prop=prop) }}?year={{ year }}">
+  <div class="tab-loading"><span class="tab-spinner"></span></div>
 </div><!-- /tab-receipts -->
 
 <!-- ══ TAB: VENDORS ═════════════════════════════════════════ -->
@@ -507,383 +487,9 @@
 </div><!-- /tab-vendors -->
 
 <!-- ══ TAB: ITEMS ════════════════════════════════════════════ -->
-{%- set active_items   = items | selectattr('status', 'equalto', 'active') | list -%}
-{%- set retired_items  = items | rejectattr('status', 'equalto', 'active') | list -%}
-<div class="tab-panel" id="tab-items" role="tabpanel" aria-labelledby="tab-btn-items" tabindex="0" hidden>
-
-  <div class="detail-section">
-    <div class="detail-section-head">
-      <h2>Items</h2>
-      <button class="btn primary sm"
-              onclick="document.getElementById('add-item-form').toggleAttribute('hidden')">
-        + Add item
-      </button>
-    </div>
-
-    <div id="add-item-form" hidden class="inline-form-panel">
-      <form method="post" action="{{ url_for('add_item', prop=prop) }}" class="fields">
-        <label>Name <input name="name" placeholder="Refrigerator, Living Room…" required></label>
-        <label>Type <input name="type" placeholder="appliance, room, fixture…"></label>
-        <label>Location <input name="location" placeholder="Kitchen, Garage…"></label>
-        <label>Make <input name="make" placeholder="GE, Whirlpool…"></label>
-        <label>Model <input name="model" placeholder="Profile 30&quot;…"></label>
-        <label>Serial # <input name="serial"></label>
-        <label>Purchase / install date <input name="purchase_date" type="date"></label>
-        <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
-        <label class="wide">Manual URL <input name="manual_url" type="url" placeholder="https://…"></label>
-        <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
-        <div class="actions">
-          <button class="btn primary">Add item</button>
-          <button type="button" class="btn outlined"
-                  onclick="document.getElementById('add-item-form').setAttribute('hidden','')">Cancel</button>
-        </div>
-      </form>
-    </div>
-
-    {% if active_items %}
-    <div class="item-list">
-      {% for a in active_items %}
-      <div class="item-card" id="ac-{{ a.id }}">
-
-        <div class="item-head">
-          <div class="item-title">
-            <span class="item-name">{{ a.name }}</span>
-            {% if a.type %}<span class="item-type">{{ a.type }}</span>{% endif %}
-            {% if a.location %}<span class="item-loc">{{ a.location }}</span>{% endif %}
-          </div>
-          <button class="btn sm outlined" onclick="toggleItem('{{ a.id }}')">Edit</button>
-        </div>
-
-        {% if a.make or a.model %}
-        <div class="item-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
-        {% endif %}
-
-        {% if a.serial or a.purchase_date or a.cost or a.manual_url %}
-        <div class="item-meta-row">
-          {% if a.serial %}<span>Serial: {{ a.serial }}</span>{% endif %}
-          {% if a.purchase_date %}<span>Purchased {{ a.purchase_date | fmt_date }}{% if a.purchase_date | item_age %} · <span class="item-age">{{ a.purchase_date | item_age }}</span>{% endif %}</span>{% endif %}
-          {% if a.cost %}<span>Cost: {{ a.cost | money }}</span>{% endif %}
-          {% if a.manual_url %}<a href="{{ a.manual_url }}" target="_blank" rel="noopener">Manual ↗</a>{% endif %}
-        </div>
-        {% endif %}
-
-        {% if a.notes %}<div class="item-notes">{{ a.notes }}</div>{% endif %}
-
-        <!-- Service section -->
-        <div class="item-service-section">
-          {% if a.last_service_date %}
-          <div class="item-last-svc">
-            Last service: <strong>{{ a.last_service_date }}</strong>{% if a.last_service_desc %} — {{ a.last_service_desc }}{% endif %}
-          </div>
-          {% endif %}
-
-          {% if a.service %}
-          <table class="grid item-svc-table">
-            <thead>
-              <tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col" class="num">Cost</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
-            </thead>
-            <tbody>
-              {% for s in a.service %}
-              <tr>
-                <td style="white-space:nowrap;font-size:13px">{{ s.service_date }}</td>
-                <td style="font-size:13px">{{ s.description or '—' }}</td>
-                <td class="num" style="font-size:13px">{% if s.cost %}{{ s.cost | money }}{% else %}—{% endif %}</td>
-                <td style="text-align:right">
-                  <form method="post" action="{{ url_for('delete_item_service', sid=s.id) }}" style="display:inline">
-                    <button class="btn danger sm" aria-label="Remove service record from {{ s.service_date }}"
-                            onclick="return confirm('Remove this service record?')">×</button>
-                  </form>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-          {% endif %}
-
-          <!-- Log service inline form -->
-          <div id="svc-{{ a.id }}" hidden class="inline-form-panel item-svc-form">
-            <form method="post" action="{{ url_for('add_item_service', aid=a.id) }}" class="fields">
-              <label>Date <input name="service_date" type="date" required></label>
-              <label>Description <input name="description" placeholder="Annual cleaning, Repair…"></label>
-              <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" placeholder="optional"></label>
-              <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
-              <div class="actions">
-                <button class="btn primary">Log service</button>
-                <button type="button" class="btn outlined"
-                        onclick="document.getElementById('svc-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
-              </div>
-            </form>
-          </div>
-
-          <button class="btn tonal sm item-log-btn"
-                  onclick="document.getElementById('svc-{{ a.id }}').toggleAttribute('hidden')">
-            + Log service
-          </button>
-        </div>
-
-        <!-- Vendors for this item -->
-        <div class="item-vendors-section">
-          {% if a.vendors %}
-          <div class="vendor-tag-list" style="margin:6px 0 8px">
-            {% for v in a.vendors %}
-            <div class="vendor-tag-row">
-              <span class="vendor-tag-name">{{ v.name }}</span>
-              {% if v.phone %}<a href="tel:{{ v.phone }}" class="vendor-contact-chip">{{ v.phone }}</a>{% endif %}
-              {% if v.website %}<a href="{{ v.website }}" target="_blank" rel="noopener" class="vendor-contact-chip">{{ v.website | replace('https://', '') | replace('http://', '') | truncate(26, True) }} ↗</a>{% endif %}
-              <form method="post" action="{{ url_for('untag_item_vendor', aid=a.id, vid=v.id) }}" style="display:inline;margin-left:auto">
-                <button class="btn danger sm" data-confirm="Remove {{ v.name }} from this item?" onclick="return safeConfirm(this)">×</button>
-              </form>
-            </div>
-            {% endfor %}
-          </div>
-          {% endif %}
-          <button class="btn tonal sm"
-                  onclick="document.getElementById('vtag-{{ a.id }}').toggleAttribute('hidden')">
-            + Tag vendor
-          </button>
-          <div id="vtag-{{ a.id }}" hidden class="inline-form-panel" style="margin-top:8px">
-            {% set item_tagged_ids = a.vendors | map(attribute='id') | list %}
-            {% set item_untagged = all_vendors | rejectattr('id', 'in', item_tagged_ids) | list %}
-            {% if item_untagged %}
-            <form method="post" action="{{ url_for('tag_item_vendor', aid=a.id) }}" class="fields" style="margin-bottom:0">
-              <label>Vendor
-                <select name="vendor_id" required>
-                  <option value="">— select —</option>
-                  {% for v in item_untagged %}
-                  <option value="{{ v.id }}">{{ v.name }}</option>
-                  {% endfor %}
-                </select>
-              </label>
-              <div class="actions">
-                <button class="btn primary">Tag</button>
-                <button type="button" class="btn outlined"
-                        onclick="document.getElementById('vtag-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
-              </div>
-            </form>
-            {% else %}
-            <p style="color:var(--muted);font-size:13px;padding:4px 0">All vendors are tagged, or no vendors exist yet.</p>
-            {% endif %}
-            <div style="margin-top:10px;border-top:1px solid var(--outline-2);padding-top:10px">
-              <button class="btn tonal sm" style="margin-bottom:8px"
-                      onclick="document.getElementById('vnew-{{ a.id }}').toggleAttribute('hidden')">+ Create new vendor</button>
-              <div id="vnew-{{ a.id }}" hidden>
-                <form method="post" action="{{ url_for('add_vendor') }}" class="fields">
-                  <input type="hidden" name="tag_item" value="{{ a.id }}">
-                  <label>Name <input name="name" placeholder="ACME Plumbing…" required></label>
-                  <label>Phone <input name="phone" type="tel" placeholder="(555) 000-0000"></label>
-                  <label>Website <input name="website" type="url" placeholder="https://…"></label>
-                  <label class="wide">Notes <textarea name="notes" rows="3" placeholder="Specialties, contact person…"></textarea></label>
-                  <div class="actions">
-                    <button class="btn primary">Create &amp; tag</button>
-                    <button type="button" class="btn outlined"
-                            onclick="document.getElementById('vnew-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Task reminders for this item -->
-        <div class="item-tasks-section">
-          <div class="item-tasks-label">Reminders</div>
-          {% if a.tasks %}
-          <div class="task-list">
-            {% for t in a.tasks %}
-            {%- set interval_label = {'weekly': 'Weekly', 'biweekly': 'Bi-weekly', 'monthly': 'Monthly', 'bimonthly': 'Bi-monthly', 'quarterly': 'Every 3 months', 'yearly': 'Yearly'}.get(t.interval, t.interval) -%}
-            <div class="item-task-row">
-              <div class="task-info">
-                <span class="task-name">{{ t.name }}</span>
-                <span class="task-interval-chip">{{ interval_label }}</span>
-                {% if t.status == 'overdue' %}
-                <span class="pill warn task-due-chip">Overdue · <span class="fmt-date" data-due="{{ t.next_due }}">{{ t.next_due }}</span></span>
-                {% elif t.status == 'due_soon' %}
-                <span class="pill warn task-due-chip" style="background:var(--warn-tonal);color:var(--warn)">Due <span class="fmt-date" data-due="{{ t.next_due }}">{{ t.next_due }}</span></span>
-                {% else %}
-                <span class="task-due-ok">Next: <span class="fmt-date" data-due="{{ t.next_due }}">{{ t.next_due }}</span></span>
-                {% endif %}
-                {% if t.last_completed %}<span class="task-last-done">Done <span class="fmt-date" data-due="{{ t.last_completed }}">{{ t.last_completed }}</span></span>{% endif %}
-              </div>
-              <div class="task-actions">
-                <button class="btn sm outlined" onclick="document.getElementById('tedit-{{ t.id }}').toggleAttribute('hidden')">Edit</button>
-                <form method="post" action="{{ url_for('delete_item_task', tid=t.id) }}" style="display:inline">
-                  <button class="btn danger sm"
-                          data-confirm="Delete the '{{ t.name }}' reminder?"
-                          onclick="return safeConfirm(this)"
-                          aria-label="Delete {{ t.name }} reminder">×</button>
-                </form>
-              </div>
-            </div>
-            <div id="tedit-{{ t.id }}" hidden class="inline-form-panel item-task-form">
-              <form method="post" action="{{ url_for('update_item_task', tid=t.id) }}" class="fields">
-                <label>Task <input name="name" value="{{ t.name }}" required></label>
-                <label>Repeat
-                  <select name="interval">
-                    <option value="weekly"    {{ 'selected' if t.interval == 'weekly' }}>Weekly</option>
-                    <option value="biweekly"  {{ 'selected' if t.interval == 'biweekly' }}>Bi-weekly</option>
-                    <option value="monthly"   {{ 'selected' if t.interval == 'monthly' }}>Monthly</option>
-                    <option value="bimonthly" {{ 'selected' if t.interval == 'bimonthly' }}>Bi-monthly</option>
-                    <option value="quarterly" {{ 'selected' if t.interval == 'quarterly' }}>Every 3 months</option>
-                    <option value="yearly"    {{ 'selected' if t.interval == 'yearly' }}>Yearly</option>
-                  </select>
-                </label>
-                <label>Start from <input type="date" name="start_from" value="{{ t.start_from or t.next_due }}" required></label>
-                <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional">{{ t.notes or '' }}</textarea></label>
-                <div class="actions">
-                  <button class="btn primary">Save</button>
-                  <button type="button" class="btn outlined"
-                          onclick="document.getElementById('tedit-{{ t.id }}').setAttribute('hidden','')">Cancel</button>
-                </div>
-              </form>
-            </div>
-            {% endfor %}
-          </div>
-          {% endif %}
-          <button class="btn warn-tonal sm item-task-btn"
-                  onclick="document.getElementById('task-{{ a.id }}').toggleAttribute('hidden')">
-            + Add reminder
-          </button>
-          <div id="task-{{ a.id }}" hidden class="inline-form-panel item-task-form">
-            <form method="post" action="{{ url_for('add_item_task', aid=a.id) }}" class="fields">
-              <label>Task <input name="name" placeholder="Change filter, Inspect roof…" required></label>
-              <label>Repeat
-                <select name="interval">
-                  <option value="weekly">Weekly</option>
-                  <option value="biweekly">Bi-weekly</option>
-                  <option value="monthly" selected>Monthly</option>
-                  <option value="bimonthly">Bi-monthly</option>
-                  <option value="quarterly">Every 3 months</option>
-                  <option value="yearly">Yearly</option>
-                </select>
-              </label>
-              <label>Start from <input type="date" name="start_from" value="{{ today }}" required></label>
-              <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
-              <div class="actions">
-                <button class="btn primary">Add reminder</button>
-                <button type="button" class="btn outlined"
-                        onclick="document.getElementById('task-{{ a.id }}').setAttribute('hidden','')">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- Edit item panel -->
-        <div id="ae-{{ a.id }}" hidden class="inline-form-panel item-edit-panel">
-          <form method="post" action="{{ url_for('update_item', aid=a.id) }}" class="fields">
-            <label>Name <input name="name" value="{{ a.name }}" required></label>
-            <label>Type <input name="type" value="{{ a.type or '' }}" placeholder="appliance, room, fixture…"></label>
-            <label>Location <input name="location" value="{{ a.location or '' }}"></label>
-            <label>Make <input name="make" value="{{ a.make or '' }}"></label>
-            <label>Model <input name="model" value="{{ a.model or '' }}"></label>
-            <label>Serial # <input name="serial" value="{{ a.serial or '' }}"></label>
-            <label>Purchase / install date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
-            <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" value="{{ a.cost or '' }}"></label>
-            <label class="wide">Manual URL <input name="manual_url" type="url" value="{{ a.manual_url or '' }}"></label>
-            <label>Status
-              <select name="status">
-                <option value="active"   {{ 'selected' if a.status == 'active' }}>Active</option>
-                <option value="replaced" {{ 'selected' if a.status == 'replaced' }}>Replaced</option>
-                <option value="removed"  {{ 'selected' if a.status == 'removed' }}>Removed</option>
-              </select>
-            </label>
-            <label class="wide">Notes <textarea name="notes" rows="3">{{ a.notes or '' }}</textarea></label>
-            <div class="actions">
-              <button class="btn primary">Save</button>
-              <button type="button" class="btn outlined" onclick="toggleItem('{{ a.id }}')">Cancel</button>
-              <button class="btn danger" style="margin-left:auto"
-                      formaction="{{ url_for('delete_item', aid=a.id) }}"
-                      formmethod="post"
-                      data-confirm="Delete {{ a.name }}? This will also remove its service history."
-                      onclick="return safeConfirm(this)">Delete</button>
-            </div>
-          </form>
-        </div>
-
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p class="empty">No items added yet — use the button above to start building the list.</p>
-    {% endif %}
-  </div>
-
-  {% if retired_items %}
-  <div class="detail-section">
-    <div class="detail-section-head">
-      <h2>Replaced / Removed</h2>
-    </div>
-    <div class="item-list item-list--retired">
-      {% for a in retired_items %}
-      <div class="item-card" id="ac-{{ a.id }}">
-        <div class="item-head">
-          <div class="item-title">
-            <span class="item-name">{{ a.name }}</span>
-            {% if a.type %}<span class="item-type">{{ a.type }}</span>{% endif %}
-            {% if a.location %}<span class="item-loc">{{ a.location }}</span>{% endif %}
-            <span class="status-badge" style="background:var(--surface-1);color:var(--muted);border:1px solid var(--outline-2)">{{ a.status | capitalize }}</span>
-          </div>
-          <button class="btn sm outlined" onclick="toggleItem('{{ a.id }}')">Edit</button>
-        </div>
-        {% if a.make or a.model %}
-        <div class="item-make-model">{{ [a.make, a.model] | select | join(' · ') }}</div>
-        {% endif %}
-        {% if a.service %}
-        <div class="item-service-section">
-          <table class="grid item-svc-table">
-            <thead><tr><th>Date</th><th>Description</th><th class="num">Cost</th><th></th></tr></thead>
-            <tbody>
-              {% for s in a.service %}
-              <tr>
-                <td style="white-space:nowrap;font-size:13px">{{ s.service_date }}</td>
-                <td style="font-size:13px">{{ s.description or '—' }}</td>
-                <td class="num" style="font-size:13px">{% if s.cost %}{{ s.cost | money }}{% else %}—{% endif %}</td>
-                <td style="text-align:right">
-                  <form method="post" action="{{ url_for('delete_item_service', sid=s.id) }}" style="display:inline">
-                    <button class="btn danger sm" onclick="return confirm('Remove this service record?')">×</button>
-                  </form>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% endif %}
-        <div id="ae-{{ a.id }}" hidden class="inline-form-panel item-edit-panel">
-          <form method="post" action="{{ url_for('update_item', aid=a.id) }}" class="fields">
-            <label>Name <input name="name" value="{{ a.name }}" required></label>
-            <label>Type <input name="type" value="{{ a.type or '' }}" placeholder="appliance, room, fixture…"></label>
-            <label>Location <input name="location" value="{{ a.location or '' }}"></label>
-            <label>Make <input name="make" value="{{ a.make or '' }}"></label>
-            <label>Model <input name="model" value="{{ a.model or '' }}"></label>
-            <label>Serial # <input name="serial" value="{{ a.serial or '' }}"></label>
-            <label>Purchase / install date <input name="purchase_date" type="date" value="{{ a.purchase_date or '' }}"></label>
-            <label>Cost ($) <input name="cost" type="number" step="0.01" min="0" value="{{ a.cost or '' }}"></label>
-            <label class="wide">Manual URL <input name="manual_url" type="url" value="{{ a.manual_url or '' }}"></label>
-            <label>Status
-              <select name="status">
-                <option value="active"   {{ 'selected' if a.status == 'active' }}>Active</option>
-                <option value="replaced" {{ 'selected' if a.status == 'replaced' }}>Replaced</option>
-                <option value="removed"  {{ 'selected' if a.status == 'removed' }}>Removed</option>
-              </select>
-            </label>
-            <label class="wide">Notes <textarea name="notes" rows="3">{{ a.notes or '' }}</textarea></label>
-            <div class="actions">
-              <button class="btn primary">Save</button>
-              <button type="button" class="btn outlined" onclick="toggleItem('{{ a.id }}')">Cancel</button>
-              <button class="btn danger" style="margin-left:auto"
-                      formaction="{{ url_for('delete_item', aid=a.id) }}"
-                      formmethod="post"
-                      data-confirm="Delete {{ a.name }}?"
-                      onclick="return safeConfirm(this)">Delete</button>
-            </div>
-          </form>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
+<div class="tab-panel" id="tab-items" role="tabpanel" aria-labelledby="tab-btn-items" tabindex="0" hidden
+     data-lazy-src="{{ url_for('property_items_tab', prop=prop) }}">
+  <div class="tab-loading"><span class="tab-spinner"></span></div>
 </div><!-- /tab-items -->
 
 <!-- ══ TAB: VACANCY ══════════════════════════════════════════ -->
@@ -957,6 +563,25 @@
 </div><!-- /tab-vacancy -->
 
 <script>
+var _fmt = new Intl.DateTimeFormat(undefined, {
+  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+});
+function _fmtDates(root) {
+  (root || document).querySelectorAll('.fmt-date[data-due]').forEach(function(el) {
+    var p = el.dataset.due.split('-');
+    if (p.length === 3) el.textContent = _fmt.format(new Date(+p[0], +p[1]-1, +p[2]));
+  });
+}
+var _tabLoaded = {};
+function _loadTab(panel) {
+  var src = panel.getAttribute('data-lazy-src');
+  if (!src || _tabLoaded[panel.id]) return;
+  _tabLoaded[panel.id] = true;
+  fetch(src, {credentials: 'same-origin'})
+    .then(function(r) { return r.ok ? r.text() : Promise.reject(r.status); })
+    .then(function(html) { panel.innerHTML = html; panel.removeAttribute('data-lazy-src'); _fmtDates(panel); })
+    .catch(function() { panel.innerHTML = '<p class="empty" style="padding:48px 0">Failed to load — please refresh.</p>'; });
+}
 function switchTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.hidden = true);
   document.querySelectorAll('.rtab-btn').forEach(b => {
@@ -964,13 +589,18 @@ function switchTab(name) {
     b.setAttribute('aria-selected', 'false');
     b.setAttribute('tabindex', '-1');
   });
-  document.getElementById('tab-' + name).hidden = false;
+  var panel = document.getElementById('tab-' + name);
+  panel.hidden = false;
+  if (panel.getAttribute('data-lazy-src')) _loadTab(panel);
   const activeBtn = document.querySelector('[data-tab="' + name + '"]');
   activeBtn.classList.add('active');
   activeBtn.setAttribute('aria-selected', 'true');
   activeBtn.setAttribute('tabindex', '0');
   history.replaceState(null, '', location.pathname + location.search + '#' + name);
 }
+requestAnimationFrame(function() {
+  document.querySelectorAll('.tab-panel[data-lazy-src]').forEach(_loadTab);
+});
 
 // Arrow-key navigation for tab bar
 document.querySelector('.rtab-bar').addEventListener('keydown', function(e) {
@@ -1030,18 +660,7 @@ document.addEventListener('submit', function(e) {
   inp.value = active.dataset.tab;
 }, true);
 
-// Format task due/done dates using browser's local timezone
-(function() {
-  var fmt = new Intl.DateTimeFormat(undefined, {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZoneName: 'short'
-  });
-  document.querySelectorAll('.fmt-date[data-due]').forEach(function(el) {
-    var parts = el.dataset.due.split('-');
-    if (parts.length !== 3) return;
-    var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
-    el.textContent = fmt.format(d);
-  });
-})();
+_fmtDates();
 </script>
 
 {% endblock %}
