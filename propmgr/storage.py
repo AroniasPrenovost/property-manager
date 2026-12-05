@@ -1384,10 +1384,18 @@ def add_item_task(item_id: str, name: str, interval: str, notes=None, start_from
 
 
 def update_item_task(tid: str, name: str, interval: str, notes=None, start_from=None) -> bool:
-    anchor = date.fromisoformat(start_from) if start_from else date.today()
-    next_due = _next_due_date(anchor, interval)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
+            if start_from:
+                anchor = date.fromisoformat(start_from)
+            else:
+                cur.execute("SELECT start_from, next_due FROM item_tasks WHERE id = %s", (tid,))
+                row = cur.fetchone()
+                if not row:
+                    return False
+                existing = row['start_from'] or row['next_due']
+                anchor = date.fromisoformat(existing) if existing else date.today()
+            next_due = _next_due_date(anchor, interval)
             cur.execute(
                 "UPDATE item_tasks SET name = %s, interval = %s, notes = %s, start_from = %s, next_due = %s WHERE id = %s",
                 (name, interval, notes or None, anchor.isoformat(), next_due, tid),

@@ -894,12 +894,18 @@ def create_app() -> Flask:
         if not prop:
             abort(404)
         f = request.form
+        start_from = f.get("start_from", "").strip()
+        try:
+            from datetime import date as _d; _d.fromisoformat(start_from)
+        except ValueError:
+            flash("Invalid start date.")
+            return _back_to_prop(prop, "items")
         t = storage.add_item_task(
             aid,
             name=f.get("name", "").strip(),
             interval=f.get("interval", "monthly"),
             notes=f.get("notes", "").strip() or None,
-            start_from=f.get("start_from") or None,
+            start_from=start_from,
         )
         _audit("add_item_task", "item_task", t["id"], prop=prop,
                details={"name": t["name"], "interval": t["interval"]})
@@ -912,12 +918,18 @@ def create_app() -> Flask:
         if not prop:
             abort(404)
         f = request.form
+        start_from = f.get("start_from", "").strip()
+        try:
+            from datetime import date as _d; _d.fromisoformat(start_from)
+        except ValueError:
+            flash("Invalid start date.")
+            return _back_to_prop(prop, "items")
         if storage.update_item_task(
             tid,
             name=f.get("name", "").strip(),
             interval=f.get("interval", "monthly"),
             notes=f.get("notes", "").strip() or None,
-            start_from=f.get("start_from") or None,
+            start_from=start_from,
         ):
             _audit("update_item_task", "item_task", tid, prop=prop,
                    details={"name": f.get("name", "").strip(), "interval": f.get("interval")})

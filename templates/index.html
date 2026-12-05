@@ -195,9 +195,6 @@
           {%- endif -%}
         </span>
       </span>
-      <form method="post" action="{{ url_for('complete_item_task', tid=t.id) }}" style="display:inline" onclick="event.stopPropagation()">
-        <button class="btn sm tonal reminder-done-btn" title="Mark done">✓</button>
-      </form>
     </div>
     {% endfor %}
   </div>
