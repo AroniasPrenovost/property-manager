@@ -1189,3 +1189,54 @@ a.prop-num-link:hover { text-decoration: none; }
   display: inline-block;
 }
 @keyframes tab-spin { to { transform: rotate(360deg); } }
+
+/* ── ITEM COST TRACKING ───────────────────────────────────── */
+.items-cost-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.items-cost-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.items-cost-total { font-size: 15px; font-weight: 700; color: var(--on-surface); }
+.items-cost-breakdown { font-size: 12px; color: var(--muted); }
+
+.item-cost-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 2px;
+  flex-wrap: wrap;
+}
+.item-cost-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.item-cost-total { font-size: 13px; font-weight: 600; color: var(--on-surface); }
+.item-cost-breakdown { font-size: 11px; color: var(--muted); }
+
+/* ── LAZY TAB SKELETON LOADING ────────────────────────────── */
+.tab-loading {
+  padding: 24px 0 48px;
+}
+.tab-skeleton {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--surface-1) 25%, var(--outline-2) 50%, var(--surface-1) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius);
+  height: 14px;
+  margin-bottom: 10px;
+}
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+.tab-skeleton-card {
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 12px;
+}

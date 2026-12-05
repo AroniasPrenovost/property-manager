@@ -205,9 +205,10 @@ Clicking a property opens its detail page, where you can set:
 - **Vendors** (Info tab) — tag one or more vendors to the property; create new vendors inline.
 
 The **Items** tab tracks appliances, fixtures, and systems for each property. Each item supports:
+- **Cost tracking** — purchase/install cost (with date) on the item itself, plus a cost field on every service record. The tab shows a **lifetime cost** per item (purchase + all service) and a **total invested** summary for the property. All cost events are date-stamped so they can be queried and cross-tabulated by item, type, property, or date range.
 - **Service log** — date, description, and cost of every service visit.
 - **Vendor tags** — multiple vendors per item (e.g. the HVAC company that serviced it historically).
-- **Task reminders** — recurring maintenance tasks (Weekly / Bi-weekly / Monthly / Yearly). Mark done to advance the next due date. Overdue or soon-due tasks surface as a badge on the property card on the Dashboard.
+- **Task reminders** — recurring maintenance tasks (Weekly / Bi-weekly / Monthly / Yearly) anchored to a "start from" date. Overdue or soon-due tasks surface as a badge on the property card on the Dashboard.
 
 ### Receipts
 Two sub-tabs on one page:
@@ -288,10 +289,11 @@ logs/app.log        service logs
 ## Tests
 
 The money math (amount parsing + per-property/per-category/year totals, and the
-Excel summary), vacancy duration logic, and vendor CRUD/association logic are
-covered by tests. The vendor tests use mocked DB connections and include an audit
-coverage check that verifies every mutation route calls `_audit`. They run without
-any real database or external services:
+Excel summary), vacancy duration logic, vendor CRUD/association logic, task
+reminder status bucketing and next-due interval math, and item cost aggregation
+are covered by tests. The vendor tests use mocked DB connections and include an
+audit coverage check that verifies every mutation route calls `_audit`. They run
+without any real database or external services:
 
 ```bash
 ./venv/bin/python -m unittest discover -s tests
@@ -308,7 +310,8 @@ any real database or external services:
 | `CONSENSUS_RUNS` | `3` | times each receipt is read |
 | `WEB_PORT` | `5000` | local UI port |
 | `NOTIFY` | `true` | Mac notifications on/off |
-| `APP_PASSWORD` | — | if set, gates the web UI behind a password |
+| `APP_USER_1_NAME` | — | username for slot 1 (supports slots 1–3) |
+| `APP_USER_1_PASS` | — | password for slot 1 |
 
 ## Troubleshooting
 

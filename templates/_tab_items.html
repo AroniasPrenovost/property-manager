@@ -1,5 +1,8 @@
 {%- set active_items  = items | selectattr('status', 'equalto', 'active') | list -%}
 {%- set retired_items = items | rejectattr('status', 'equalto', 'active') | list -%}
+{%- set prop_purchase_total = items | map(attribute='cost') | select | map('float') | sum -%}
+{%- set prop_service_total  = items | map(attribute='service_cost_total') | select | map('float') | sum -%}
+{%- set prop_total_cost     = prop_purchase_total + prop_service_total -%}
 
   <div class="detail-section">
     <div class="detail-section-head">
@@ -9,6 +12,16 @@
         + Add item
       </button>
     </div>
+
+    {% if prop_total_cost %}
+    <div class="items-cost-summary">
+      <span class="items-cost-label">Total invested</span>
+      <span class="items-cost-total">{{ prop_total_cost | money }}</span>
+      {% if prop_purchase_total and prop_service_total %}
+      <span class="items-cost-breakdown">{{ prop_purchase_total | money }} purchase · {{ prop_service_total | money }} service</span>
+      {% endif %}
+    </div>
+    {% endif %}
 
     <div id="add-item-form" hidden class="inline-form-panel">
       <form method="post" action="{{ url_for('add_item', prop=prop) }}" class="fields">
@@ -58,6 +71,16 @@
         {% endif %}
 
         {% if a.notes %}<div class="item-notes">{{ a.notes }}</div>{% endif %}
+
+        {% if a.total_cost %}
+        <div class="item-cost-row">
+          <span class="item-cost-label">Lifetime cost</span>
+          <span class="item-cost-total">{{ a.total_cost | money }}</span>
+          {% if a.cost and a.service_cost_total %}
+          <span class="item-cost-breakdown">{{ a.cost | money }} purchase · {{ a.service_cost_total | money }} service</span>
+          {% endif %}
+        </div>
+        {% endif %}
 
         <!-- Service section -->
         <div class="item-service-section">

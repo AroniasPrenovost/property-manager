@@ -279,6 +279,10 @@ def create_app() -> Flask:
             a["service"] = all_svc.get(a["id"], [])
             a["vendors"] = all_vnd.get(a["id"], [])
             a["tasks"]   = all_tsk.get(a["id"], [])
+            svc_total = sum(float(s["cost"] or 0) for s in a["service"])
+            purchase  = float(a.get("cost") or 0)
+            a["service_cost_total"] = svc_total if svc_total else None
+            a["total_cost"]         = (purchase + svc_total) or None
         from datetime import date as _date
         return render_template("_tab_items.html", prop=prop, items=items,
                                all_vendors=storage.get_vendors(),

@@ -974,6 +974,50 @@ def get_all_item_service(property_number: str) -> dict:
     return result
 
 
+def get_item_cost_events(property_number: str) -> list:
+    """Returns all dated cost events (purchases + services) for a property's items.
+
+    Each row: {item_id, item_name, item_type, event_type, event_date, amount, description}
+    Rows with no cost or no date are excluded. Sorted newest-first.
+    Intended for cross-property analytics and future reporting.
+    """
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT pi.id          AS item_id,
+                       pi.name        AS item_name,
+                       pi.type        AS item_type,
+                       'purchase'     AS event_type,
+                       pi.purchase_date AS event_date,
+                       pi.cost        AS amount,
+                       'Purchase / install' AS description
+                FROM property_items pi
+                WHERE pi.property_number = %s
+                  AND pi.cost IS NOT NULL
+                  AND pi.purchase_date IS NOT NULL
+
+                UNION ALL
+
+                SELECT s.item_id,
+                       pi.name        AS item_name,
+                       pi.type        AS item_type,
+                       'service'      AS event_type,
+                       s.service_date AS event_date,
+                       s.cost         AS amount,
+                       s.description
+                FROM item_service s
+                JOIN property_items pi ON pi.id = s.item_id
+                WHERE pi.property_number = %s
+                  AND s.cost IS NOT NULL
+
+                ORDER BY event_date DESC NULLS LAST
+                """,
+                (str(property_number), str(property_number)),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
 def add_item_service(item_id: str, service_date: str,
                      description=None, cost=None, notes=None) -> dict:
     sid = str(uuid.uuid4())
