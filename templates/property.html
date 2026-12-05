@@ -110,6 +110,11 @@
       </label>
       {% endif %}
       <label class="wide">Notes <textarea name="notes" rows="3">{{ entry.notes or '' }}</textarea></label>
+      <div class="fields-subgroup">
+        <label>Latitude <input name="lat" type="number" step="any" value="{{ entry.lat or '' }}" placeholder="auto-detected" style="max-width:160px"></label>
+        <label>Longitude <input name="lng" type="number" step="any" value="{{ entry.lng or '' }}" placeholder="auto-detected" style="max-width:160px"></label>
+        <p class="field-hint">Leave blank to auto-detect from address when saved.</p>
+      </div>
       <div class="actions"><button class="btn primary">Save</button></div>
     </form>
   </div>
@@ -409,7 +414,11 @@
 <!-- ══ TAB: RECEIPTS ════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-receipts" role="tabpanel" aria-labelledby="tab-btn-receipts" tabindex="0" hidden
      data-lazy-src="{{ url_for('property_receipts_tab', prop=prop) }}?year={{ year }}">
-  <div class="tab-loading"><span class="tab-spinner"></span></div>
+  <div class="tab-loading">
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:40%"></div><div class="tab-skeleton" style="width:70%"></div><div class="tab-skeleton" style="width:55%"></div></div>
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:35%"></div><div class="tab-skeleton" style="width:65%"></div><div class="tab-skeleton" style="width:50%"></div></div>
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:45%"></div><div class="tab-skeleton" style="width:60%"></div></div>
+  </div>
 </div><!-- /tab-receipts -->
 
 <!-- ══ TAB: VENDORS ═════════════════════════════════════════ -->
@@ -489,7 +498,11 @@
 <!-- ══ TAB: ITEMS ════════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-items" role="tabpanel" aria-labelledby="tab-btn-items" tabindex="0" hidden
      data-lazy-src="{{ url_for('property_items_tab', prop=prop) }}">
-  <div class="tab-loading"><span class="tab-spinner"></span></div>
+  <div class="tab-loading">
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:40%"></div><div class="tab-skeleton" style="width:70%"></div><div class="tab-skeleton" style="width:55%"></div></div>
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:35%"></div><div class="tab-skeleton" style="width:65%"></div><div class="tab-skeleton" style="width:50%"></div></div>
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:45%"></div><div class="tab-skeleton" style="width:60%"></div></div>
+  </div>
 </div><!-- /tab-items -->
 
 <!-- ══ TAB: VACANCY ══════════════════════════════════════════ -->

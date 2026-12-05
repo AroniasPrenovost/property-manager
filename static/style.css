@@ -484,6 +484,27 @@ a.prop-num-link:hover { text-decoration: none; }
 .shell-group-count { font-size: 11px; color: var(--muted); margin-left: auto; }
 .shell-group-header--unassigned .shell-group-name { color: var(--muted); font-weight: 600; }
 
+/* ── VIEW TOGGLE (cards / map) ───────────────────────────── */
+.view-toggle {
+  display: flex;
+  border: 1px solid var(--outline-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.view-toggle-btn {
+  background: var(--surface);
+  border: none;
+  padding: 6px 11px;
+  font-size: 15px;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 1;
+  transition: background .15s, color .15s;
+}
+.view-toggle-btn:first-child { border-right: 1px solid var(--outline-2); }
+.view-toggle-btn.active { background: var(--primary); color: #fff; }
+.view-toggle-btn:not(.active):hover { background: var(--surface-1); }
+
 /* ── PROPERTY DETAIL PAGE ─────────────────────────────────── */
 
 /* Bento overview strip at top of property detail */
@@ -598,6 +619,9 @@ a.prop-num-link:hover { text-decoration: none; }
 .fields label.missing { color: var(--warn); }
 .fields label.missing input { border-color: rgba(217,119,6,.5); background: var(--warn-tonal); }
 .fields .actions { grid-column: 1 / -1; display: flex; gap: 8px; padding-top: 2px; }
+.fields-subgroup { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.fields-subgroup label { font-size: 13px; font-weight: 500; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.field-hint { font-size: 11px; color: var(--muted); margin: 0; }
 
 .prop-edit { margin-bottom: 20px; }
 .prop-edit summary {

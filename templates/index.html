@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · Prenovost Properties{% endblock %}
 {% block meta_description %}Overview of all properties, rent status, and year-to-date expenses.{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV/XN/WLs=" crossorigin=""></script>
+{% endblock %}
 {% block content %}
 
 {% if review_count %}
@@ -17,6 +21,10 @@
     <p class="sub">Matched to the number your manager writes on receipts.</p>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
+    <div class="view-toggle" role="group" aria-label="View mode">
+      <button id="toggle-cards" class="view-toggle-btn active" onclick="setView('cards')" title="Card view">&#9783;</button>
+      <button id="toggle-map"   class="view-toggle-btn"        onclick="setView('map')"   title="Map view">&#9679;</button>
+    </div>
     <button class="btn outlined" onclick="document.getElementById('export-panel').toggleAttribute('hidden')">↓ Export</button>
     <button class="btn outlined" onclick="document.getElementById('shell-manage').toggleAttribute('hidden')">Shells</button>
     <button class="btn primary" onclick="document.getElementById('dash-add-form').toggleAttribute('hidden')">+ Add property</button>
@@ -132,6 +140,17 @@
   </form>
 </div>
 
+<!-- Map view -->
+<div id="prop-map-view" hidden>
+  <div id="prop-map" style="height:520px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--outline-2)"></div>
+  <p id="map-no-coords" style="display:none;font-size:13px;color:var(--muted);margin-top:10px;text-align:center">
+    No properties have coordinates yet. Open a property → Info tab to let the app auto-detect them, or enter coordinates manually.
+  </p>
+</div>
+
+<!-- Cards view -->
+<div id="prop-cards-view">
+
 {% if not props %}
   <p class="empty" style="padding:32px 0">No properties yet — add the first one above.</p>
 {% else %}
@@ -239,12 +258,115 @@
 
 {% endif %}
 
+</div><!-- /prop-cards-view -->
+
+{# ── Property data for map ── #}
 <script>
+(function() {
+  var _props = [
+    {% for num, info in props %}
+    {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
+    {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
+    {
+      num:    {{ num | tojson }},
+      addr:   {{ full_addr | tojson }},
+      status: {{ (info.status or '') | tojson }},
+      lat:    {{ info.lat | tojson }},
+      lng:    {{ info.lng | tojson }},
+      url:    {{ url_for('property_detail', prop=num) | tojson }}
+    }{{ ',' if not loop.last }}
+    {% endfor %}
+  ];
+
+  var STATUS_COLORS = {
+    rented:              '#22c55e',
+    vacant:              '#f59e0b',
+    owner_occupied:      '#3b82f6',
+    late_on_rent:        '#f97316',
+    notice_14:           '#ef4444',
+    eviction_in_progress:'#ef4444'
+  };
+
+  var _map = null;
+
+  function _initMap() {
+    if (_map) return;
+    _map = L.map('prop-map', { zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 19
+    }).addTo(_map);
+
+    var bounds = [];
+    var withCoords = _props.filter(function(p) { return p.lat && p.lng; });
+    var noCoords   = document.getElementById('map-no-coords');
+
+    if (withCoords.length === 0) {
+      noCoords.style.display = 'block';
+      _map.setView([39.5, -98.35], 4);
+      return;
+    }
+
+    withCoords.forEach(function(p) {
+      var color  = STATUS_COLORS[p.status] || '#6b7280';
+      var marker = L.circleMarker([p.lat, p.lng], {
+        radius:      9,
+        fillColor:   color,
+        color:       '#fff',
+        weight:      2,
+        opacity:     1,
+        fillOpacity: 0.9
+      }).addTo(_map);
+
+      var label   = p.addr || ('Property ' + p.num);
+      var popup   = '<div style="font:14px/1.5 system-ui,sans-serif;min-width:160px">'
+                  + '<strong style="font-size:15px">' + p.num + '</strong><br>'
+                  + '<span style="color:#6b7280;font-size:12px">' + label + '</span><br><br>'
+                  + '<a href="' + p.url + '" style="color:#2563eb;font-size:13px;text-decoration:none">Open →</a>'
+                  + '</div>';
+      marker.bindPopup(popup, { maxWidth: 240 });
+      bounds.push([p.lat, p.lng]);
+    });
+
+    if (bounds.length === 1) {
+      _map.setView(bounds[0], 15);
+    } else {
+      _map.fitBounds(bounds, { padding: [40, 40] });
+    }
+  }
+
+  window.setView = function(mode) {
+    var cards = document.getElementById('prop-cards-view');
+    var mapV  = document.getElementById('prop-map-view');
+    var btnC  = document.getElementById('toggle-cards');
+    var btnM  = document.getElementById('toggle-map');
+    if (mode === 'map') {
+      cards.setAttribute('hidden', '');
+      mapV.removeAttribute('hidden');
+      btnC.classList.remove('active');
+      btnM.classList.add('active');
+      _initMap();
+      setTimeout(function() { if (_map) _map.invalidateSize(); }, 50);
+    } else {
+      mapV.setAttribute('hidden', '');
+      cards.removeAttribute('hidden');
+      btnM.classList.remove('active');
+      btnC.classList.add('active');
+    }
+    localStorage.setItem('dash-view', mode);
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var saved = localStorage.getItem('dash-view');
+    if (saved === 'map') setView('map');
+  });
+})();
+
 function toggleShellEdit(id) {
-  const row  = document.getElementById('sh-'  + id);
-  const form = document.getElementById('she-' + id);
-  const btn  = row.querySelector('.btn');
-  const hidden = form.hasAttribute('hidden');
+  var row  = document.getElementById('sh-'  + id);
+  var form = document.getElementById('she-' + id);
+  var btn  = row.querySelector('.btn');
+  var hidden = form.hasAttribute('hidden');
   form.toggleAttribute('hidden', !hidden);
   btn.textContent = hidden ? 'Close' : 'Edit';
 }

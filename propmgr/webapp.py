@@ -675,6 +675,15 @@ def create_app() -> Flask:
                 pass
         if "shell_id" in f:
             kwargs["shell_id"] = f.get("shell_id") or None
+        if "lat" in f:
+            raw_lat = (f.get("lat") or "").strip()
+            raw_lng = (f.get("lng") or "").strip()
+            try:
+                kwargs["lat"] = float(raw_lat) if raw_lat else None
+                kwargs["lng"] = float(raw_lng) if raw_lng else None
+            except ValueError:
+                flash("Invalid coordinates — latitude and longitude must be numbers.")
+                return _back_to_prop(prop, "info")
         storage.update_property(prop, **kwargs)
         _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})

@@ -13,6 +13,28 @@ import psycopg2.extras
 
 from . import config, db
 
+
+def _geocode(address, city, state, zip_code) -> tuple:
+    """Return (lat, lng) by querying Nominatim, or (None, None) on failure."""
+    import urllib.request, urllib.parse
+    parts = " ".join(p for p in [address, city, state, zip_code] if p)
+    if not parts:
+        return None, None
+    params = urllib.parse.urlencode({"q": parts, "format": "json", "limit": 1})
+    req = urllib.request.Request(
+        f"https://nominatim.openstreetmap.org/search?{params}",
+        headers={"User-Agent": "PropertyManager/1.0 (private)"},
+    )
+    try:
+        import urllib.error
+        with urllib.request.urlopen(req, timeout=4) as r:
+            results = json.loads(r.read())
+            if results:
+                return float(results[0]["lat"]), float(results[0]["lon"])
+    except Exception:
+        pass
+    return None, None
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -61,6 +83,7 @@ def load_registry() -> dict:
                 """
                 SELECT p.number, p.address, p.city, p.state, p.zip,
                        p.owner, p.notes, p.status, p.shell_id,
+                       p.lat, p.lng,
                        s.name AS shell_name
                 FROM properties p
                 LEFT JOIN shells s ON s.id = p.shell_id
@@ -77,6 +100,8 @@ def load_registry() -> dict:
                     "status":     r["status"],
                     "shell_id":   r["shell_id"],
                     "shell_name": r["shell_name"],
+                    "lat":        float(r["lat"]) if r["lat"] is not None else None,
+                    "lng":        float(r["lng"]) if r["lng"] is not None else None,
                 }
                 for r in cur.fetchall()
             }
@@ -113,7 +138,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id"
+_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng"
 
 
 def get_property(number: str) -> dict | None:
@@ -151,8 +176,10 @@ def ensure_property(number: str) -> dict:
 def update_property(number: str, address=None, city=None, state=None, zip=None,
                     owner=None, notes=None, status=None,
                     security_deposit=None, lease_start=None, lease_end=None,
-                    lease_type=None, shell_id=None) -> dict:
+                    lease_type=None, shell_id=None,
+                    lat=None, lng=None) -> dict:
     number = str(number)
+    address_changed = any(v is not None for v in [address, city, state, zip])
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -173,17 +200,41 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                         f"UPDATE properties SET {col} = %s WHERE number = %s",
                         (val or None, number),
                     )
-            # Numeric column — handle separately to avoid 0.0 → None coercion
+            # Numeric columns
             if security_deposit is not None:
                 cur.execute(
                     "UPDATE properties SET security_deposit = %s WHERE number = %s",
                     (security_deposit, number),
                 )
+            if lat is not None and lng is not None:
+                cur.execute(
+                    "UPDATE properties SET lat = %s, lng = %s WHERE number = %s",
+                    (lat, lng, number),
+                )
             cur.execute(
                 f"SELECT {_PROP_COLS} FROM properties WHERE number = %s",
                 (number,),
             )
-            return _row(cur.fetchone())
+            row = _row(cur.fetchone())
+
+    # Geocode after commit if address fields changed and no manual coords given
+    if address_changed and lat is None:
+        entry = row or {}
+        g_lat, g_lng = _geocode(
+            entry.get("address"), entry.get("city"),
+            entry.get("state"), entry.get("zip"),
+        )
+        if g_lat is not None:
+            with db.get_conn() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE properties SET lat = %s, lng = %s WHERE number = %s",
+                        (g_lat, g_lng, number),
+                    )
+            row["lat"] = g_lat
+            row["lng"] = g_lng
+
+    return row
 
 
 def delete_property(number: str) -> bool:

@@ -438,3 +438,9 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE item_tasks ADD COLUMN IF NOT EXISTS start_from TEXT"
             )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS lat NUMERIC(9,6)"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS lng NUMERIC(9,6)"
+            )
