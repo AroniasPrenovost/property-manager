@@ -1359,7 +1359,7 @@ def get_item_tasks(item_id: str) -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, name, interval, last_completed, next_due, notes "
+                "SELECT id, name, interval, last_completed, next_due, start_from, notes "
                 "FROM item_tasks WHERE item_id = %s ORDER BY next_due",
                 (item_id,),
             )
@@ -1369,25 +1369,28 @@ def get_item_tasks(item_id: str) -> list:
     return rows
 
 
-def add_item_task(item_id: str, name: str, interval: str, notes=None) -> dict:
+def add_item_task(item_id: str, name: str, interval: str, notes=None, start_from=None) -> dict:
     tid = str(uuid.uuid4())
-    next_due = _next_due_date(date.today(), interval)
+    anchor = date.fromisoformat(start_from) if start_from else date.today()
+    next_due = _next_due_date(anchor, interval)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO item_tasks (id, item_id, name, interval, next_due, notes) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (tid, item_id, name, interval, next_due, notes or None),
+                "INSERT INTO item_tasks (id, item_id, name, interval, next_due, start_from, notes) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (tid, item_id, name, interval, next_due, anchor.isoformat(), notes or None),
             )
-    return {"id": tid, "item_id": item_id, "name": name, "interval": interval, "next_due": next_due}
+    return {"id": tid, "item_id": item_id, "name": name, "interval": interval, "next_due": next_due, "start_from": anchor.isoformat()}
 
 
-def update_item_task(tid: str, name: str, interval: str, notes=None) -> bool:
+def update_item_task(tid: str, name: str, interval: str, notes=None, start_from=None) -> bool:
+    anchor = date.fromisoformat(start_from) if start_from else date.today()
+    next_due = _next_due_date(anchor, interval)
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE item_tasks SET name = %s, interval = %s, notes = %s WHERE id = %s",
-                (name, interval, notes or None, tid),
+                "UPDATE item_tasks SET name = %s, interval = %s, notes = %s, start_from = %s, next_due = %s WHERE id = %s",
+                (name, interval, notes or None, anchor.isoformat(), next_due, tid),
             )
             return cur.rowcount > 0
 

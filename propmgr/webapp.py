@@ -257,6 +257,7 @@ def create_app() -> Flask:
         vacancies = storage.get_vacancies(prop)
         all_vendors = storage.get_vendors()
         prop_vendors = storage.get_property_vendors(prop)
+        from datetime import date as _date
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
@@ -265,6 +266,7 @@ def create_app() -> Flask:
             rent_history=rent_history, current_rate=current_rate,
             mortgage=mortgage, items=items, shells=shells, vacancies=vacancies,
             all_vendors=all_vendors, prop_vendors=prop_vendors,
+            today=_date.today().isoformat(),
         )
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
@@ -897,6 +899,7 @@ def create_app() -> Flask:
             name=f.get("name", "").strip(),
             interval=f.get("interval", "monthly"),
             notes=f.get("notes", "").strip() or None,
+            start_from=f.get("start_from") or None,
         )
         _audit("add_item_task", "item_task", t["id"], prop=prop,
                details={"name": t["name"], "interval": t["interval"]})
@@ -914,6 +917,7 @@ def create_app() -> Flask:
             name=f.get("name", "").strip(),
             interval=f.get("interval", "monthly"),
             notes=f.get("notes", "").strip() or None,
+            start_from=f.get("start_from") or None,
         ):
             _audit("update_item_task", "item_task", tid, prop=prop,
                    details={"name": f.get("name", "").strip(), "interval": f.get("interval")})

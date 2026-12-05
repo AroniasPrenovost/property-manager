@@ -434,3 +434,7 @@ def init_schema() -> None:
                   END IF;
                 END $$
             """)
+
+            cur.execute(
+                "ALTER TABLE item_tasks ADD COLUMN IF NOT EXISTS start_from TEXT"
+            )

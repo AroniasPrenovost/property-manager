@@ -705,9 +705,6 @@
                 {% if t.last_completed %}<span class="task-last-done">Done <span class="fmt-date" data-due="{{ t.last_completed }}">{{ t.last_completed }}</span></span>{% endif %}
               </div>
               <div class="task-actions">
-                <form method="post" action="{{ url_for('complete_item_task', tid=t.id) }}" style="display:inline">
-                  <button class="btn tonal sm" title="Mark done today">✓ Done</button>
-                </form>
                 <button class="btn sm outlined" onclick="document.getElementById('tedit-{{ t.id }}').toggleAttribute('hidden')">Edit</button>
                 <form method="post" action="{{ url_for('delete_item_task', tid=t.id) }}" style="display:inline">
                   <button class="btn danger sm"
@@ -730,6 +727,7 @@
                     <option value="yearly"    {{ 'selected' if t.interval == 'yearly' }}>Yearly</option>
                   </select>
                 </label>
+                <label>Start from <input type="date" name="start_from" value="{{ t.start_from or t.next_due }}" required></label>
                 <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional">{{ t.notes or '' }}</textarea></label>
                 <div class="actions">
                   <button class="btn primary">Save</button>
@@ -758,6 +756,7 @@
                   <option value="yearly">Yearly</option>
                 </select>
               </label>
+              <label>Start from <input type="date" name="start_from" value="{{ today }}" required></label>
               <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
               <div class="actions">
                 <button class="btn primary">Add reminder</button>
