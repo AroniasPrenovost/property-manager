@@ -132,7 +132,10 @@
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Property Info</h2>
-      <button type="button" class="btn tonal sm" onclick="runAssessorLookup()">Look up assessor data →</button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <button type="button" class="btn tonal sm" onclick="runAssessorLookup()">Look up assessor data →</button>
+        <span style="font-size:11px;color:var(--muted)">County assessors typically update values each Nov/Dec.</span>
+      </div>
     </div>
     <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
       <label class="wide">Street address <input name="address" value="{{ entry.address or '' }}"></label>
