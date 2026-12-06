@@ -41,7 +41,7 @@ def _parse_money(raw) -> float | None:
         return None
 
 
-_VALID_TABS = {"info", "tenants", "mortgage", "receipts", "documents", "items", "vacancy", "vendors"}
+_VALID_TABS = {"info", "tenants", "receipts", "documents", "items", "vacancy", "vendors"}
 
 
 def _back_to_prop(prop, default_tab=None):
@@ -792,7 +792,7 @@ def create_app() -> Flask:
                           details={"lender": f.get("lender"),
                                    "rate": f.get("interest_rate")})
         flash("Mortgage info saved.")
-        return _back_to_prop(prop, "mortgage")
+        return _back_to_prop(prop, "info")
 
     @app.route("/property/<prop>/mortgage/delete", methods=["POST"])
     def delete_mortgage_route(prop):
@@ -801,7 +801,7 @@ def create_app() -> Flask:
             flash("Mortgage info removed.")
         else:
             flash("No mortgage info found.")
-        return _back_to_prop(prop, "mortgage")
+        return _back_to_prop(prop, "info")
 
     # ---- Export ---------------------------------------------------------
     _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
