@@ -1264,16 +1264,28 @@ def create_app() -> Flask:
         except Exception as e:
             return jsonify({"error": f"HUD county list error: {e}"}), 502
 
+        # HUD may return a list directly or {"data": [...]}
+        counties = ldata if isinstance(ldata, list) else (
+            ldata.get("data") if isinstance(ldata, dict) else []
+        ) or []
+
         entity_id = None
-        for c in (ldata.get("data") or []):
-            name = (c.get("county_name") or c.get("areaname") or "").strip()
+        for c in counties:
+            if not isinstance(c, dict):
+                continue
+            name = (c.get("county_name") or c.get("areaname") or
+                    c.get("countyname") or c.get("CountyName") or "").strip()
             if county_name_target.lower() in name.lower():
-                entity_id = c.get("fips_code") or c.get("entityid") or c.get("code") or ""
+                entity_id = (c.get("fips_code") or c.get("entityid") or
+                             c.get("code") or c.get("cbsasub") or "")
                 break
 
         if not entity_id:
-            sample = (ldata.get("data") or [{}])[:1]
-            return jsonify({"error": f"HUD has no entry for '{county_name_target}'. Sample record: {sample}"}), 404
+            sample = counties[:1] if counties else []
+            return jsonify({
+                "error": f"HUD has no entry for '{county_name_target}'.",
+                "debug": {"response_type": type(ldata).__name__, "sample": sample},
+            }), 404
 
         # Step 2: FMR data
         try:
@@ -1283,15 +1295,22 @@ def create_app() -> Flask:
         except Exception as e:
             return jsonify({"error": f"HUD FMR error (entity={entity_id}): {e}"}), 502
 
-        bd = (fdata.get("data") or {}).get("basicdata") or {}
+        # Normalise: response may be {"data":{"basicdata":{...}}} or {"data":[{...}]}
+        fdata_inner = fdata.get("data") if isinstance(fdata, dict) else fdata
+        if isinstance(fdata_inner, list):
+            fdata_inner = fdata_inner[0] if fdata_inner else {}
+        bd = (fdata_inner.get("basicdata") if isinstance(fdata_inner, dict) else None) or {}
+        # Some HUD responses put rent fields directly on fdata_inner
+        if not bd.get("Efficiency") and fdata_inner.get("Efficiency"):
+            bd = fdata_inner
         return jsonify({
-            "area_name": bd.get("area_name") or bd.get("metro_name") or "",
+            "area_name": bd.get("area_name") or bd.get("metro_name") or bd.get("areaname") or "",
             "year": bd.get("year") or "",
-            "efficiency": bd.get("Efficiency"),
-            "one_bedroom": bd.get("One-Bedroom"),
-            "two_bedroom": bd.get("Two-Bedroom"),
-            "three_bedroom": bd.get("Three-Bedroom"),
-            "four_bedroom": bd.get("Four-Bedroom"),
+            "efficiency": bd.get("Efficiency") or bd.get("efficiency"),
+            "one_bedroom": bd.get("One-Bedroom") or bd.get("one_bedroom"),
+            "two_bedroom": bd.get("Two-Bedroom") or bd.get("two_bedroom"),
+            "three_bedroom": bd.get("Three-Bedroom") or bd.get("three_bedroom"),
+            "four_bedroom": bd.get("Four-Bedroom") or bd.get("four_bedroom"),
         })
 
     # ---- Vendors --------------------------------------------------------
