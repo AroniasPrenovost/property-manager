@@ -184,7 +184,7 @@
   <div id="map-overlay-bar">
     <span style="font-size:12px;font-weight:500;color:var(--muted)">Overlays:</span>
     <button id="btn-layer-counties" class="ov-btn" onclick="toggleGeoLayer('counties')" disabled>
-      <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="#6366f1" stroke-width="2.5"/></svg>
+      <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="#dc2626" stroke-width="2.5"/></svg>
       Counties
     </button>
     <button id="btn-layer-cities" class="ov-btn" onclick="toggleGeoLayer('cities')" disabled>
@@ -472,7 +472,7 @@
   function _loadBoundaries() {
     _loadGeoLayer(
       _COUNTY_URL,
-      { color: '#4f46e5', weight: 3.5, fillOpacity: 0.08, fillColor: '#4f46e5', opacity: 1 },
+      { color: '#dc2626', weight: 3.5, fillOpacity: 0.06, fillColor: '#dc2626', opacity: 1 },
       function(n) { return n + ' County'; },
       'btn-layer-counties',
       function(l) { _countyLayer = l; }
