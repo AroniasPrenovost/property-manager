@@ -284,6 +284,9 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS monthly_hoa NUMERIC(10,2)"
             )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS parcel_number TEXT"
+            )
 
             # ----------------------------------------------------------------
             # FK constraint migrations — idempotent, cleans orphans first so

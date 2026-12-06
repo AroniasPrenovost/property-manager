@@ -106,6 +106,7 @@ def load_registry() -> dict:
                     "lease_end":           r["lease_end"],
                     "annual_property_tax": float(r["annual_property_tax"]) if r["annual_property_tax"] is not None else None,
                     "monthly_hoa":         float(r["monthly_hoa"]) if r["monthly_hoa"] is not None else None,
+                    "parcel_number":       r["parcel_number"],
                 }
                 for r in cur.fetchall()
             }
@@ -142,7 +143,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa"
+_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number"
 
 
 def get_property(number: str) -> dict | None:
@@ -182,7 +183,8 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                     security_deposit=None, lease_start=None, lease_end=None,
                     lease_type=None, shell_id=None,
                     lat=None, lng=None,
-                    annual_property_tax=None, monthly_hoa=None) -> dict:
+                    annual_property_tax=None, monthly_hoa=None,
+                    parcel_number=None) -> dict:
     number = str(number)
     address_changed = any(v is not None for v in [address, city, state, zip])
     with db.get_conn() as conn:
@@ -208,7 +210,8 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
             # Numeric columns
             for col, val in [("security_deposit", security_deposit),
                               ("annual_property_tax", annual_property_tax),
-                              ("monthly_hoa", monthly_hoa)]:
+                              ("monthly_hoa", monthly_hoa),
+                              ("parcel_number", parcel_number)]:
                 if val is not None:
                     cur.execute(
                         f"UPDATE properties SET {col} = %s WHERE number = %s",

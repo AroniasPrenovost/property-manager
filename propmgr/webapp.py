@@ -712,6 +712,8 @@ def create_app() -> Flask:
                     kwargs[field] = float(raw) if raw else None
                 except ValueError:
                     pass
+        if "parcel_number" in f:
+            kwargs["parcel_number"] = f.get("parcel_number") or None
         storage.update_property(prop, **kwargs)
         _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})
@@ -1096,6 +1098,102 @@ def create_app() -> Flask:
     @app.route("/health")
     def health():
         return {"status": "ok"}
+
+    # ---- Assessor lookup ------------------------------------------------
+    @app.route("/property/<prop>/assessor-lookup")
+    def assessor_lookup(prop):
+        import urllib.request as _ur, urllib.parse as _up
+        entry = storage.get_property(prop) or {}
+        address = (entry.get("address") or "").strip()
+        city    = (entry.get("city") or "").strip().lower()
+        lat, lng = entry.get("lat"), entry.get("lng")
+
+        if not address:
+            return jsonify({"error": "No address stored for this property."}), 400
+
+        PIERCE = {"tacoma","puyallup","lakewood","gig harbor","university place",
+                  "fife","sumner","bonney lake","buckley","ruston","fircrest",
+                  "steilacoom","dupont","milton","orting","eatonville"}
+        KING   = {"seattle","bellevue","redmond","kirkland","renton","kent",
+                  "sammamish","issaquah","mercer island","shoreline","burien",
+                  "tukwila","des moines","seatac","sea-tac","newcastle",
+                  "covington","maple valley","bothell","kenmore","woodinville","duvall"}
+
+        if city in PIERCE:
+            county = "pierce"
+        elif city in KING:
+            county = "king"
+        else:
+            return jsonify({"error": f'County not detected for "{city}". King and Pierce counties are currently supported.'}), 400
+
+        # Build LIKE pattern: "1127 North Oakes Street" → "1127%OAKES%"
+        DIRS = {"N","S","E","W","NE","NW","SE","SW",
+                "NORTH","SOUTH","EAST","WEST","NORTHEAST","NORTHWEST","SOUTHEAST","SOUTHWEST"}
+        SFXS = {"ST","AVE","DR","RD","BLVD","CT","WAY","PL","LN","CIR","HWY","PKWY",
+                "STREET","AVENUE","DRIVE","ROAD","BOULEVARD","COURT","LANE","CIRCLE","PLACE","HIGHWAY"}
+        parts = address.upper().split()
+        num   = parts[0] if parts else ""
+        words = [p for p in parts[1:] if p not in DIRS and p not in SFXS]
+
+        if county == "pierce":
+            if not num or not words:
+                return jsonify({"error": "Could not parse address."}), 400
+            where  = f"Site_Address LIKE '{num}%{words[0]}%'"
+            url    = "https://services2.arcgis.com/1UvBaQ5y1ubjUPmd/arcgis/rest/services/Tax_Parcels/FeatureServer/0/query"
+            params = _up.urlencode({
+                "where": where,
+                "outFields": "TaxParcelNumber,Site_Address,Land_Value,Improvement_Value,"
+                             "Taxable_Value,Land_Acres,Landuse_Description,Tax_Area_Code,Latitude,Longitude",
+                "f": "json", "resultRecordCount": 3,
+            })
+            try:
+                req = _ur.Request(f"{url}?{params}", headers={"User-Agent": "PropertyManager/1.0"})
+                with _ur.urlopen(req, timeout=10) as r:
+                    data = json.loads(r.read())
+            except Exception as e:
+                return jsonify({"error": f"Pierce County API error: {e}"}), 502
+            features = data.get("features") or []
+            if not features:
+                return jsonify({"error": f'No parcel found for "{address}" in Pierce County.'}), 404
+            a = features[0]["attributes"]
+            return jsonify({
+                "county": "Pierce", "parcel_number": a.get("TaxParcelNumber"),
+                "site_address": a.get("Site_Address"),
+                "land_value": a.get("Land_Value"),
+                "improvement_value": a.get("Improvement_Value"),
+                "taxable_value": a.get("Taxable_Value"),
+                "land_acres": a.get("Land_Acres"),
+                "land_use": a.get("Landuse_Description"),
+                "tax_area_code": a.get("Tax_Area_Code"),
+                "lat": a.get("Latitude"), "lng": a.get("Longitude"),
+            })
+
+        else:  # king
+            if not lat or not lng:
+                return jsonify({"error": "King County lookup requires stored coordinates. Save the property first to auto-detect them."}), 400
+            url    = "https://gismaps.kingcounty.gov/arcgis/rest/services/Property/KingCo_Parcels/MapServer/0/query"
+            params = _up.urlencode({
+                "geometry": json.dumps({"x": lng, "y": lat}),
+                "geometryType": "esriGeometryPoint", "inSR": "4326",
+                "spatialRel": "esriSpatialRelIntersects",
+                "outFields": "PIN,MAJOR,MINOR", "f": "json",
+            })
+            try:
+                req = _ur.Request(f"{url}?{params}", headers={"User-Agent": "PropertyManager/1.0"})
+                with _ur.urlopen(req, timeout=10) as r:
+                    data = json.loads(r.read())
+            except Exception as e:
+                return jsonify({"error": f"King County API error: {e}"}), 502
+            features = data.get("features") or []
+            if not features:
+                return jsonify({"error": "No parcel found at stored coordinates in King County."}), 404
+            a = features[0]["attributes"]
+            pin = a.get("PIN") or ""
+            return jsonify({
+                "county": "King", "parcel_number": pin,
+                "note": "King County doesn't expose assessed values in the public GIS layer.",
+                "ereal_url": f"https://blue.kingcounty.com/Assessor/eRealProperty/Detail.aspx?ParcelNbr={pin}",
+            })
 
     # ---- Vendors --------------------------------------------------------
     @app.route("/vendors")
