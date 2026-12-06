@@ -42,12 +42,12 @@
 
 <!-- ── OVERVIEW BENTO ─────────────────────────────────────── -->
 <div class="prop-overview">
-  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
+  <button class="overview-tile" onclick="switchTab('rental')" title="Go to Tenants">
     <span>Monthly Rent</span>
     <strong>{% if current_rate %}{{ current_rate.monthly_amount | money }}{% else %}—{% endif %}</strong>
     <small>{% if current_rate %}eff. {{ current_rate.effective_date }}{% else %}not set{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
+  <button class="overview-tile" onclick="switchTab('rental')" title="Go to Tenants">
     <span>Tenants</span>
     <strong>{{ tenants | length if tenants else '—' }}</strong>
     <small>{% if tenants %}{{ tenants | map(attribute='name') | select | join(', ') | truncate(28, True) }}{% else %}none added{% endif %}</small>
@@ -57,7 +57,7 @@
     <strong>{% if mortgage and mortgage.monthly_payment %}{{ mortgage.monthly_payment | money }}{% else %}—{% endif %}</strong>
     <small>{% if mortgage and mortgage.lender %}{{ mortgage.lender }}{% else %}not set{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
+  <button class="overview-tile" onclick="switchTab('rental')" title="Go to Tenants">
     <span>Lease</span>
     <strong>{{ entry.lease_type or '—' }}</strong>
     <small>{% if entry.lease_end %}ends {{ entry.lease_end }}{% elif entry.lease_start %}started {{ entry.lease_start }}{% else %}no dates set{% endif %}</small>
@@ -70,7 +70,7 @@
   </button>
   {% endif %}
   {% if entry.security_deposit %}
-  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
+  <button class="overview-tile" onclick="switchTab('rental')" title="Go to Tenants">
     <span>Security Deposit</span>
     <strong>{{ entry.security_deposit | money }}</strong>
     <small>on file</small>
@@ -95,7 +95,7 @@
 <!-- ── TABS ───────────────────────────────────────────────── -->
 <div class="rtab-bar" role="tablist" aria-label="Property sections">
   <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-rental"  data-tab="rental"  aria-controls="tab-rental"  aria-selected="false" onclick="switchTab('rental')">Rental{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts"  data-tab="receipts"  aria-controls="tab-receipts"  aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-documents" data-tab="documents" aria-controls="tab-documents" aria-selected="false" onclick="switchTab('documents')">Documents</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
@@ -240,7 +240,7 @@
 </div><!-- /tab-info -->
 
 <!-- ══ TAB: TENANTS / LEASE / RENT ══════════════════════════ -->
-<div class="tab-panel" id="tab-tenants" role="tabpanel" aria-labelledby="tab-btn-tenants" tabindex="0" hidden>
+<div class="tab-panel" id="tab-rental" role="tabpanel" aria-labelledby="tab-btn-rental" tabindex="0" hidden>
 
   <div class="detail-section" id="tenants">
     <div class="detail-section-head">
@@ -389,6 +389,16 @@
   </div>
 
   <div class="detail-section">
+    <div class="detail-section-head"><h2>HUD Fair Market Rents</h2></div>
+    <div id="fmr-result" hidden>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px">HUD FMR · <span id="fmr-area"></span></p>
+      <div id="fmr-grid" class="mort-grid"></div>
+    </div>
+    <div id="fmr-error" hidden style="font-size:13px;color:var(--danger)"></div>
+    <div id="fmr-loading" style="font-size:13px;color:var(--muted)">Loading…</div>
+  </div>
+
+  <div class="detail-section">
     <div class="detail-section-head">
       <h2>Rent Ledger — {{ year }}</h2>
     </div>
@@ -438,17 +448,8 @@
     </div>
   </div>
 
-  <div class="detail-section">
-    <div class="detail-section-head"><h2 style="font-size:14px">HUD Fair Market Rents</h2></div>
-    <div id="fmr-result" hidden>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:10px">HUD FMR · <span id="fmr-area"></span></p>
-      <div id="fmr-grid" class="mort-grid"></div>
-    </div>
-    <div id="fmr-error" hidden style="font-size:13px;color:var(--danger)"></div>
-    <div id="fmr-loading" style="font-size:13px;color:var(--muted)">Loading…</div>
-  </div>
 
-</div><!-- /tab-tenants -->
+</div><!-- /tab-rental -->
 
 
 <!-- ══ TAB: RECEIPTS ════════════════════════════════════════ -->
@@ -635,7 +636,7 @@ function toggleVacancy(id) {
 // Activate correct tab on load (hash or default to info)
 (function() {
   const hash = location.hash.slice(1);
-  switchTab(['info','tenants','receipts','documents','vendors','items'].includes(hash) ? hash : 'info');
+  switchTab(['info','rental','receipts','documents','vendors','items'].includes(hash) ? hash : 'info');
 })();
 
 // Inject active tab into every form submit so the server can redirect back to it
