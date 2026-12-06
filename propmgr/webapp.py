@@ -1206,7 +1206,7 @@ def create_app() -> Flask:
     # Trust Railway's (and any other single-hop) reverse proxy so that
     # request.scheme, request.remote_addr, etc. are correct.
     from werkzeug.middleware.proxy_fix import ProxyFix
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     return app
 
