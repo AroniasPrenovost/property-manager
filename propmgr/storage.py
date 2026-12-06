@@ -143,7 +143,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number"
+_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number, assessed_land_value, assessed_improvement_value, assessed_taxable_value, land_acres"
 
 
 def get_property(number: str) -> dict | None:
@@ -184,7 +184,9 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                     lease_type=None, shell_id=None,
                     lat=None, lng=None,
                     annual_property_tax=None, monthly_hoa=None,
-                    parcel_number=None) -> dict:
+                    parcel_number=None,
+                    assessed_land_value=None, assessed_improvement_value=None,
+                    assessed_taxable_value=None, land_acres=None) -> dict:
     number = str(number)
     address_changed = any(v is not None for v in [address, city, state, zip])
     with db.get_conn() as conn:
@@ -207,11 +209,15 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                         f"UPDATE properties SET {col} = %s WHERE number = %s",
                         (val or None, number),
                     )
-            # Numeric columns
+            # Numeric / text columns
             for col, val in [("security_deposit", security_deposit),
                               ("annual_property_tax", annual_property_tax),
                               ("monthly_hoa", monthly_hoa),
-                              ("parcel_number", parcel_number)]:
+                              ("parcel_number", parcel_number),
+                              ("assessed_land_value", assessed_land_value),
+                              ("assessed_improvement_value", assessed_improvement_value),
+                              ("assessed_taxable_value", assessed_taxable_value),
+                              ("land_acres", land_acres)]:
                 if val is not None:
                     cur.execute(
                         f"UPDATE properties SET {col} = %s WHERE number = %s",

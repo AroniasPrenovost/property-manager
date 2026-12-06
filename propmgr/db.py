@@ -287,6 +287,18 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS parcel_number TEXT"
             )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS assessed_land_value NUMERIC(14,2)"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS assessed_improvement_value NUMERIC(14,2)"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS assessed_taxable_value NUMERIC(14,2)"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS land_acres NUMERIC(10,4)"
+            )
 
             # ----------------------------------------------------------------
             # FK constraint migrations — idempotent, cleans orphans first so

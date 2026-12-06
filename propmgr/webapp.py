@@ -6,8 +6,8 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from threading import Lock
 
-from flask import (Flask, abort, flash, redirect, render_template, request,
-                   send_file, send_from_directory, session, url_for)
+from flask import (Flask, abort, flash, jsonify, redirect, render_template,
+                   request, send_file, send_from_directory, session, url_for)
 
 from . import config, db, export_excel, storage
 
@@ -714,6 +714,14 @@ def create_app() -> Flask:
                     pass
         if "parcel_number" in f:
             kwargs["parcel_number"] = f.get("parcel_number") or None
+        for field in ("assessed_land_value", "assessed_improvement_value",
+                      "assessed_taxable_value", "land_acres"):
+            if field in f:
+                raw = (f.get(field) or "").strip()
+                try:
+                    kwargs[field] = float(raw) if raw else None
+                except ValueError:
+                    pass
         storage.update_property(prop, **kwargs)
         _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})

@@ -80,6 +80,13 @@
     <small>per month</small>
   </button>
   {% endif %}
+  {% if entry.assessed_taxable_value %}
+  <button class="overview-tile" onclick="switchTab('info')" title="Go to Info">
+    <span>Assessed Value</span>
+    <strong>{{ entry.assessed_taxable_value | money }}</strong>
+    <small>taxable</small>
+  </button>
+  {% endif %}
 </div>
 
 <!-- ── TABS ───────────────────────────────────────────────── -->
@@ -116,10 +123,14 @@
           <input type="hidden" name="zip"     value="{{ entry.zip or '' }}">
           <input type="hidden" name="owner"   value="{{ entry.owner or '' }}">
           <input type="hidden" name="status"  value="{{ entry.status or '' }}">
-          <input type="hidden" name="parcel_number" id="save-parcel-number">
-          <input type="hidden" name="lat"  id="save-lat">
-          <input type="hidden" name="lng"  id="save-lng">
-          <button class="btn primary" type="submit">Save parcel # + coordinates</button>
+          <input type="hidden" name="parcel_number"              id="save-parcel-number">
+          <input type="hidden" name="lat"                        id="save-lat">
+          <input type="hidden" name="lng"                        id="save-lng">
+          <input type="hidden" name="assessed_land_value"        id="save-land-value">
+          <input type="hidden" name="assessed_improvement_value" id="save-improvement-value">
+          <input type="hidden" name="assessed_taxable_value"     id="save-taxable-value">
+          <input type="hidden" name="land_acres"                 id="save-land-acres">
+          <button class="btn primary" type="submit">Save assessor data</button>
         </form>
         <a id="assessor-ereal-link" href="#" target="_blank" rel="noopener" class="btn outlined" hidden>Open eReal Property →</a>
         <button type="button" class="btn" onclick="document.getElementById('assessor-panel').setAttribute('hidden','')">Dismiss</button>
@@ -168,9 +179,6 @@
         <input name="monthly_hoa" type="number" step="0.01" min="0"
                value="{{ entry.monthly_hoa or '' }}" placeholder="e.g. 350">
       </label>
-      <label>Parcel number <span class="hint">from county assessor</span>
-        <input name="parcel_number" value="{{ entry.parcel_number or '' }}" placeholder="e.g. 2745003740">
-      </label>
       <div class="fields-subgroup">
         <label>Latitude <input name="lat" type="number" step="any" value="{{ entry.lat or '' }}" placeholder="auto-detected" style="max-width:160px"></label>
         <label>Longitude <input name="lng" type="number" step="any" value="{{ entry.lng or '' }}" placeholder="auto-detected" style="max-width:160px"></label>
@@ -178,6 +186,20 @@
       </div>
       <div class="actions"><button class="btn primary">Save</button></div>
     </form>
+
+    {% if entry.parcel_number or entry.assessed_taxable_value %}
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--outline-2)">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Assessor Data <span style="font-weight:400;text-transform:none;letter-spacing:0">— use button above to refresh</span></div>
+      <div class="mort-grid">
+        {% if entry.parcel_number %}<div class="mort-stat"><span>Parcel #</span><strong>{{ entry.parcel_number }}</strong></div>{% endif %}
+        {% if entry.assessed_taxable_value %}<div class="mort-stat"><span>Taxable Value</span><strong>{{ entry.assessed_taxable_value | money }}</strong></div>{% endif %}
+        {% if entry.assessed_land_value %}<div class="mort-stat"><span>Land Value</span><strong>{{ entry.assessed_land_value | money }}</strong></div>{% endif %}
+        {% if entry.assessed_improvement_value %}<div class="mort-stat"><span>Improvement Value</span><strong>{{ entry.assessed_improvement_value | money }}</strong></div>{% endif %}
+        {% if entry.land_acres %}<div class="mort-stat"><span>Lot Size</span><strong>{{ '%.4f'|format(entry.land_acres|float) }} ac</strong></div>{% endif %}
+        {% if entry.lat and entry.lng %}<div class="mort-stat"><span>Coordinates</span><strong style="font-size:12px">{{ '%.5f'|format(entry.lat|float) }}, {{ '%.5f'|format(entry.lng|float) }}</strong></div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
   </div>
 
 </div><!-- /tab-info -->
@@ -785,9 +807,13 @@ function runAssessorLookup() {
       note.textContent = d.note || '';
 
       // Pre-fill save form hidden fields
-      if (d.parcel_number) document.getElementById('save-parcel-number').value = d.parcel_number;
-      if (d.lat)           document.getElementById('save-lat').value = d.lat;
-      if (d.lng)           document.getElementById('save-lng').value = d.lng;
+      document.getElementById('save-parcel-number').value      = d.parcel_number  || '';
+      document.getElementById('save-lat').value                = d.lat            != null ? d.lat  : '';
+      document.getElementById('save-lng').value                = d.lng            != null ? d.lng  : '';
+      document.getElementById('save-land-value').value         = d.land_value     != null ? d.land_value        : '';
+      document.getElementById('save-improvement-value').value  = d.improvement_value != null ? d.improvement_value : '';
+      document.getElementById('save-taxable-value').value      = d.taxable_value  != null ? d.taxable_value     : '';
+      document.getElementById('save-land-acres').value         = d.land_acres     != null ? d.land_acres        : '';
 
       // King County eReal link
       var eLink = document.getElementById('assessor-ereal-link');
