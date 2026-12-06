@@ -18,21 +18,31 @@
     </h1>
     <p class="sub">{{ full_addr or 'No address set' }}{% if entry.owner %} · {{ entry.owner }}{% endif %}{% if entry.shell_id and shells %}{%- set shell = shells | selectattr('id', 'equalto', entry.shell_id) | first -%}{% if shell %} · <span style="color:var(--primary-on-tonal);font-weight:600">{{ shell.name }}</span>{% endif %}{% endif %}</p>
   </div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <form method="get" class="inline" style="margin:0">
-      <label style="font-size:13px;color:var(--muted)">Year
-        <select name="year" onchange="this.form.submit()">
+  <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+    <form method="get" style="margin:0">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)">Year</span>
+        <select name="year" onchange="this.form.submit()" style="width:auto;min-width:80px">
           {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
         </select>
-      </label>
+      </div>
     </form>
-    <a class="btn" href="{{ url_for('export_data') }}?prop={{ prop }}&year={{ year }}&datasets=receipts&datasets=rent&datasets=items">⬇ Export</a>
+    <a class="btn" href="{{ url_for('export_data') }}?prop={{ prop }}&year={{ year }}&datasets=receipts&datasets=rent&datasets=items" style="display:inline-flex;align-items:center;gap:6px">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="14" height="14" rx="2" fill="#217346"/>
+        <path d="M2.2 3.5 4.3 7 2.2 10.5h1.3L5 8.4l1.5 2.1H7.8L5.7 7l2.1-3.5H6.5L5 5.6 3.5 3.5H2.2Z" fill="white"/>
+        <rect x="8.5" y="3.5" width="3" height="1" rx=".4" fill="white" opacity=".85"/>
+        <rect x="8.5" y="6.5" width="3" height="1" rx=".4" fill="white" opacity=".85"/>
+        <rect x="8.5" y="9.5" width="3" height="1" rx=".4" fill="white" opacity=".85"/>
+      </svg>
+      Export
+    </a>
   </div>
 </div>
 
 <!-- ── OVERVIEW BENTO ─────────────────────────────────────── -->
 <div class="prop-overview">
-  <button class="overview-tile" onclick="switchTab('rent')" title="Go to Rent tab">
+  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
     <span>Monthly Rent</span>
     <strong>{% if current_rate %}{{ current_rate.monthly_amount | money }}{% else %}—{% endif %}</strong>
     <small>{% if current_rate %}eff. {{ current_rate.effective_date }}{% else %}not set{% endif %}</small>
@@ -42,12 +52,12 @@
     <strong>{{ tenants | length if tenants else '—' }}</strong>
     <small>{% if tenants %}{{ tenants | map(attribute='name') | select | join(', ') | truncate(28, True) }}{% else %}none added{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="switchTab('mortgage')" title="Go to Mortgage">
+  <button class="overview-tile" onclick="switchTab('info')" title="Go to Info">
     <span>Mortgage P&amp;I</span>
     <strong>{% if mortgage and mortgage.monthly_payment %}{{ mortgage.monthly_payment | money }}{% else %}—{% endif %}</strong>
     <small>{% if mortgage and mortgage.lender %}{{ mortgage.lender }}{% else %}not set{% endif %}</small>
   </button>
-  <button class="overview-tile" onclick="switchTab('lease')" title="Go to Lease">
+  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
     <span>Lease</span>
     <strong>{{ entry.lease_type or '—' }}</strong>
     <small>{% if entry.lease_end %}ends {{ entry.lease_end }}{% elif entry.lease_start %}started {{ entry.lease_start }}{% else %}no dates set{% endif %}</small>
@@ -60,7 +70,7 @@
   </button>
   {% endif %}
   {% if entry.security_deposit %}
-  <button class="overview-tile" onclick="switchTab('lease')" title="Go to Lease">
+  <button class="overview-tile" onclick="switchTab('tenants')" title="Go to Tenants">
     <span>Security Deposit</span>
     <strong>{{ entry.security_deposit | money }}</strong>
     <small>on file</small>
@@ -88,7 +98,6 @@
   <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts"  data-tab="receipts"  aria-controls="tab-receipts"  aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-documents" data-tab="documents" aria-controls="tab-documents" aria-selected="false" onclick="switchTab('documents')">Documents</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-vacancy"   data-tab="vacancy"   aria-controls="tab-vacancy"   aria-selected="false" onclick="switchTab('vacancy')">Vacancy</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
 </div>
@@ -541,75 +550,6 @@
   </div>
 </div><!-- /tab-items -->
 
-<!-- ══ TAB: VACANCY ══════════════════════════════════════════ -->
-<div class="tab-panel" id="tab-vacancy" role="tabpanel" aria-labelledby="tab-btn-vacancy" tabindex="0" hidden>
-
-  <div class="detail-section" id="vacancy">
-    <div class="detail-section-head">
-      <h2>Vacancy</h2>
-      <button class="btn tonal sm"
-              onclick="document.getElementById('add-vacancy-form').toggleAttribute('hidden')">
-        + Log vacancy
-      </button>
-    </div>
-
-    <div id="add-vacancy-form" hidden class="inline-form-panel">
-      <form method="post" action="{{ url_for('add_vacancy', prop=prop) }}" class="fields">
-        <label>Start date <input name="start_date" type="date" required></label>
-        <label>End date <input name="end_date" type="date" placeholder="leave blank if ongoing"></label>
-        <label class="wide">Notes <textarea name="notes" rows="3" placeholder="Reason, plans, etc."></textarea></label>
-        <div class="actions">
-          <button class="btn primary">Add</button>
-          <button type="button" class="btn outlined"
-                  onclick="document.getElementById('add-vacancy-form').setAttribute('hidden','')">Cancel</button>
-        </div>
-      </form>
-    </div>
-
-    {% if vacancies %}
-    <table class="grid" style="margin-top:8px">
-      <thead>
-        <tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Duration</th><th scope="col">Notes</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
-      </thead>
-      <tbody>
-        {% for v in vacancies %}
-        <tr id="vr-{{ v.id }}">
-          <td style="white-space:nowrap">{{ v.start_date | fmt_date }}</td>
-          <td style="white-space:nowrap">{{ v.end_date | fmt_date if v.end_date else '<span style="color:var(--warn-fg);font-weight:600">Ongoing</span>' | safe }}</td>
-          <td style="white-space:nowrap;color:var(--muted);font-size:13px">
-            {% if v.duration_days is not none %}{{ v.duration_days }} days{% else %}—{% endif %}
-          </td>
-          <td style="font-size:13px;color:var(--muted)">{{ v.notes or '—' }}</td>
-          <td style="text-align:right;white-space:nowrap">
-            <button class="btn sm outlined" onclick="toggleVacancy('{{ v.id }}')">Edit</button>
-          </td>
-        </tr>
-        <tr id="ve-{{ v.id }}" hidden>
-          <td colspan="5" style="padding:12px 0">
-            <form method="post" action="{{ url_for('update_vacancy', vid=v.id) }}" class="fields">
-              <label>Start date <input name="start_date" type="date" value="{{ v.start_date }}" required></label>
-              <label>End date <input name="end_date" type="date" value="{{ v.end_date or '' }}"></label>
-              <label class="wide">Notes <textarea name="notes" rows="3">{{ v.notes or '' }}</textarea></label>
-              <div class="actions">
-                <button class="btn primary">Save</button>
-                <button type="button" class="btn outlined" onclick="toggleVacancy('{{ v.id }}')">Cancel</button>
-                <button class="btn danger" style="margin-left:auto"
-                        formaction="{{ url_for('delete_vacancy', vid=v.id) }}"
-                        formmethod="post"
-                        onclick="return confirm('Remove this vacancy period?')">Delete</button>
-              </div>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="empty">No vacancy periods logged.</p>
-    {% endif %}
-  </div>
-
-</div><!-- /tab-vacancy -->
 
 <script>
 var _fmt = new Intl.DateTimeFormat(undefined, {
@@ -692,7 +632,7 @@ function toggleVacancy(id) {
 // Activate correct tab on load (hash or default to info)
 (function() {
   const hash = location.hash.slice(1);
-  switchTab(['info','tenants','lease','rent','receipts','vendors','items','vacancy','mortgage'].includes(hash) ? hash : 'info');
+  switchTab(['info','tenants','receipts','documents','vendors','items'].includes(hash) ? hash : 'info');
 })();
 
 // Inject active tab into every form submit so the server can redirect back to it

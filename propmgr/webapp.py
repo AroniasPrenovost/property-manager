@@ -41,7 +41,7 @@ def _parse_money(raw) -> float | None:
         return None
 
 
-_VALID_TABS = {"info", "tenants", "receipts", "documents", "items", "vacancy", "vendors"}
+_VALID_TABS = {"info", "tenants", "receipts", "documents", "items", "vendors"}
 
 
 def _back_to_prop(prop, default_tab=None):
