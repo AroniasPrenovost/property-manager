@@ -17,6 +17,26 @@
     font-weight: 700;
     font-size: 13px;
   }
+  .leaflet-tooltip.map-geo-tip {
+    background: rgba(255,255,255,.95);
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 3px 9px;
+    font: 12px/1.4 system-ui, sans-serif;
+    color: #0f172a;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    pointer-events: none;
+  }
+  #map-overlay-bar { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  #map-overlay-bar .ov-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 10px; border-radius:6px; border:1px solid var(--outline-2);
+    background:var(--surface); font-size:12px; font-weight:500; cursor:pointer;
+    color:var(--ink); opacity:0.5; transition:opacity .15s;
+  }
+  #map-overlay-bar .ov-btn.ready  { opacity:1; }
+  #map-overlay-bar .ov-btn.off    { opacity:0.4; }
+  #map-overlay-bar .ov-btn:disabled { cursor:default; opacity:.3; }
 </style>
 {% endblock %}
 {% block content %}
@@ -161,6 +181,17 @@
 
 <!-- Map view -->
 <div id="prop-map-view" hidden>
+  <div id="map-overlay-bar">
+    <span style="font-size:12px;font-weight:500;color:var(--muted)">Overlays:</span>
+    <button id="btn-layer-counties" class="ov-btn" onclick="toggleGeoLayer('counties')" disabled>
+      <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="#6366f1" stroke-width="2.5"/></svg>
+      Counties
+    </button>
+    <button id="btn-layer-cities" class="ov-btn" onclick="toggleGeoLayer('cities')" disabled>
+      <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="4,3"/></svg>
+      Cities
+    </button>
+  </div>
   <div id="prop-map" style="height:520px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--outline-2)"></div>
   <p id="map-no-coords" style="display:none;font-size:13px;color:var(--muted);margin-top:10px;text-align:center">
     No properties have coordinates yet. Open a property → Info tab to let the app auto-detect them, or enter coordinates manually.
@@ -402,7 +433,71 @@
       return div;
     };
     legend.addTo(_map);
+    _loadBoundaries();
   }
+
+  // ── Census Bureau TIGERweb boundary overlays (WA state, FIPS 53) ──
+  var _TIGER = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/';
+  var _COUNTY_URL = _TIGER + 'State_County/MapServer/1/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
+  var _CITY_URL   = _TIGER + 'Places_CouSub_ConCity_SubMCD/MapServer/4/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
+
+  var _countyLayer = null;
+  var _cityLayer   = null;
+
+  function _loadGeoLayer(url, style, tooltipFn, btnId, onLoad) {
+    fetch(url)
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(data) {
+        var layer = L.geoJSON(data, {
+          style: style,
+          onEachFeature: function(feat, l) {
+            var name = feat.properties && (feat.properties.NAME || feat.properties.name);
+            if (name) l.bindTooltip(tooltipFn(name), { sticky: true, className: 'map-geo-tip' });
+          }
+        }).addTo(_map);
+        onLoad(layer);
+        var btn = document.getElementById(btnId);
+        if (btn) { btn.disabled = false; btn.classList.add('ready'); }
+      })
+      .catch(function(e) {
+        console.warn('Boundary layer failed (' + btnId + '):', e);
+        var btn = document.getElementById(btnId);
+        if (btn) { btn.title = 'Boundary data unavailable'; }
+      });
+  }
+
+  function _loadBoundaries() {
+    _loadGeoLayer(
+      _COUNTY_URL,
+      { color: '#6366f1', weight: 2, fillOpacity: 0.04, fillColor: '#6366f1', opacity: 0.75 },
+      function(n) { return n + ' County'; },
+      'btn-layer-counties',
+      function(l) { _countyLayer = l; }
+    );
+    _loadGeoLayer(
+      _CITY_URL,
+      { color: '#0ea5e9', weight: 1.5, fillOpacity: 0, opacity: 0.7, dashArray: '5,5' },
+      function(n) { return n; },
+      'btn-layer-cities',
+      function(l) { _cityLayer = l; }
+    );
+  }
+
+  window.toggleGeoLayer = function(which) {
+    var layer = which === 'counties' ? _countyLayer : _cityLayer;
+    var btn   = document.getElementById('btn-layer-' + which);
+    if (!layer || !btn) return;
+    if (_map.hasLayer(layer)) {
+      _map.removeLayer(layer);
+      btn.classList.add('off');
+    } else {
+      _map.addLayer(layer);
+      btn.classList.remove('off');
+    }
+  };
 
   window.setView = function(mode) {
     var cards = document.getElementById('prop-cards-view');
