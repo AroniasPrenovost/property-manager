@@ -267,25 +267,55 @@
     {% for num, info in props %}
     {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
     {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
+    {%- set rent_info = rent_this_month.get(num) -%}
+    {%- if num in rent_tracked %}
+      {%- if rent_info %}
+        {%- set rent_label = 'Late' if rent_info.late else 'Paid' -%}
+        {%- set rent_color = '#d97706' if rent_info.late else '#16a34a' -%}
+      {%- elif day_of_month <= 5 %}
+        {%- set rent_label = 'Due' -%}{%- set rent_color = '#64748b' -%}
+      {%- else %}
+        {%- set rent_label = 'Past Due' -%}{%- set rent_color = '#dc2626' -%}
+      {%- endif %}
+    {%- else %}
+      {%- set rent_label = '' -%}{%- set rent_color = '' -%}
+    {%- endif %}
     {
-      num:    {{ num | tojson }},
-      addr:   {{ full_addr | tojson }},
-      status: {{ (info.status or '') | tojson }},
-      lat:    {{ info.lat | tojson }},
-      lng:    {{ info.lng | tojson }},
-      url:    {{ url_for('property_detail', prop=num) | tojson }}
+      num:       {{ num | tojson }},
+      addr:      {{ full_addr | tojson }},
+      owner:     {{ (info.owner or '') | tojson }},
+      status:    {{ (info.status or '') | tojson }},
+      rentLabel: {{ rent_label | tojson }},
+      rentColor: {{ rent_color | tojson }},
+      count:     {{ counts.get(num, 0) | tojson }},
+      lat:       {{ info.lat | tojson }},
+      lng:       {{ info.lng | tojson }},
+      url:       {{ url_for('property_detail', prop=num) | tojson }}
     }{{ ',' if not loop.last }}
     {% endfor %}
   ];
 
-  var STATUS_COLORS = {
-    rented:              '#22c55e',
-    vacant:              '#f59e0b',
-    owner_occupied:      '#3b82f6',
-    late_on_rent:        '#f97316',
-    notice_14:           '#ef4444',
-    eviction_in_progress:'#ef4444'
+  var STATUS_META = {
+    rented:               { color: '#16a34a', label: 'Rented' },
+    owner_occupied:       { color: '#7c3aed', label: 'Owner-Occupied' },
+    vacant:               { color: '#94a3b8', label: 'Vacant' },
+    late_on_rent:         { color: '#d97706', label: 'Late on Rent' },
+    notice_14:            { color: '#ea580c', label: '14-Day Notice' },
+    eviction_in_progress: { color: '#dc2626', label: 'Eviction' }
   };
+  var DEFAULT_COLOR = '#64748b';
+
+  var HOUSE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
+
+  function _makeIcon(color) {
+    return L.divIcon({
+      html: '<div class="map-home-pin" style="background:' + color + '">' + HOUSE_SVG + '</div>',
+      className: '',
+      iconSize:   [32, 38],
+      iconAnchor: [16, 38],
+      popupAnchor:[0, -40]
+    });
+  }
 
   var _map = null;
 
@@ -308,31 +338,46 @@
     }
 
     withCoords.forEach(function(p) {
-      var color  = STATUS_COLORS[p.status] || '#6b7280';
-      var marker = L.circleMarker([p.lat, p.lng], {
-        radius:      9,
-        fillColor:   color,
-        color:       '#fff',
-        weight:      2,
-        opacity:     1,
-        fillOpacity: 0.9
-      }).addTo(_map);
+      var meta   = STATUS_META[p.status] || { color: DEFAULT_COLOR, label: 'No status' };
+      var marker = L.marker([p.lat, p.lng], { icon: _makeIcon(meta.color) }).addTo(_map);
 
-      var label   = p.addr || ('Property ' + p.num);
-      var popup   = '<div style="font:14px/1.5 system-ui,sans-serif;min-width:160px">'
-                  + '<strong style="font-size:15px">' + p.num + '</strong><br>'
-                  + '<span style="color:#6b7280;font-size:12px">' + label + '</span><br><br>'
-                  + '<a href="' + p.url + '" style="color:#2563eb;font-size:13px;text-decoration:none">Open →</a>'
-                  + '</div>';
-      marker.bindPopup(popup, { maxWidth: 240 });
+      var label  = p.addr || ('Property ' + p.num);
+      var statusBadge = '<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:' + meta.color + '1a;color:' + meta.color + ';border:1px solid ' + meta.color + '44">' + meta.label + '</span>';
+      var rentBadge   = p.rentLabel ? '<span style="display:inline-block;margin-left:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:' + p.rentColor + '1a;color:' + p.rentColor + ';border:1px solid ' + p.rentColor + '44">Rent: ' + p.rentLabel + '</span>' : '';
+      var popup  = '<div style="font:13px/1.6 system-ui,sans-serif;min-width:190px">'
+                 + '<div style="font-size:16px;font-weight:700;margin-bottom:1px">' + p.num + '</div>'
+                 + '<div style="color:#64748b;font-size:12px">' + label + '</div>'
+                 + (p.owner ? '<div style="color:#94a3b8;font-size:11px;margin-bottom:6px">' + p.owner + '</div>' : '<div style="margin-bottom:6px"></div>')
+                 + '<div style="margin-bottom:8px">' + statusBadge + rentBadge + '</div>'
+                 + '<div style="color:#94a3b8;font-size:11px;margin-bottom:8px">' + p.count + ' receipt' + (p.count !== 1 ? 's' : '') + ' on file</div>'
+                 + '<a href="' + p.url + '" style="display:inline-block;padding:5px 12px;background:#2563eb;color:#fff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none">Open property →</a>'
+                 + '</div>';
+      marker.bindPopup(popup, { maxWidth: 260, offset: [0, -4] });
       bounds.push([p.lat, p.lng]);
     });
 
     if (bounds.length === 1) {
       _map.setView(bounds[0], 15);
     } else {
-      _map.fitBounds(bounds, { padding: [40, 40] });
+      _map.fitBounds(bounds, { padding: [48, 48] });
     }
+
+    // Legend
+    var legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function() {
+      var div = L.DomUtil.create('div', 'map-legend');
+      var shown = Object.keys(STATUS_META).filter(function(k) {
+        return _props.some(function(p) { return p.status === k; });
+      });
+      if (!shown.length) {
+        shown = Object.keys(STATUS_META).slice(0, 3);
+      }
+      div.innerHTML = shown.map(function(k) {
+        return '<div class="map-legend-row"><span class="map-legend-dot" style="background:' + STATUS_META[k].color + '"></span>' + STATUS_META[k].label + '</div>';
+      }).join('');
+      return div;
+    };
+    legend.addTo(_map);
   }
 
   window.setView = function(mode) {

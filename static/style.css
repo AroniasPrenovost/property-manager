@@ -505,6 +505,37 @@ a.prop-num-link:hover { text-decoration: none; }
 .view-toggle-btn.active { background: var(--primary); color: #fff; }
 .view-toggle-btn:not(.active):hover { background: var(--surface-1); }
 
+/* ── MAP MARKERS + LEGEND ────────────────────────────────── */
+.map-home-pin {
+  width: 32px;
+  height: 32px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.28);
+  border: 2px solid rgba(255,255,255,.7);
+}
+.map-home-pin svg { transform: rotate(45deg); }
+
+.map-legend {
+  background: var(--surface, #fff);
+  border: 1px solid var(--outline-2, #e2e8f0);
+  border-radius: 8px;
+  padding: 10px 13px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12);
+  font: 12px/1.6 system-ui, sans-serif;
+  color: var(--ink, #0f172a);
+  min-width: 140px;
+}
+.map-legend-row { display: flex; align-items: center; gap: 7px; }
+.map-legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 /* ── PROPERTY DETAIL PAGE ─────────────────────────────────── */
 
 /* Bento overview strip at top of property detail */
