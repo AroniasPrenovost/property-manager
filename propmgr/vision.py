@@ -13,15 +13,18 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-import fitz  # PyMuPDF
-from openai import OpenAI
-from PIL import Image, ImageOps
-
-try:  # optional: lets Pillow open iPhone .heic photos
-    from pillow_heif import register_heif_opener
-    register_heif_opener()
-except Exception:
-    pass
+try:
+    import fitz  # PyMuPDF
+    from openai import OpenAI
+    from PIL import Image, ImageOps
+    try:
+        from pillow_heif import register_heif_opener
+        register_heif_opener()
+    except Exception:
+        pass
+    _VISION_DEPS_OK = True
+except ImportError:
+    _VISION_DEPS_OK = False
 
 from . import config, storage
 
