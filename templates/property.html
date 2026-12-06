@@ -102,12 +102,6 @@
   {% else %}
   <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Fetching from county assessor…</p>
   {% endif %}
-  <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:4px">
-    <div>
-      <button type="button" class="btn tonal" onclick="loadFmr()">Get fair market rents →</button>
-      <p style="font-size:11px;color:var(--muted);margin-top:5px">HUD FMR · updated annually</p>
-    </div>
-  </div>
   <div id="fmr-result" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--outline-2)">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">
       HUD Fair Market Rents <span id="fmr-area" style="font-weight:400;text-transform:none;letter-spacing:0"></span>
@@ -749,7 +743,12 @@ function loadFmr() {
         return;
       }
       var d = res.data;
-      areaSpan.textContent = d.area_name ? '— ' + d.area_name + (d.year ? ' (' + d.year + ')' : '') : '';
+      var yr = parseInt(d.year) || 0;
+      var age = yr ? (new Date().getFullYear() - yr) : null;
+      var ageLabel = age === null ? '' : age === 0 ? 'current' : age === 1 ? '1 yr old' : age + ' yrs old';
+      var areaText = d.area_name ? '— ' + d.area_name : '';
+      var yearText = yr ? ' · FY' + yr + (ageLabel ? ' (' + ageLabel + ')' : '') : '';
+      areaSpan.textContent = areaText + yearText;
       grid.innerHTML = '';
       [['Studio', d.efficiency], ['1 BR', d.one_bedroom], ['2 BR', d.two_bedroom],
        ['3 BR', d.three_bedroom], ['4 BR', d.four_bedroom]].forEach(function(pair) {
@@ -767,6 +766,7 @@ function loadFmr() {
     });
 }
 
+loadFmr();
 </script>
 
 {% endblock %}
