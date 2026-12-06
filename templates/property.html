@@ -80,13 +80,29 @@
     <small>per month</small>
   </button>
   {% endif %}
-  {% if entry.assessed_taxable_value %}
-  <button class="overview-tile" onclick="switchTab('info')" title="Go to Info">
-    <span>Assessed Value</span>
-    <strong>{{ entry.assessed_taxable_value | money }}</strong>
-    <small>taxable</small>
-  </button>
+</div>
+
+<!-- ── ASSESSOR DATA ──────────────────────────────────────── -->
+<div class="detail-section" style="margin-bottom:0;border-bottom:none;border-radius:var(--radius-lg) var(--radius-lg) 0 0">
+  <div class="detail-section-head" style="margin-bottom:{% if entry.parcel_number or entry.assessed_taxable_value %}12px{% else %}4px{% endif %}">
+    <h2 style="font-size:14px">Assessor Data</h2>
+  </div>
+  {% if entry.parcel_number or entry.assessed_taxable_value %}
+  <div class="mort-grid" style="margin-bottom:14px">
+    {% if entry.parcel_number %}<div class="mort-stat"><span>Parcel #</span><strong>{{ entry.parcel_number }}</strong></div>{% endif %}
+    {% if entry.assessed_taxable_value %}<div class="mort-stat"><span>Taxable Value</span><strong>{{ entry.assessed_taxable_value | money }}</strong></div>{% endif %}
+    {% if entry.assessed_land_value %}<div class="mort-stat"><span>Land Value</span><strong>{{ entry.assessed_land_value | money }}</strong></div>{% endif %}
+    {% if entry.assessed_improvement_value %}<div class="mort-stat"><span>Improvement Value</span><strong>{{ entry.assessed_improvement_value | money }}</strong></div>{% endif %}
+    {% if entry.land_acres %}<div class="mort-stat"><span>Lot Size</span><strong>{{ '%.4f'|format(entry.land_acres|float) }} ac</strong></div>{% endif %}
+    {% if entry.lat and entry.lng %}<div class="mort-stat"><span>Coordinates</span><strong style="font-size:12px">{{ '%.5f'|format(entry.lat|float) }}, {{ '%.5f'|format(entry.lng|float) }}</strong></div>{% endif %}
+  </div>
+  {% else %}
+  <p style="color:var(--muted);font-size:13px;margin-bottom:12px">No data yet — fetch from the county using the button below.</p>
   {% endif %}
+  <form method="post" action="{{ url_for('assessor_fetch', prop=prop) }}" style="margin:0">
+    <button class="btn tonal">Refresh assessor data →</button>
+  </form>
+  <p style="font-size:11px;color:var(--muted);margin-top:6px">County assessors typically update values each Nov/Dec.</p>
 </div>
 
 <!-- ── TABS ───────────────────────────────────────────────── -->
@@ -104,31 +120,6 @@
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-info" role="tabpanel" aria-labelledby="tab-btn-info" tabindex="0">
-
-  <!-- Assessor data -->
-  <div class="detail-section">
-    <div class="detail-section-head">
-      <h2>Assessor Data</h2>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-        <form method="post" action="{{ url_for('assessor_fetch', prop=prop) }}" style="margin:0">
-          <button class="btn tonal sm">Refresh assessor data →</button>
-        </form>
-        <span style="font-size:11px;color:var(--muted)">County assessors update values each Nov/Dec.</span>
-      </div>
-    </div>
-    {% if entry.parcel_number or entry.assessed_taxable_value %}
-    <div class="mort-grid">
-      {% if entry.parcel_number %}<div class="mort-stat"><span>Parcel #</span><strong>{{ entry.parcel_number }}</strong></div>{% endif %}
-      {% if entry.assessed_taxable_value %}<div class="mort-stat"><span>Taxable Value</span><strong>{{ entry.assessed_taxable_value | money }}</strong></div>{% endif %}
-      {% if entry.assessed_land_value %}<div class="mort-stat"><span>Land Value</span><strong>{{ entry.assessed_land_value | money }}</strong></div>{% endif %}
-      {% if entry.assessed_improvement_value %}<div class="mort-stat"><span>Improvement Value</span><strong>{{ entry.assessed_improvement_value | money }}</strong></div>{% endif %}
-      {% if entry.land_acres %}<div class="mort-stat"><span>Lot Size</span><strong>{{ '%.4f'|format(entry.land_acres|float) }} ac</strong></div>{% endif %}
-      {% if entry.lat and entry.lng %}<div class="mort-stat"><span>Coordinates</span><strong style="font-size:12px">{{ '%.5f'|format(entry.lat|float) }}, {{ '%.5f'|format(entry.lng|float) }}</strong></div>{% endif %}
-    </div>
-    {% else %}
-    <p style="color:var(--muted);font-size:13.5px;padding:4px 0">No assessor data yet — click the button to fetch from the county.</p>
-    {% endif %}
-  </div>
 
   <!-- Property info -->
   <div class="detail-section">
