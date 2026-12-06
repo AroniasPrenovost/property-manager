@@ -41,7 +41,7 @@ def _parse_money(raw) -> float | None:
         return None
 
 
-_VALID_TABS = {"info", "rent", "receipts", "items"}
+_VALID_TABS = {"info", "tenants", "mortgage", "receipts", "items", "vacancy", "vendors"}
 
 
 def _back_to_prop(prop, default_tab=None):
@@ -578,7 +578,7 @@ def create_app() -> Flask:
                           details={"month": month,
                                    "amount": str(record["amount"]) if record.get("amount") is not None else None})
         flash("Rent saved.")
-        return _back_to_prop(prop, "rent")
+        return _back_to_prop(prop, "tenants")
 
     @app.route("/property/<prop>/rent/<month>/delete", methods=["POST"])
     def delete_rent(prop, month):
@@ -591,7 +591,7 @@ def create_app() -> Flask:
             flash("Rent record deleted.")
         else:
             flash("Rent record not found.")
-        return _back_to_prop(prop, "rent")
+        return _back_to_prop(prop, "tenants")
 
     # ---- Rent rate history ----------------------------------------------
     @app.route("/property/<prop>/rent-rate/add", methods=["POST"])
@@ -602,17 +602,17 @@ def create_app() -> Flask:
             amount = round(float(raw), 2)
         except ValueError:
             flash("Enter a valid monthly amount.")
-            return _back_to_prop(prop, "rent")
+            return _back_to_prop(prop, "tenants")
         effective_date = (f.get("effective_date") or "").strip()
         if not effective_date:
             flash("Enter an effective date.")
-            return _back_to_prop(prop, "rent")
+            return _back_to_prop(prop, "tenants")
         storage.add_rent_rate(prop, amount, effective_date,
                               (f.get("notes") or "").strip())
         _audit("add_rent_rate", "rent_rate", f"{prop}/{effective_date}", prop=prop,
                           details={"monthly_amount": str(amount), "effective_date": effective_date})
         flash("Rent rate saved.")
-        return _back_to_prop(prop, "rent")
+        return _back_to_prop(prop, "tenants")
 
     @app.route("/rent-rate/<rid>/delete", methods=["POST"])
     def delete_rent_rate(rid):
@@ -636,7 +636,7 @@ def create_app() -> Flask:
         _audit("add_tenant", "tenant", tenant["id"], prop=prop,
                           details={"name": f.get("name")})
         flash("Tenant added.")
-        return _back_to_prop(prop, "info")
+        return _back_to_prop(prop, "tenants")
 
     @app.route("/tenant/<tid>/update", methods=["POST"])
     def update_tenant(tid):
@@ -650,7 +650,7 @@ def create_app() -> Flask:
         _audit("update_tenant", "tenant", tid,
                           details={"name": f.get("name")})
         flash("Tenant updated.")
-        return _back_to_prop(storage.get_tenant_prop(tid) or "", "info")
+        return _back_to_prop(storage.get_tenant_prop(tid) or "", "tenants")
 
     @app.route("/tenant/<tid>/delete", methods=["POST"])
     def delete_tenant(tid):
@@ -660,7 +660,7 @@ def create_app() -> Flask:
             flash("Tenant removed.")
         else:
             flash("Tenant not found.")
-        return _back_to_prop(prop or "", "info")
+        return _back_to_prop(prop or "", "tenants")
 
     @app.route("/receipt/<rid>/delete", methods=["POST"])
     def delete_receipt(rid):
@@ -745,7 +745,7 @@ def create_app() -> Flask:
             pass
         storage.update_property(prop, **kwargs)
         flash("Lease updated.")
-        return _back_to_prop(prop, "lease")
+        return _back_to_prop(prop, "tenants")
 
     # ---- Mortgage -------------------------------------------------------
     @app.route("/property/<prop>/mortgage/save", methods=["POST"])
@@ -776,7 +776,7 @@ def create_app() -> Flask:
                           details={"lender": f.get("lender"),
                                    "rate": f.get("interest_rate")})
         flash("Mortgage info saved.")
-        return _back_to_prop(prop, "info")
+        return _back_to_prop(prop, "mortgage")
 
     @app.route("/property/<prop>/mortgage/delete", methods=["POST"])
     def delete_mortgage_route(prop):
@@ -785,7 +785,7 @@ def create_app() -> Flask:
             flash("Mortgage info removed.")
         else:
             flash("No mortgage info found.")
-        return _back_to_prop(prop, "info")
+        return _back_to_prop(prop, "mortgage")
 
     # ---- Export ---------------------------------------------------------
     _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
