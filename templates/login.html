@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Prenovost Properties — private property management dashboard for tracking receipts, expenses, rent, and documents.">
-  <title>Log in · Prenovost Properties</title>
+  <meta name="description" content="Property Manager — private property management dashboard for tracking receipts, expenses, rent, and documents.">
+  <title>Log in · Property Manager</title>
   <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -41,7 +41,7 @@
 <div class="login-wrap">
   <div class="login-card">
     <div class="login-icon">P</div>
-    <h1>Prenovost Properties</h1>
+    <h1>Property Manager</h1>
     <p>Sign in to continue</p>
     {% with messages = get_flashed_messages() %}
       {% if messages %}
@@ -51,7 +51,6 @@
       {% endif %}
     {% endwith %}
     <form method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="next" value="{{ next }}">
       <label for="un">Username</label>
       <input type="text" id="un" name="username" autofocus required autocomplete="username">

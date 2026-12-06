@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · Prenovost Properties{% endblock %}
+{% block title %}Dashboard · Property Manager{% endblock %}
 {% block meta_description %}Overview of all properties, rent status, and year-to-date expenses.{% endblock %}
 {% block head_extra %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -66,7 +66,7 @@
   </div>
   <div id="add-shell-form" hidden style="margin-bottom:14px">
     <form method="post" action="{{ url_for('add_shell') }}" class="fields">
-      <label>Name <input name="name" placeholder="Prenovost LLC, Blind Trust A…" required></label>
+      <label>Name <input name="name" placeholder="LLC A, Blind Trust A…" required></label>
       <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
       <div class="actions">
         <button class="btn primary">Add</button>

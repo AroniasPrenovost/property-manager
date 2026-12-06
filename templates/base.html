@@ -4,9 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="csrf-token" content="{{ csrf_token() }}">
-  <meta name="description" content="{% block meta_description %}Prenovost Properties — private property management dashboard.{% endblock %}">
-  <title>{% block title %}Prenovost Properties{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Property Manager — private property management dashboard.{% endblock %}">
+  <title>{% block title %}Property Manager{% endblock %}</title>
   <!-- Restore theme before first paint to avoid flash -->
   <script>
     (function(){
@@ -22,7 +21,7 @@
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="topbar">
     <div class="topbar-left">
-    <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Prenovost Properties" class="topbar-logo">
+    <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Property Manager" class="topbar-logo">
     <nav class="topbar-links" aria-label="Main navigation">
       <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}" {{ 'aria-current="page"' | safe if request.endpoint == 'index' }}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -64,7 +63,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer>&copy; {{ now_year }} Prenovost Properties</footer>
+  <footer>&copy; {{ now_year }} Property Manager</footer>
 
   <script>
     // Auto-dismiss toast after 5s
@@ -76,14 +75,6 @@
       form.querySelectorAll('input[type="text"],input[type="email"],input[type="tel"],input[type="url"],input[type="search"],input:not([type]),textarea').forEach(function(el) {
         el.value = el.value.trim();
       });
-      if (form.method.toLowerCase() === 'post' && !form.querySelector('input[name="csrf_token"]')) {
-        var t = document.querySelector('meta[name="csrf-token"]');
-        if (t) {
-          var inp = document.createElement('input');
-          inp.type = 'hidden'; inp.name = 'csrf_token'; inp.value = t.content;
-          form.appendChild(inp);
-        }
-      }
     });
 
     // Safe confirm: reads message from data-confirm attribute to avoid JS-escaping

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>{% if prop.address %}{{ prop.address }}{% else %}Property {{ prop_num }}{% endif %} · Prenovost Properties</title>
-  <meta name="description" content="{% if prop.address %}{{ prop.address }}, {{ prop.city }} — rental listing from Prenovost Properties.{% else %}Rental listing from Prenovost Properties.{% endif %}">
+  <title>{% if prop.address %}{{ prop.address }}{% else %}Property {{ prop_num }}{% endif %} · Property Manager</title>
+  <meta name="description" content="{% if prop.address %}{{ prop.address }}, {{ prop.city }} — rental listing from Property Manager.{% else %}Rental listing from Property Manager.{% endif %}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <style>
@@ -133,7 +133,7 @@
 
   <div class="listing-brand">
     <div class="listing-brand-icon">P</div>
-    <span class="listing-brand-name">Prenovost Properties</span>
+    <span class="listing-brand-name">Property Manager</span>
   </div>
 
   <div class="listing-hero">
@@ -206,7 +206,7 @@
   </div>
   {% endif %}
 
-  <div class="listing-footer">&copy; {{ now_year }} Prenovost Properties</div>
+  <div class="listing-footer">&copy; {{ now_year }} Property Manager</div>
 </div>
 </body>
 </html>
