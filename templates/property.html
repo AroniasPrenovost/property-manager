@@ -99,10 +99,25 @@
   {% else %}
   <p style="color:var(--muted);font-size:13px;margin-bottom:12px">No data yet — fetch from the county using the button below.</p>
   {% endif %}
-  <form method="post" action="{{ url_for('assessor_fetch', prop=prop) }}" style="margin:0">
-    <button class="btn tonal">Refresh assessor data →</button>
-  </form>
-  <p style="font-size:11px;color:var(--muted);margin-top:6px">County assessors typically update values each Nov/Dec.</p>
+  <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:4px">
+    <div>
+      <form method="post" action="{{ url_for('assessor_fetch', prop=prop) }}" style="margin:0">
+        <button class="btn tonal">Refresh assessor data →</button>
+      </form>
+      <p style="font-size:11px;color:var(--muted);margin-top:5px">County assessors update values each Nov/Dec.</p>
+    </div>
+    <div>
+      <button type="button" class="btn tonal" onclick="loadFmr()">Get fair market rents →</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:5px">HUD FMR by ZIP · updated annually</p>
+    </div>
+  </div>
+  <div id="fmr-result" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--outline-2)">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">
+      HUD Fair Market Rents <span id="fmr-area" style="font-weight:400;text-transform:none;letter-spacing:0"></span>
+    </div>
+    <div id="fmr-grid" class="mort-grid"></div>
+  </div>
+  <div id="fmr-error" hidden style="margin-top:10px;font-size:13px;color:var(--danger)"></div>
 </div>
 
 <!-- ── TABS ───────────────────────────────────────────────── -->
@@ -715,6 +730,40 @@ document.addEventListener('submit', function(e) {
 
 _fmtDates();
 
+function loadFmr() {
+  var resultDiv = document.getElementById('fmr-result');
+  var errDiv    = document.getElementById('fmr-error');
+  var grid      = document.getElementById('fmr-grid');
+  var areaSpan  = document.getElementById('fmr-area');
+  resultDiv.setAttribute('hidden', '');
+  errDiv.setAttribute('hidden', '');
+
+  fetch('{{ url_for("fmr_lookup", prop=prop) }}')
+    .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
+    .then(function(res) {
+      if (!res.ok) {
+        errDiv.textContent = res.data.error || 'FMR lookup failed.';
+        errDiv.removeAttribute('hidden');
+        return;
+      }
+      var d = res.data;
+      areaSpan.textContent = d.area_name ? '— ' + d.area_name + (d.year ? ' (' + d.year + ')' : '') : '';
+      grid.innerHTML = '';
+      [['Studio', d.efficiency], ['1 BR', d.one_bedroom], ['2 BR', d.two_bedroom],
+       ['3 BR', d.three_bedroom], ['4 BR', d.four_bedroom]].forEach(function(pair) {
+        if (pair[1] == null) return;
+        var el = document.createElement('div');
+        el.className = 'mort-stat';
+        el.innerHTML = '<span>' + pair[0] + '</span><strong>$' + Number(pair[1]).toLocaleString() + '/mo</strong>';
+        grid.appendChild(el);
+      });
+      resultDiv.removeAttribute('hidden');
+    })
+    .catch(function(e) {
+      errDiv.textContent = 'Network error: ' + e.message;
+      errDiv.removeAttribute('hidden');
+    });
+}
 
 </script>
 

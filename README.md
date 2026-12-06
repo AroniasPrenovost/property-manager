@@ -272,6 +272,40 @@ the AI is allowed to pick, the per-category columns on the dashboard, and the
 columns in the Excel export. Like properties, you can hand-edit the file (a bare
 `["electrical", "plumbing", ...]` list is also accepted).
 
+## Public data integrations
+
+The app pulls several public datasets automatically — no manual data entry required.
+
+### County assessor (Pierce & King County)
+On each property's detail page, the **Refresh assessor data →** button queries the county's public GIS API and saves:
+
+| Field | Source |
+|-------|--------|
+| Parcel number | Pierce County FeatureServer / King County MapServer |
+| Taxable value, land value, improvement value | Pierce County only |
+| Lot size (acres) | Pierce County only |
+| Precise lat/lng (parcel centroid) | Pierce County only |
+
+King County returns the parcel PIN plus a link to the eReal Property page for assessed values.
+Data is fetched on demand; county assessors typically refresh values each November/December.
+
+### HUD Fair Market Rents
+The **Get fair market rents →** button fetches HUD's FMR for the property's ZIP code — Studio through 4 BR monthly rents — from the HUD User API.
+
+Requires a free API token: register at <https://www.huduser.gov/hudapi/public/register/developer>
+and set `HUD_API_TOKEN` in your environment (`.env` or Railway variables).
+
+### Map overlays
+The dashboard map includes toggleable overlays:
+
+| Overlay | Source |
+|---------|--------|
+| County boundaries | Census Bureau TIGERweb |
+| City/place boundaries | Census Bureau TIGERweb |
+| FEMA Flood Zones | FEMA National Flood Hazard Layer (NFHL) tile service |
+
+Flood zones render at zoom levels 10 + and use FEMA's standard color scheme (blue = Special Flood Hazard Area).
+
 ## Where everything lives
 
 All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
@@ -312,6 +346,7 @@ without any real database or external services:
 | `NOTIFY` | `true` | Mac notifications on/off |
 | `APP_USER_1_NAME` | — | username for slot 1 (supports slots 1–3) |
 | `APP_USER_1_PASS` | — | password for slot 1 |
+| `HUD_API_TOKEN` | — | optional — enables HUD Fair Market Rent lookups (free token at huduser.gov) |
 
 ## Troubleshooting
 

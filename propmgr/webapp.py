@@ -1216,6 +1216,45 @@ def create_app() -> Flask:
 
         return _back_to_prop(prop, "info")
 
+    # ---- HUD Fair Market Rents ------------------------------------------
+    @app.route("/property/<prop>/fmr-lookup")
+    def fmr_lookup(prop):
+        import urllib.request as _ur, urllib.parse as _up
+        token = os.environ.get("HUD_API_TOKEN", "").strip()
+        if not token:
+            return jsonify({"error": "HUD_API_TOKEN not configured. Get a free token at https://www.huduser.gov/hudapi/public/register/developer and add it to your Railway environment variables."}), 503
+
+        entry = storage.get_property(prop) or {}
+        zip_code = (entry.get("zip") or "").strip().replace("-", "")[:5]
+        if not zip_code or len(zip_code) != 5:
+            return jsonify({"error": "No ZIP code stored for this property."}), 400
+
+        url = f"https://www.huduser.gov/hudapi/public/fmr/data/{zip_code}"
+        try:
+            req = _ur.Request(url, headers={
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "PropertyManager/1.0",
+            })
+            with _ur.urlopen(req, timeout=10) as r:
+                data = json.loads(r.read())
+        except Exception as e:
+            return jsonify({"error": f"HUD API error: {e}"}), 502
+
+        # data.data.basicdata has the FMR values
+        bd = (data.get("data") or {}).get("basicdata") or {}
+        area_name = bd.get("area_name") or bd.get("metro_name") or zip_code
+        year = bd.get("year") or ""
+        return jsonify({
+            "zip": zip_code,
+            "area_name": area_name,
+            "year": year,
+            "efficiency": bd.get("Efficiency"),
+            "one_bedroom": bd.get("One-Bedroom"),
+            "two_bedroom": bd.get("Two-Bedroom"),
+            "three_bedroom": bd.get("Three-Bedroom"),
+            "four_bedroom": bd.get("Four-Bedroom"),
+        })
+
     # ---- Vendors --------------------------------------------------------
     @app.route("/vendors")
     def vendors_page():
