@@ -1237,19 +1237,41 @@ def create_app() -> Flask:
                    "covington","maple valley","bothell","kenmore","woodinville","duvall"}
 
         if city in _PIERCE:
-            county_fips = "53053"
+            county_name_target = "Pierce County"
         elif city in _KING:
-            county_fips = "53033"
+            county_name_target = "King County"
         else:
             return jsonify({"error": f'County not detected for "{city}". King and Pierce counties are currently supported.'}), 400
 
+        hdrs = {"Authorization": f"Bearer {token}", "User-Agent": "PropertyManager/1.0"}
+
+        # Step 1: get HUD entity ID via listCounties (5-digit FIPS is rejected; HUD uses
+        #         its own entity ID format, e.g. 10-digit FIPS+99999 or metro codes)
         try:
-            furl = f"https://www.huduser.gov/hudapi/public/fmr/data/{county_fips}"
-            hdrs = {"Authorization": f"Bearer {token}", "User-Agent": "PropertyManager/1.0"}
+            lurl = "https://www.huduser.gov/hudapi/public/fmr/listCounties/WA"
+            with _ur.urlopen(_ur.Request(lurl, headers=hdrs), timeout=10) as r:
+                ldata = json.loads(r.read())
+        except Exception as e:
+            return jsonify({"error": f"HUD county list error: {e}"}), 502
+
+        entity_id = None
+        for c in (ldata.get("data") or []):
+            name = (c.get("county_name") or c.get("areaname") or "").strip()
+            if county_name_target.lower() in name.lower():
+                entity_id = c.get("fips_code") or c.get("entityid") or c.get("code") or ""
+                break
+
+        if not entity_id:
+            sample = (ldata.get("data") or [{}])[:1]
+            return jsonify({"error": f"HUD has no entry for '{county_name_target}'. Sample record: {sample}"}), 404
+
+        # Step 2: FMR data
+        try:
+            furl = f"https://www.huduser.gov/hudapi/public/fmr/data/{entity_id}"
             with _ur.urlopen(_ur.Request(furl, headers=hdrs), timeout=10) as r:
                 fdata = json.loads(r.read())
         except Exception as e:
-            return jsonify({"error": f"HUD FMR error: {e}"}), 502
+            return jsonify({"error": f"HUD FMR error (entity={entity_id}): {e}"}), 502
 
         bd = (fdata.get("data") or {}).get("basicdata") or {}
         return jsonify({
