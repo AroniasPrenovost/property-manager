@@ -210,11 +210,22 @@ def create_app() -> Flask:
             counts[p] = counts.get(p, 0) + 1
         props = sorted(reg.items(), key=lambda kv: kv[0])
         today = datetime.now()
+        today_date = today.date()
         curr_year = today.strftime("%Y")
         curr_month = today.strftime("%Y-%m")
         rent_this_month = storage.get_month_rent_summary(curr_year, curr_month)
         rent_tracked = storage.get_rent_tracked_properties()
         shells = storage.get_shells()
+        # Compute days until lease expiry for each property (None = no date set)
+        from datetime import date as _date
+        lease_days = {}
+        for num, info in props:
+            le = info.get("lease_end")
+            if le:
+                try:
+                    lease_days[num] = (_date.fromisoformat(le) - today_date).days
+                except ValueError:
+                    pass
         # Group props by shell; preserve sort order within each group
         grouped = {s["id"]: {"shell": s, "props": []} for s in shells}
         ungrouped = []
@@ -235,6 +246,7 @@ def create_app() -> Flask:
             day_of_month=today.day,
             shells=shells, grouped=grouped, ungrouped=ungrouped,
             task_summary=storage.get_task_summary_by_property(),
+            lease_days=lease_days,
         )
 
     # ---- Property detail ------------------------------------------------
@@ -693,6 +705,13 @@ def create_app() -> Flask:
             except ValueError:
                 flash("Invalid coordinates — latitude and longitude must be numbers.")
                 return _back_to_prop(prop, "info")
+        for field in ("annual_property_tax", "monthly_hoa"):
+            if field in f:
+                raw = (f.get(field) or "").strip()
+                try:
+                    kwargs[field] = float(raw) if raw else None
+                except ValueError:
+                    pass
         storage.update_property(prop, **kwargs)
         _audit("update_property", "property", prop, prop=prop,
                           details={"address": f.get("address"), "status": f.get("status")})

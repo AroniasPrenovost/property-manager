@@ -66,6 +66,20 @@
     <small>on file</small>
   </button>
   {% endif %}
+  {% if entry.annual_property_tax %}
+  <button class="overview-tile" onclick="switchTab('info')" title="Go to Info">
+    <span>Property Tax</span>
+    <strong>{{ entry.annual_property_tax | money }}</strong>
+    <small>per year</small>
+  </button>
+  {% endif %}
+  {% if entry.monthly_hoa %}
+  <button class="overview-tile" onclick="switchTab('info')" title="Go to Info">
+    <span>HOA</span>
+    <strong>{{ entry.monthly_hoa | money }}</strong>
+    <small>per month</small>
+  </button>
+  {% endif %}
 </div>
 
 <!-- ── TABS ───────────────────────────────────────────────── -->
@@ -110,6 +124,14 @@
       </label>
       {% endif %}
       <label class="wide">Notes <textarea name="notes" rows="3">{{ entry.notes or '' }}</textarea></label>
+      <label>Annual property tax ($)
+        <input name="annual_property_tax" type="number" step="0.01" min="0"
+               value="{{ entry.annual_property_tax or '' }}" placeholder="e.g. 4200">
+      </label>
+      <label>Monthly HOA ($)
+        <input name="monthly_hoa" type="number" step="0.01" min="0"
+               value="{{ entry.monthly_hoa or '' }}" placeholder="e.g. 350">
+      </label>
       <div class="fields-subgroup">
         <label>Latitude <input name="lat" type="number" step="any" value="{{ entry.lat or '' }}" placeholder="auto-detected" style="max-width:160px"></label>
         <label>Longitude <input name="lng" type="number" step="any" value="{{ entry.lng or '' }}" placeholder="auto-detected" style="max-width:160px"></label>

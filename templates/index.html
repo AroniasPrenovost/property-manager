@@ -210,6 +210,7 @@
 {%- set state_zip = [info.state, info.zip] | select | join(' ') -%}
 {%- set full_addr = [info.address, info.city, state_zip] | select | join(', ') -%}
 {%- set tasks = task_summary.get(num, []) -%}
+{%- set lease_d = lease_days.get(num) -%}
 <div class="prop-item" id="dash-prop-{{ num }}">
   <div class="prop-row" onclick="window.location='{{ url_for('property_detail', prop=num) }}'" role="link" tabindex="0"
        onkeydown="if(event.key==='Enter')window.location='{{ url_for('property_detail', prop=num) }}'">
@@ -245,8 +246,28 @@
       <div class="prop-count-col" data-tip="{{ counts.get(num, 0) }} receipts on file">{{ counts.get(num, 0) }} receipts</div>
     </div>
   </div>
-  {% if tasks %}
+  {% if tasks or (lease_d is not none and lease_d <= 60) %}
   <div class="prop-reminders" onclick="event.stopPropagation()">
+    {% if lease_d is not none and lease_d <= 60 %}
+    {%- set lease_cls = 'reminder-overdue' if lease_d < 0 else ('reminder-due_soon' if lease_d <= 30 else 'reminder-ok') -%}
+    <div class="prop-reminder-row {{ lease_cls }}">
+      <span class="reminder-label">
+        <span class="reminder-dot"></span>
+        <span class="reminder-name">Lease</span>
+        <span class="reminder-when">
+          {%- if lease_d < 0 -%}
+            Expired {{ -lease_d }} day{{ 's' if lease_d != -1 }} ago
+          {%- elif lease_d == 0 -%}
+            Expires today
+          {%- elif lease_d == 1 -%}
+            Expires tomorrow
+          {%- else -%}
+            Expires in {{ lease_d }} days
+          {%- endif -%}
+        </span>
+      </span>
+    </div>
+    {% endif %}
     {% for t in tasks %}
     <div class="prop-reminder-row reminder-{{ t.status }}">
       <span class="reminder-label">

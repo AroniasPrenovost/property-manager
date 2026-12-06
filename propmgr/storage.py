@@ -83,7 +83,8 @@ def load_registry() -> dict:
                 """
                 SELECT p.number, p.address, p.city, p.state, p.zip,
                        p.owner, p.notes, p.status, p.shell_id,
-                       p.lat, p.lng,
+                       p.lat, p.lng, p.lease_end,
+                       p.annual_property_tax, p.monthly_hoa,
                        s.name AS shell_name
                 FROM properties p
                 LEFT JOIN shells s ON s.id = p.shell_id
@@ -91,17 +92,20 @@ def load_registry() -> dict:
             )
             return {
                 r["number"]: {
-                    "address":    r["address"],
-                    "city":       r["city"],
-                    "state":      r["state"],
-                    "zip":        r["zip"],
-                    "owner":      r["owner"],
-                    "notes":      r["notes"],
-                    "status":     r["status"],
-                    "shell_id":   r["shell_id"],
-                    "shell_name": r["shell_name"],
-                    "lat":        float(r["lat"]) if r["lat"] is not None else None,
-                    "lng":        float(r["lng"]) if r["lng"] is not None else None,
+                    "address":             r["address"],
+                    "city":                r["city"],
+                    "state":               r["state"],
+                    "zip":                 r["zip"],
+                    "owner":               r["owner"],
+                    "notes":               r["notes"],
+                    "status":              r["status"],
+                    "shell_id":            r["shell_id"],
+                    "shell_name":          r["shell_name"],
+                    "lat":                 float(r["lat"]) if r["lat"] is not None else None,
+                    "lng":                 float(r["lng"]) if r["lng"] is not None else None,
+                    "lease_end":           r["lease_end"],
+                    "annual_property_tax": float(r["annual_property_tax"]) if r["annual_property_tax"] is not None else None,
+                    "monthly_hoa":         float(r["monthly_hoa"]) if r["monthly_hoa"] is not None else None,
                 }
                 for r in cur.fetchall()
             }
@@ -138,7 +142,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng"
+_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa"
 
 
 def get_property(number: str) -> dict | None:
@@ -177,7 +181,8 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                     owner=None, notes=None, status=None,
                     security_deposit=None, lease_start=None, lease_end=None,
                     lease_type=None, shell_id=None,
-                    lat=None, lng=None) -> dict:
+                    lat=None, lng=None,
+                    annual_property_tax=None, monthly_hoa=None) -> dict:
     number = str(number)
     address_changed = any(v is not None for v in [address, city, state, zip])
     with db.get_conn() as conn:
@@ -201,11 +206,14 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                         (val or None, number),
                     )
             # Numeric columns
-            if security_deposit is not None:
-                cur.execute(
-                    "UPDATE properties SET security_deposit = %s WHERE number = %s",
-                    (security_deposit, number),
-                )
+            for col, val in [("security_deposit", security_deposit),
+                              ("annual_property_tax", annual_property_tax),
+                              ("monthly_hoa", monthly_hoa)]:
+                if val is not None:
+                    cur.execute(
+                        f"UPDATE properties SET {col} = %s WHERE number = %s",
+                        (val, number),
+                    )
             if lat is not None and lng is not None:
                 cur.execute(
                     "UPDATE properties SET lat = %s, lng = %s WHERE number = %s",

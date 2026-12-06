@@ -278,6 +278,12 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE public_forms ADD COLUMN IF NOT EXISTS filename TEXT"
             )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS annual_property_tax NUMERIC(10,2)"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS monthly_hoa NUMERIC(10,2)"
+            )
 
             # ----------------------------------------------------------------
             # FK constraint migrations — idempotent, cleans orphans first so
