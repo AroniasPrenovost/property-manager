@@ -111,10 +111,10 @@
   <button class="rtab-btn" role="tab" id="tab-btn-lease"    data-tab="lease"    aria-controls="tab-lease"    aria-selected="false" onclick="switchTab('lease')">Lease</button>
   <button class="rtab-btn" role="tab" id="tab-btn-rent"     data-tab="rent"     aria-controls="tab-rent"     aria-selected="false" onclick="switchTab('rent')">Rent</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vacancy"  data-tab="vacancy"  aria-controls="tab-vacancy"  aria-selected="false" onclick="switchTab('vacancy')">Vacancy</button>
   <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
 </div>
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
