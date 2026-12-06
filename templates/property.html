@@ -88,7 +88,7 @@
     <h2 style="font-size:14px">Assessor Data</h2>
   </div>
   {% if entry.parcel_number or entry.assessed_taxable_value %}
-  <div class="mort-grid" style="margin-bottom:14px">
+  <div class="mort-grid" style="margin-bottom:10px">
     {% if entry.parcel_number %}<div class="mort-stat"><span>Parcel #</span><strong>{{ entry.parcel_number }}</strong></div>{% endif %}
     {% if entry.assessed_taxable_value %}<div class="mort-stat"><span>Taxable Value</span><strong>{{ entry.assessed_taxable_value | money }}</strong></div>{% endif %}
     {% if entry.assessed_land_value %}<div class="mort-stat"><span>Land Value</span><strong>{{ entry.assessed_land_value | money }}</strong></div>{% endif %}
@@ -96,19 +96,16 @@
     {% if entry.land_acres %}<div class="mort-stat"><span>Lot Size</span><strong>{{ '%.4f'|format(entry.land_acres|float) }} ac</strong></div>{% endif %}
     {% if entry.lat and entry.lng %}<div class="mort-stat"><span>Coordinates</span><strong style="font-size:12px">{{ '%.5f'|format(entry.lat|float) }}, {{ '%.5f'|format(entry.lng|float) }}</strong></div>{% endif %}
   </div>
+  {% if entry.assessor_changed_at %}
+  <p style="font-size:11px;color:var(--muted);margin-bottom:12px">Last changed {{ entry.assessor_changed_at.strftime('%b %-d, %Y') }}</p>
+  {% endif %}
   {% else %}
-  <p style="color:var(--muted);font-size:13px;margin-bottom:12px">No data yet — fetch from the county using the button below.</p>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Fetching from county assessor…</p>
   {% endif %}
   <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:4px">
     <div>
-      <form method="post" action="{{ url_for('assessor_fetch', prop=prop) }}" style="margin:0">
-        <button class="btn tonal">Refresh assessor data →</button>
-      </form>
-      <p style="font-size:11px;color:var(--muted);margin-top:5px">County assessors update values each Nov/Dec.</p>
-    </div>
-    <div>
       <button type="button" class="btn tonal" onclick="loadFmr()">Get fair market rents →</button>
-      <p style="font-size:11px;color:var(--muted);margin-top:5px">HUD FMR by ZIP · updated annually</p>
+      <p style="font-size:11px;color:var(--muted);margin-top:5px">HUD FMR · updated annually</p>
     </div>
   </div>
   <div id="fmr-result" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--outline-2)">
@@ -739,7 +736,12 @@ function loadFmr() {
   errDiv.setAttribute('hidden', '');
 
   fetch('{{ url_for("fmr_lookup", prop=prop) }}')
-    .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
+    .then(function(r) {
+      return r.text().then(function(txt) {
+        var d; try { d = JSON.parse(txt); } catch(e) { d = {error: 'Server returned an unexpected response.'}; }
+        return {ok: r.ok, data: d};
+      });
+    })
     .then(function(res) {
       if (!res.ok) {
         errDiv.textContent = res.data.error || 'FMR lookup failed.';

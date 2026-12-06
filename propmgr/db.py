@@ -465,3 +465,6 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS lng NUMERIC(9,6)"
             )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS assessor_changed_at TIMESTAMPTZ"
+            )

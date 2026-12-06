@@ -255,6 +255,7 @@ def create_app() -> Flask:
     @app.route("/property/<prop>")
     def property_detail(prop):
         year = _current_year()
+        _do_assessor_fetch(prop)
         entry = storage.get_property(prop) or {}
         totals = storage.year_summary(year).get(prop, {})
         rent = storage.load_rent_year(prop, year)
@@ -1109,18 +1110,19 @@ def create_app() -> Flask:
     def health():
         return {"status": "ok"}
 
-    # ---- Assessor fetch (single-click: lookup + save + redirect) -----------
-    @app.route("/property/<prop>/assessor-fetch", methods=["POST"])
-    def assessor_fetch(prop):
+    # ---- Assessor fetch (auto-called on page load) ----------------------
+    def _do_assessor_fetch(prop):
+        """Fetch assessor data from county API and save if any value changed."""
         import urllib.request as _ur, urllib.parse as _up
+        from datetime import datetime, timezone
+
         entry = storage.get_property(prop) or {}
         address = (entry.get("address") or "").strip()
         city    = (entry.get("city") or "").strip().lower()
         lat, lng = entry.get("lat"), entry.get("lng")
 
         if not address:
-            flash("No address stored for this property.")
-            return _back_to_prop(prop, "info")
+            return
 
         PIERCE = {"tacoma","puyallup","lakewood","gig harbor","university place",
                   "fife","sumner","bonney lake","buckley","ruston","fircrest",
@@ -1135,8 +1137,7 @@ def create_app() -> Flask:
         elif city in KING:
             county = "king"
         else:
-            flash(f'County not detected for "{city}". King and Pierce counties are currently supported.')
-            return _back_to_prop(prop, "info")
+            return
 
         DIRS = {"N","S","E","W","NE","NW","SE","SW",
                 "NORTH","SOUTH","EAST","WEST","NORTHEAST","NORTHWEST","SOUTHEAST","SOUTHWEST"}
@@ -1146,80 +1147,89 @@ def create_app() -> Flask:
         num   = parts[0] if parts else ""
         words = [p for p in parts[1:] if p not in DIRS and p not in SFXS]
 
-        if county == "pierce":
-            if not num or not words:
-                flash("Could not parse address for county lookup.")
-                return _back_to_prop(prop, "info")
-            where  = f"Site_Address LIKE '{num}%{words[0]}%'"
-            url    = "https://services2.arcgis.com/1UvBaQ5y1ubjUPmd/arcgis/rest/services/Tax_Parcels/FeatureServer/0/query"
-            params = _up.urlencode({
-                "where": where,
-                "outFields": "TaxParcelNumber,Site_Address,Land_Value,Improvement_Value,"
-                             "Taxable_Value,Land_Acres,Landuse_Description,Tax_Area_Code,Latitude,Longitude",
-                "f": "json", "resultRecordCount": 3,
-            })
+        def _close(a, b):
+            if a is None and b is None:
+                return True
+            if a is None or b is None:
+                return False
             try:
+                return abs(float(a) - float(b)) < 0.01
+            except (ValueError, TypeError):
+                return str(a).strip() == str(b).strip()
+
+        try:
+            if county == "pierce":
+                if not num or not words:
+                    return
+                where  = f"Site_Address LIKE '{num}%{words[0]}%'"
+                url    = "https://services2.arcgis.com/1UvBaQ5y1ubjUPmd/arcgis/rest/services/Tax_Parcels/FeatureServer/0/query"
+                params = _up.urlencode({
+                    "where": where,
+                    "outFields": "TaxParcelNumber,Site_Address,Land_Value,Improvement_Value,"
+                                 "Taxable_Value,Land_Acres,Landuse_Description,Tax_Area_Code,Latitude,Longitude",
+                    "f": "json", "resultRecordCount": 3,
+                })
                 req = _ur.Request(f"{url}?{params}", headers={"User-Agent": "PropertyManager/1.0"})
                 with _ur.urlopen(req, timeout=10) as r:
                     data = json.loads(r.read())
-            except Exception as e:
-                flash(f"Pierce County API error: {e}")
-                return _back_to_prop(prop, "info")
-            features = data.get("features") or []
-            if not features:
-                flash(f'No parcel found for "{address}" in Pierce County.')
-                return _back_to_prop(prop, "info")
-            a = features[0]["attributes"]
-            storage.update_property(
-                prop,
-                parcel_number=a.get("TaxParcelNumber"),
-                lat=a.get("Latitude"), lng=a.get("Longitude"),
-                assessed_land_value=a.get("Land_Value"),
-                assessed_improvement_value=a.get("Improvement_Value"),
-                assessed_taxable_value=a.get("Taxable_Value"),
-                land_acres=a.get("Land_Acres"),
+                features = data.get("features") or []
+                if not features:
+                    return
+                a = features[0]["attributes"]
+                new_vals = {
+                    "parcel_number":               a.get("TaxParcelNumber"),
+                    "lat":                         a.get("Latitude"),
+                    "lng":                         a.get("Longitude"),
+                    "assessed_land_value":         a.get("Land_Value"),
+                    "assessed_improvement_value":  a.get("Improvement_Value"),
+                    "assessed_taxable_value":      a.get("Taxable_Value"),
+                    "land_acres":                  a.get("Land_Acres"),
+                }
+                check = ["parcel_number","assessed_land_value",
+                         "assessed_improvement_value","assessed_taxable_value","land_acres"]
+
+            else:  # king
+                if not lat or not lng:
+                    return
+                url    = "https://gismaps.kingcounty.gov/arcgis/rest/services/Property/KingCo_Parcels/MapServer/0/query"
+                params = _up.urlencode({
+                    "geometry": json.dumps({"x": lng, "y": lat}),
+                    "geometryType": "esriGeometryPoint", "inSR": "4326",
+                    "spatialRel": "esriSpatialRelIntersects",
+                    "outFields": "PIN,MAJOR,MINOR", "f": "json",
+                })
+                req = _ur.Request(f"{url}?{params}", headers={"User-Agent": "PropertyManager/1.0"})
+                with _ur.urlopen(req, timeout=10) as r:
+                    data = json.loads(r.read())
+                features = data.get("features") or []
+                if not features:
+                    return
+                a = features[0]["attributes"]
+                new_vals = {"parcel_number": a.get("PIN") or ""}
+                check = ["parcel_number"]
+
+            # Only update assessor_changed_at when a value actually differs
+            changed = not entry.get("parcel_number") or not all(
+                _close(new_vals.get(f), entry.get(f)) for f in check
             )
-            _audit("update_property", "property", prop, prop=prop,
-                   details={"source": "pierce_county_assessor",
-                            "parcel": a.get("TaxParcelNumber")})
-            flash(f"Assessor data updated from Pierce County (parcel {a.get('TaxParcelNumber')}).")
+            kwargs = {k: v for k, v in new_vals.items() if v is not None}
+            if changed:
+                kwargs["assessor_changed_at"] = datetime.now(timezone.utc)
+            storage.update_property(prop, **kwargs)
 
-        else:  # king
-            if not lat or not lng:
-                flash("King County lookup requires stored coordinates. Save the property address first.")
-                return _back_to_prop(prop, "info")
-            url    = "https://gismaps.kingcounty.gov/arcgis/rest/services/Property/KingCo_Parcels/MapServer/0/query"
-            params = _up.urlencode({
-                "geometry": json.dumps({"x": lng, "y": lat}),
-                "geometryType": "esriGeometryPoint", "inSR": "4326",
-                "spatialRel": "esriSpatialRelIntersects",
-                "outFields": "PIN,MAJOR,MINOR", "f": "json",
-            })
-            try:
-                req = _ur.Request(f"{url}?{params}", headers={"User-Agent": "PropertyManager/1.0"})
-                with _ur.urlopen(req, timeout=10) as r:
-                    data = json.loads(r.read())
-            except Exception as e:
-                flash(f"King County API error: {e}")
-                return _back_to_prop(prop, "info")
-            features = data.get("features") or []
-            if not features:
-                flash("No parcel found at stored coordinates in King County.")
-                return _back_to_prop(prop, "info")
-            a = features[0]["attributes"]
-            pin = a.get("PIN") or ""
-            storage.update_property(prop, parcel_number=pin)
-            _audit("update_property", "property", prop, prop=prop,
-                   details={"source": "king_county_assessor", "parcel": pin})
-            ereal = f"https://blue.kingcounty.com/Assessor/eRealProperty/Detail.aspx?ParcelNbr={pin}"
-            flash(Markup(f'Parcel # saved ({pin}). King County assessed values: <a href="{ereal}" target="_blank" rel="noopener">view on eReal Property ↗</a>'))
-
-        return _back_to_prop(prop, "info")
+        except Exception:
+            pass  # fail silently — page still loads normally
 
     # ---- HUD Fair Market Rents ------------------------------------------
     @app.route("/property/<prop>/fmr-lookup")
     def fmr_lookup(prop):
         import urllib.request as _ur
+        try:
+            return _fmr_lookup_inner(prop, _ur)
+        except Exception as e:
+            return jsonify({"error": f"Unexpected error: {e}"}), 500
+
+    def _fmr_lookup_inner(prop, _ur):
         token = os.environ.get("HUD_API_TOKEN", "").strip()
         if not token:
             return jsonify({"error": "HUD_API_TOKEN not configured. Get a free token at https://www.huduser.gov/hudapi/public/register/developer and add it to your Railway environment variables."}), 503
