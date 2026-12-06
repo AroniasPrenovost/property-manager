@@ -86,8 +86,9 @@
 <div class="rtab-bar" role="tablist" aria-label="Property sections">
   <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
   <button class="rtab-btn" role="tab" id="tab-btn-tenants"  data-tab="tenants"  aria-controls="tab-tenants"  aria-selected="false" onclick="switchTab('tenants')">Tenants{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-receipts" data-tab="receipts" aria-controls="tab-receipts" aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-vacancy"  data-tab="vacancy"  aria-controls="tab-vacancy"  aria-selected="false" onclick="switchTab('vacancy')">Vacancy</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-receipts"  data-tab="receipts"  aria-controls="tab-receipts"  aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-documents" data-tab="documents" aria-controls="tab-documents" aria-selected="false" onclick="switchTab('documents')">Documents</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-vacancy"   data-tab="vacancy"   aria-controls="tab-vacancy"   aria-selected="false" onclick="switchTab('vacancy')">Vacancy</button>
   <button class="rtab-btn" role="tab" id="tab-btn-mortgage" data-tab="mortgage" aria-controls="tab-mortgage" aria-selected="false" onclick="switchTab('mortgage')">Mortgage</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
@@ -452,6 +453,14 @@
     <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:45%"></div><div class="tab-skeleton" style="width:60%"></div></div>
   </div>
 </div><!-- /tab-receipts -->
+
+<!-- ══ TAB: DOCUMENTS ═══════════════════════════════════════ -->
+<div class="tab-panel" id="tab-documents" role="tabpanel" aria-labelledby="tab-btn-documents" tabindex="0" hidden
+     data-lazy-src="{{ url_for('property_documents_tab', prop=prop) }}">
+  <div class="tab-loading">
+    <div class="tab-skeleton-card"><div class="tab-skeleton" style="width:40%"></div><div class="tab-skeleton" style="width:70%"></div></div>
+  </div>
+</div><!-- /tab-documents -->
 
 <!-- ══ TAB: VENDORS ═════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-vendors" role="tabpanel" aria-labelledby="tab-btn-vendors" tabindex="0" hidden>

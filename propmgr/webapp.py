@@ -41,7 +41,7 @@ def _parse_money(raw) -> float | None:
         return None
 
 
-_VALID_TABS = {"info", "tenants", "mortgage", "receipts", "items", "vacancy", "vendors"}
+_VALID_TABS = {"info", "tenants", "mortgage", "receipts", "documents", "items", "vacancy", "vendors"}
 
 
 def _back_to_prop(prop, default_tab=None):
@@ -312,6 +312,22 @@ def create_app() -> Flask:
         return render_template("_tab_receipts.html", prop=prop, year=year,
                                records=records, totals=totals,
                                categories=storage.category_names())
+
+    @app.route("/property/<prop>/tab/documents")
+    def property_documents_tab(prop):
+        if not storage.get_property(prop):
+            abort(404)
+        catalog = _load_document_catalog()
+        categories = []
+        for cat in catalog.get("categories", []):
+            docs = []
+            for doc in cat.get("documents", []):
+                filename = doc.get("filename", "")
+                available = bool(filename) and (config.DOCUMENTS_DIR / filename).exists()
+                docs.append({**doc, "available": available})
+            if docs:
+                categories.append({**cat, "documents": docs})
+        return render_template("_tab_documents.html", prop=prop, categories=categories)
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
     @app.route("/properties")
