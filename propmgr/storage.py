@@ -396,10 +396,10 @@ def count_receipts_year(property_number: str, year) -> int:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT COUNT(*) FROM receipts WHERE property_number = %s AND year = %s",
+                "SELECT COUNT(*) AS count FROM receipts WHERE property_number = %s AND year = %s",
                 (str(property_number), str(year)),
             )
-            return cur.fetchone()[0]
+            return cur.fetchone()["count"]
 
 
 def all_records(year=None) -> list:
