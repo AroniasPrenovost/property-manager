@@ -1225,31 +1225,27 @@ def create_app() -> Flask:
             return jsonify({"error": "HUD_API_TOKEN not configured. Get a free token at https://www.huduser.gov/hudapi/public/register/developer and add it to your Railway environment variables."}), 503
 
         entry = storage.get_property(prop) or {}
-        zip_code = (entry.get("zip") or "").strip().replace("-", "")[:5]
-        if not zip_code or not zip_code.isdigit() or len(zip_code) != 5:
-            return jsonify({"error": "No valid ZIP code stored for this property."}), 400
+        city = (entry.get("city") or "").strip().lower()
 
-        hdrs = {"Authorization": f"Bearer {token}", "User-Agent": "PropertyManager/1.0"}
+        # Map city → county FIPS (same city sets used by assessor lookup)
+        _PIERCE = {"tacoma","puyallup","lakewood","gig harbor","university place",
+                   "fife","sumner","bonney lake","buckley","ruston","fircrest",
+                   "steilacoom","dupont","milton","orting","eatonville"}
+        _KING   = {"seattle","bellevue","redmond","kirkland","renton","kent",
+                   "sammamish","issaquah","mercer island","shoreline","burien",
+                   "tukwila","des moines","seatac","sea-tac","newcastle",
+                   "covington","maple valley","bothell","kenmore","woodinville","duvall"}
 
-        # Step 1: ZIP → county FIPS via HUD USPS crosswalk (type 3 = zip-to-county)
-        try:
-            xurl = f"https://www.huduser.gov/hudapi/public/usps?type=3&query={zip_code}"
-            with _ur.urlopen(_ur.Request(xurl, headers=hdrs), timeout=10) as r:
-                xdata = json.loads(r.read())
-        except Exception as e:
-            return jsonify({"error": f"HUD crosswalk error: {e}"}), 502
+        if city in _PIERCE:
+            county_fips = "53053"
+        elif city in _KING:
+            county_fips = "53033"
+        else:
+            return jsonify({"error": f'County not detected for "{city}". King and Pierce counties are currently supported.'}), 400
 
-        results = (xdata.get("data") or {}).get("results") or []
-        if not results:
-            return jsonify({"error": f"No county found for ZIP {zip_code}."}), 404
-
-        county_fips = max(results, key=lambda x: float(x.get("res_ratio") or 0)).get("county", "")
-        if not county_fips:
-            return jsonify({"error": "County FIPS not returned from crosswalk."}), 400
-
-        # Step 2: FMR data by county FIPS
         try:
             furl = f"https://www.huduser.gov/hudapi/public/fmr/data/{county_fips}"
+            hdrs = {"Authorization": f"Bearer {token}", "User-Agent": "PropertyManager/1.0"}
             with _ur.urlopen(_ur.Request(furl, headers=hdrs), timeout=10) as r:
                 fdata = json.loads(r.read())
         except Exception as e:
@@ -1257,8 +1253,6 @@ def create_app() -> Flask:
 
         bd = (fdata.get("data") or {}).get("basicdata") or {}
         return jsonify({
-            "zip": zip_code,
-            "county_fips": county_fips,
             "area_name": bd.get("area_name") or bd.get("metro_name") or "",
             "year": bd.get("year") or "",
             "efficiency": bd.get("Efficiency"),
