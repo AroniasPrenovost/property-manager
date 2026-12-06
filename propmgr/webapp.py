@@ -1219,35 +1219,48 @@ def create_app() -> Flask:
     # ---- HUD Fair Market Rents ------------------------------------------
     @app.route("/property/<prop>/fmr-lookup")
     def fmr_lookup(prop):
-        import urllib.request as _ur, urllib.parse as _up
+        import urllib.request as _ur
         token = os.environ.get("HUD_API_TOKEN", "").strip()
         if not token:
             return jsonify({"error": "HUD_API_TOKEN not configured. Get a free token at https://www.huduser.gov/hudapi/public/register/developer and add it to your Railway environment variables."}), 503
 
         entry = storage.get_property(prop) or {}
         zip_code = (entry.get("zip") or "").strip().replace("-", "")[:5]
-        if not zip_code or len(zip_code) != 5:
-            return jsonify({"error": "No ZIP code stored for this property."}), 400
+        if not zip_code or not zip_code.isdigit() or len(zip_code) != 5:
+            return jsonify({"error": "No valid ZIP code stored for this property."}), 400
 
-        url = f"https://www.huduser.gov/hudapi/public/fmr/data/{zip_code}"
+        hdrs = {"Authorization": f"Bearer {token}", "User-Agent": "PropertyManager/1.0"}
+
+        # Step 1: ZIP → county FIPS via HUD USPS crosswalk (type 3 = zip-to-county)
         try:
-            req = _ur.Request(url, headers={
-                "Authorization": f"Bearer {token}",
-                "User-Agent": "PropertyManager/1.0",
-            })
-            with _ur.urlopen(req, timeout=10) as r:
-                data = json.loads(r.read())
+            xurl = f"https://www.huduser.gov/hudapi/public/usps?type=3&query={zip_code}"
+            with _ur.urlopen(_ur.Request(xurl, headers=hdrs), timeout=10) as r:
+                xdata = json.loads(r.read())
         except Exception as e:
-            return jsonify({"error": f"HUD API error: {e}"}), 502
+            return jsonify({"error": f"HUD crosswalk error: {e}"}), 502
 
-        # data.data.basicdata has the FMR values
-        bd = (data.get("data") or {}).get("basicdata") or {}
-        area_name = bd.get("area_name") or bd.get("metro_name") or zip_code
-        year = bd.get("year") or ""
+        results = (xdata.get("data") or {}).get("results") or []
+        if not results:
+            return jsonify({"error": f"No county found for ZIP {zip_code}."}), 404
+
+        county_fips = max(results, key=lambda x: float(x.get("res_ratio") or 0)).get("county", "")
+        if not county_fips:
+            return jsonify({"error": "County FIPS not returned from crosswalk."}), 400
+
+        # Step 2: FMR data by county FIPS
+        try:
+            furl = f"https://www.huduser.gov/hudapi/public/fmr/data/{county_fips}"
+            with _ur.urlopen(_ur.Request(furl, headers=hdrs), timeout=10) as r:
+                fdata = json.loads(r.read())
+        except Exception as e:
+            return jsonify({"error": f"HUD FMR error: {e}"}), 502
+
+        bd = (fdata.get("data") or {}).get("basicdata") or {}
         return jsonify({
             "zip": zip_code,
-            "area_name": area_name,
-            "year": year,
+            "county_fips": county_fips,
+            "area_name": bd.get("area_name") or bd.get("metro_name") or "",
+            "year": bd.get("year") or "",
             "efficiency": bd.get("Efficiency"),
             "one_bedroom": bd.get("One-Bedroom"),
             "two_bedroom": bd.get("Two-Bedroom"),
