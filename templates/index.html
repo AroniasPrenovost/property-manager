@@ -3,7 +3,21 @@
 {% block meta_description %}Overview of all properties, rent status, and year-to-date expenses.{% endblock %}
 {% block head_extra %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>
+  .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+    background-color: rgba(37,99,235,0.18) !important;
+  }
+  .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+    background-color: #2563eb !important;
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 13px;
+  }
+</style>
 {% endblock %}
 {% block content %}
 
@@ -342,9 +356,11 @@
       return;
     }
 
+    var clusterGroup = L.markerClusterGroup({ maxClusterRadius: 40 });
+
     withCoords.forEach(function(p) {
       var meta   = STATUS_META[p.status] || { color: DEFAULT_COLOR, label: 'No status' };
-      var marker = L.marker([p.lat, p.lng], { icon: _makeIcon(meta.color) }).addTo(_map);
+      var marker = L.marker([p.lat, p.lng], { icon: _makeIcon(meta.color) });
 
       var label  = p.addr || ('Property ' + p.num);
       var statusBadge = '<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:' + meta.color + '1a;color:' + meta.color + ';border:1px solid ' + meta.color + '44">' + meta.label + '</span>';
@@ -358,8 +374,11 @@
                  + '<a href="' + p.url + '" style="display:inline-block;padding:5px 12px;background:#2563eb;color:#fff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none">Open property →</a>'
                  + '</div>';
       marker.bindPopup(popup, { maxWidth: 260, offset: [0, -4] });
+      clusterGroup.addLayer(marker);
       bounds.push([p.lat, p.lng]);
     });
+
+    _map.addLayer(clusterGroup);
 
     if (bounds.length === 1) {
       _map.setView(bounds[0], 15);
