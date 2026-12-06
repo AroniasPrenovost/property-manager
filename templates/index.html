@@ -133,6 +133,11 @@
     </label>
     {% endif %}
     <label class="wide">Notes <textarea name="notes" rows="3" placeholder="optional"></textarea></label>
+    <div class="fields-subgroup">
+      <label>Latitude <input name="lat" type="number" step="any" placeholder="auto-detected" style="max-width:160px"></label>
+      <label>Longitude <input name="lng" type="number" step="any" placeholder="auto-detected" style="max-width:160px"></label>
+      <p class="field-hint">Leave blank to auto-detect from address.</p>
+    </div>
     <div class="actions">
       <button class="btn primary">Add property</button>
       <button type="button" class="btn" onclick="document.getElementById('dash-add-form').setAttribute('hidden','')">Cancel</button>

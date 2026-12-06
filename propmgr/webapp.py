@@ -315,6 +315,16 @@ def create_app() -> Flask:
         # Blank fields mean "leave unchanged" here (None), so re-adding an
         # existing number never wipes its saved fields. Clearing is done from
         # the per-row Edit form instead.
+        lat = lng = None
+        raw_lat = (f.get("lat") or "").strip()
+        raw_lng = (f.get("lng") or "").strip()
+        if raw_lat and raw_lng:
+            try:
+                lat = float(raw_lat)
+                lng = float(raw_lng)
+            except ValueError:
+                flash("Invalid coordinates — latitude and longitude must be numbers.")
+                return redirect(url_for("index"))
         storage.update_property(number,
                                 address=f.get("address") or None,
                                 city=f.get("city") or None,
@@ -322,7 +332,8 @@ def create_app() -> Flask:
                                 zip=f.get("zip") or None,
                                 owner=f.get("owner") or None,
                                 notes=f.get("notes") or None,
-                                status=f.get("status") or None)
+                                status=f.get("status") or None,
+                                lat=lat, lng=lng)
         _audit("update_property" if existed else "add_property",
                           "property", number, prop=number,
                           details={"address": f.get("address"), "owner": f.get("owner")})
