@@ -84,7 +84,7 @@ def load_registry() -> dict:
                 SELECT p.number, p.address, p.city, p.state, p.zip,
                        p.owner, p.notes, p.status, p.shell_id,
                        p.lat, p.lng, p.lease_end,
-                       p.annual_property_tax, p.monthly_hoa,
+                       p.annual_property_tax, p.monthly_hoa, p.parcel_number,
                        s.name AS shell_name
                 FROM properties p
                 LEFT JOIN shells s ON s.id = p.shell_id

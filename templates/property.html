@@ -105,47 +105,15 @@
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-info" role="tabpanel" aria-labelledby="tab-btn-info" tabindex="0">
 
-  <!-- Assessor lookup panel -->
-  <div id="assessor-panel" hidden style="margin-bottom:20px;background:var(--surface);border:1px solid var(--outline-2);border-radius:var(--radius-lg);padding:20px 22px;box-shadow:var(--elev-1)">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Assessor Data</span>
-      <button type="button" onclick="document.getElementById('assessor-panel').setAttribute('hidden','')" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted);line-height:1">&times;</button>
-    </div>
-    <div id="assessor-loading" style="font-size:13px;color:var(--muted)">Looking up parcel…</div>
-    <div id="assessor-result" hidden>
-      <div id="assessor-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px"></div>
-      <div id="assessor-note" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <form id="assessor-save-form" method="post" action="{{ url_for('update_property', prop=prop, year=year) }}">
-          <input type="hidden" name="address" value="{{ entry.address or '' }}">
-          <input type="hidden" name="city"    value="{{ entry.city or '' }}">
-          <input type="hidden" name="state"   value="{{ entry.state or '' }}">
-          <input type="hidden" name="zip"     value="{{ entry.zip or '' }}">
-          <input type="hidden" name="owner"   value="{{ entry.owner or '' }}">
-          <input type="hidden" name="status"  value="{{ entry.status or '' }}">
-          <input type="hidden" name="parcel_number"              id="save-parcel-number">
-          <input type="hidden" name="lat"                        id="save-lat">
-          <input type="hidden" name="lng"                        id="save-lng">
-          <input type="hidden" name="assessed_land_value"        id="save-land-value">
-          <input type="hidden" name="assessed_improvement_value" id="save-improvement-value">
-          <input type="hidden" name="assessed_taxable_value"     id="save-taxable-value">
-          <input type="hidden" name="land_acres"                 id="save-land-acres">
-          <button class="btn primary" type="submit">Save assessor data</button>
-        </form>
-        <a id="assessor-ereal-link" href="#" target="_blank" rel="noopener" class="btn outlined" hidden>Open eReal Property →</a>
-        <button type="button" class="btn" onclick="document.getElementById('assessor-panel').setAttribute('hidden','')">Dismiss</button>
-      </div>
-    </div>
-    <div id="assessor-error" hidden style="font-size:13px;color:var(--danger)"></div>
-  </div>
-
   <!-- Property info -->
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Property Info</h2>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-        <button type="button" class="btn tonal sm" onclick="runAssessorLookup()">Look up assessor data →</button>
-        <span style="font-size:11px;color:var(--muted)">County assessors typically update values each Nov/Dec.</span>
+        <form method="post" action="{{ url_for('assessor_fetch', prop=prop) }}" style="margin:0">
+          <button class="btn tonal sm">Refresh assessor data →</button>
+        </form>
+        <span style="font-size:11px;color:var(--muted)">County assessors update values each Nov/Dec.</span>
       </div>
     </div>
     <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
@@ -758,80 +726,7 @@ document.addEventListener('submit', function(e) {
 
 _fmtDates();
 
-function runAssessorLookup() {
-  var panel   = document.getElementById('assessor-panel');
-  var loading = document.getElementById('assessor-loading');
-  var result  = document.getElementById('assessor-result');
-  var errDiv  = document.getElementById('assessor-error');
-  panel.removeAttribute('hidden');
-  loading.removeAttribute('hidden');
-  result.setAttribute('hidden', '');
-  errDiv.setAttribute('hidden', '');
 
-  fetch('{{ url_for("assessor_lookup", prop=prop) }}')
-    .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
-    .then(function(res) {
-      loading.setAttribute('hidden', '');
-      if (!res.ok) {
-        errDiv.textContent = res.data.error || 'Lookup failed.';
-        errDiv.removeAttribute('hidden');
-        return;
-      }
-      var d = res.data;
-      var grid = document.getElementById('assessor-grid');
-      grid.innerHTML = '';
-
-      function tile(label, val) {
-        if (val == null || val === '') return;
-        var el = document.createElement('div');
-        el.style.cssText = 'background:var(--surface-1);border:1px solid var(--outline-2);border-radius:8px;padding:10px 13px';
-        el.innerHTML = '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">' + label + '</div>'
-                     + '<div style="font-size:15px;font-weight:600">' + val + '</div>';
-        grid.appendChild(el);
-      }
-
-      function money(n) { return n != null ? '$' + Number(n).toLocaleString() : null; }
-
-      tile('County', d.county);
-      tile('Parcel #', d.parcel_number);
-      tile('Site address', d.site_address);
-      tile('Land value', money(d.land_value));
-      tile('Improvement value', money(d.improvement_value));
-      tile('Taxable value', money(d.taxable_value));
-      tile('Lot size', d.land_acres != null ? d.land_acres.toFixed(4) + ' ac' : null);
-      tile('Land use', d.land_use);
-      tile('Tax area', d.tax_area_code);
-      tile('Assessor lat/lng', d.lat != null ? d.lat.toFixed(5) + ', ' + d.lng.toFixed(5) : null);
-
-      var note = document.getElementById('assessor-note');
-      note.textContent = d.note || '';
-
-      // Pre-fill save form hidden fields
-      document.getElementById('save-parcel-number').value      = d.parcel_number  || '';
-      document.getElementById('save-lat').value                = d.lat            != null ? d.lat  : '';
-      document.getElementById('save-lng').value                = d.lng            != null ? d.lng  : '';
-      document.getElementById('save-land-value').value         = d.land_value     != null ? d.land_value        : '';
-      document.getElementById('save-improvement-value').value  = d.improvement_value != null ? d.improvement_value : '';
-      document.getElementById('save-taxable-value').value      = d.taxable_value  != null ? d.taxable_value     : '';
-      document.getElementById('save-land-acres').value         = d.land_acres     != null ? d.land_acres        : '';
-
-      // King County eReal link
-      var eLink = document.getElementById('assessor-ereal-link');
-      if (d.ereal_url) {
-        eLink.href = d.ereal_url;
-        eLink.removeAttribute('hidden');
-      } else {
-        eLink.setAttribute('hidden', '');
-      }
-
-      result.removeAttribute('hidden');
-    })
-    .catch(function(e) {
-      loading.setAttribute('hidden', '');
-      errDiv.textContent = 'Network error: ' + e.message;
-      errDiv.removeAttribute('hidden');
-    });
-}
 </script>
 
 {% endblock %}
