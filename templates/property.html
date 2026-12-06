@@ -102,13 +102,6 @@
   {% else %}
   <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Fetching from county assessor…</p>
   {% endif %}
-  <div id="fmr-result" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--outline-2)">
-    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">
-      HUD Fair Market Rents <span id="fmr-area" style="font-weight:400;text-transform:none;letter-spacing:0"></span>
-    </div>
-    <div id="fmr-grid" class="mort-grid"></div>
-  </div>
-  <div id="fmr-error" hidden style="margin-top:10px;font-size:13px;color:var(--danger)"></div>
 </div>
 
 <!-- ── TABS ───────────────────────────────────────────────── -->
@@ -455,6 +448,16 @@
     </div>
   </div>
 
+  <div class="detail-section" style="margin-top:16px">
+    <div class="detail-section-head"><h2 style="font-size:14px">HUD Fair Market Rents</h2></div>
+    <div id="fmr-result" hidden>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px">HUD FMR · <span id="fmr-area"></span></p>
+      <div id="fmr-grid" class="mort-grid"></div>
+    </div>
+    <div id="fmr-error" hidden style="font-size:13px;color:var(--danger)"></div>
+    <div id="fmr-loading" style="font-size:13px;color:var(--muted)">Loading…</div>
+  </div>
+
 </div><!-- /tab-rent -->
 
 <!-- ══ TAB: RECEIPTS ════════════════════════════════════════ -->
@@ -722,12 +725,13 @@ document.addEventListener('submit', function(e) {
 _fmtDates();
 
 function loadFmr() {
-  var resultDiv = document.getElementById('fmr-result');
-  var errDiv    = document.getElementById('fmr-error');
-  var grid      = document.getElementById('fmr-grid');
-  var areaSpan  = document.getElementById('fmr-area');
-  resultDiv.setAttribute('hidden', '');
-  errDiv.setAttribute('hidden', '');
+  var resultDiv  = document.getElementById('fmr-result');
+  var errDiv     = document.getElementById('fmr-error');
+  var loadingDiv = document.getElementById('fmr-loading');
+  var grid       = document.getElementById('fmr-grid');
+  var areaSpan   = document.getElementById('fmr-area');
+
+  function done() { if (loadingDiv) loadingDiv.setAttribute('hidden', ''); }
 
   fetch('{{ url_for("fmr_lookup", prop=prop) }}')
     .then(function(r) {
@@ -737,6 +741,7 @@ function loadFmr() {
       });
     })
     .then(function(res) {
+      done();
       if (!res.ok) {
         errDiv.textContent = res.data.error || 'FMR lookup failed.';
         errDiv.removeAttribute('hidden');
@@ -746,8 +751,8 @@ function loadFmr() {
       var yr = parseInt(d.year) || 0;
       var age = yr ? (new Date().getFullYear() - yr) : null;
       var ageLabel = age === null ? '' : age === 0 ? 'current' : age === 1 ? '1 yr old' : age + ' yrs old';
-      var areaText = d.area_name ? '— ' + d.area_name : '';
-      var yearText = yr ? ' · FY' + yr + (ageLabel ? ' (' + ageLabel + ')' : '') : '';
+      var areaText = d.area_name || '';
+      var yearText = yr ? (areaText ? ' · ' : '') + 'FY' + yr + (ageLabel ? ' (' + ageLabel + ')' : '') : '';
       areaSpan.textContent = areaText + yearText;
       grid.innerHTML = '';
       [['Studio', d.efficiency], ['1 BR', d.one_bedroom], ['2 BR', d.two_bedroom],
@@ -761,6 +766,7 @@ function loadFmr() {
       resultDiv.removeAttribute('hidden');
     })
     .catch(function(e) {
+      done();
       errDiv.textContent = 'Network error: ' + e.message;
       errDiv.removeAttribute('hidden');
     });
