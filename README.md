@@ -1,7 +1,7 @@
 # Property Manager — property management dashboard
 
 Full-stack property management tool: scans repair receipts with an AI vision model,
-tracks rent, tenants, mortgages, vacancies, vendors, property items with service
+tracks rent, tenants, mortgages, vendors, property items with service
 history and recurring maintenance reminders, and exports everything to Excel.
 Year-end tax totals (per property, per category) are one click away.
 
@@ -11,16 +11,10 @@ Year-end tax totals (per property, per category) are one click away.
 **Dashboard** — properties list with per-property rent status (**Paid · Late · Due · Overdue**), status badges, task reminder badges (red = overdue, orange = due soon), and receipt counts. Below: year-end expense totals by property and category. The **↓ Export** panel filters by property, year, and dataset (receipts, rent, items & service) and downloads as Excel.
 
 ![Property detail](docs/screenshots/property-detail.png)
-**Property detail** — tabbed deep-dive: **Info** (mortgage, lease details, tenants, rent tracker, rent rate history, vacancies, tagged vendors), **Items** (appliances/fixtures with service log, vendor tags, and recurring task reminders), **Receipts** (every expense for that property, editable inline).
+**Property detail** — tabbed deep-dive: **Info** (assessor data, mortgage, property info, tagged vendors), **Rental** (tenants, lease, rent rate history, HUD fair market rents, rent ledger), **Receipts**, **Documents**, **Items** (appliances/fixtures with service log and task reminders), **Vendors**.
 
 ![Review queue](docs/screenshots/review.png)
 **Receipts** — *Review Queue*: AI-flagged receipts with the scan image and three differing reads side-by-side. *Categories*: editable work-type list with aliases and catch-all fallback.
-
-![Properties](docs/screenshots/properties.png)
-**Properties** — the full registry linking receipt numbers to addresses, owners, and statuses.
-
-![Categories](docs/screenshots/categories.png)
-**Audit Log** — complete timestamped trail of every action with filters by type, property, and date range.
 
 > **Note:** screenshots may not reflect the latest UI — retake from a running instance after deploy.
 
@@ -175,7 +169,7 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 ## The admin view (web UI)
 
-The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Documents · Audit · Vendors · Forms**.
+The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Documents · Audit · Vendors**.
 
 ### Dashboard
 Year-at-a-glance expense table: one row per property, one column per expense category,
@@ -193,22 +187,19 @@ leaving the main view.
 
 ### Properties
 The registry that links the short numbers written on receipts to full addresses.
-Clicking a property opens its detail page, where you can set:
-- **Address**, **Owner**, **Status**, **Notes** — displayed in the UI and exports.
-- **Status** options: Vacant · Rented · Owner Occupied · Late on Rent · 14 Day Notice · Eviction in Progress.
-- **Lease info** — lease type (Annual / Month-to-Month / Other), lease start and end dates, security deposit.
-- **Mortgage** — lender (with clickable website link), loan type (Conventional / FHA / VA / USDA / Jumbo), interest rate, loan term, monthly P&I, original amount, origination date, notes. Displayed as a stat grid; add or edit from the same page.
-- **Tenants** — name, phone, email for each current tenant.
-- **Rent tracker** — log each monthly payment's amount, date received, format (bank / check / cash), and late flag.
-- **Rent rate history** — track contractual monthly rates and when they changed.
-- **Expense receipts** — every receipt for that property, editable inline.
-- **Vendors** (Info tab) — tag one or more vendors to the property; create new vendors inline.
+Clicking a property opens its detail page with six tabs:
 
-The **Items** tab tracks appliances, fixtures, and systems for each property. Each item supports:
-- **Cost tracking** — purchase/install cost (with date) on the item itself, plus a cost field on every service record. The tab shows a **lifetime cost** per item (purchase + all service) and a **total invested** summary for the property. All cost events are date-stamped so they can be queried and cross-tabulated by item, type, property, or date range.
-- **Service log** — date, description, and cost of every service visit.
-- **Vendor tags** — multiple vendors per item (e.g. the HVAC company that serviced it historically).
-- **Task reminders** — recurring maintenance tasks (Weekly / Bi-weekly / Monthly / Yearly) anchored to a "start from" date. Overdue or soon-due tasks surface as a badge on the property card on the Dashboard.
+**Info** — assessor data (auto-fetched on page load from county GIS API), mortgage details, property info (address, owner, status, notes, annual tax, HOA), and tagged vendors.
+
+**Rental** — tenants (name, phone, email), lease info (type, start/end dates, security deposit), monthly rent rate history, HUD Fair Market Rents (auto-fetched on tab open), and the month-by-month rent ledger.
+
+**Receipts** — every expense receipt for that property, editable inline.
+
+**Documents** — downloadable document catalog (leases, disclosures, forms, etc.).
+
+**Items** — appliances, fixtures, and systems. Each item supports purchase cost and date, service log (date + cost per visit), vendor tags, and recurring task reminders (Weekly / Bi-weekly / Monthly / Yearly). Overdue and soon-due tasks surface as badges on the Dashboard property cards.
+
+**Vendors** — tag contractors to the property; create new vendors inline.
 
 ### Receipts
 Two sub-tabs on one page:
@@ -277,7 +268,7 @@ columns in the Excel export. Like properties, you can hand-edit the file (a bare
 The app pulls several public datasets automatically — no manual data entry required.
 
 ### County assessor (Pierce & King County)
-On each property's detail page, the **Refresh assessor data →** button queries the county's public GIS API and saves:
+On each property's detail page, assessor data is **auto-fetched on page load** from the county's public GIS API and saved:
 
 | Field | Source |
 |-------|--------|
@@ -286,11 +277,10 @@ On each property's detail page, the **Refresh assessor data →** button queries
 | Lot size (acres) | Pierce County only |
 | Precise lat/lng (parcel centroid) | Pierce County only |
 
-King County returns the parcel PIN plus a link to the eReal Property page for assessed values.
-Data is fetched on demand; county assessors typically refresh values each November/December.
+Data only writes to the database when values actually change, so the "Last changed" date shown reflects real assessment updates, not every page visit. County assessors typically refresh values each November/December.
 
 ### HUD Fair Market Rents
-The **Get fair market rents →** button fetches HUD's FMR for the property's ZIP code — Studio through 4 BR monthly rents — from the HUD User API.
+The **Rental** tab auto-fetches HUD's FMR for the property's ZIP code on tab open — Studio through 4 BR monthly rents — from the HUD User API. The result shows the fiscal year and how old the data is, so you can judge its relevance.
 
 Requires a free API token: register at <https://www.huduser.gov/hudapi/public/register/developer>
 and set `HUD_API_TOKEN` in your environment (`.env` or Railway variables).
@@ -304,14 +294,14 @@ The dashboard map includes toggleable overlays:
 | City/place boundaries | Census Bureau TIGERweb |
 | FEMA Flood Zones | FEMA National Flood Hazard Layer (NFHL) tile service |
 
-Flood zones render at zoom levels 10 + and use FEMA's standard color scheme (blue = Special Flood Hazard Area).
+Flood zones render at zoom levels 10+ and use FEMA's standard color scheme (blue = Special Flood Hazard Area).
 
 ## Where everything lives
 
 All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
 Tables: `properties`, `shells`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`,
 `mortgages`, `property_items`, `item_service`, `item_tasks`, `vacancy_periods`,
-`vendors`, `property_vendors`, `item_vendors`, `public_forms`, `audit_log`.
+`vendors`, `property_vendors`, `item_vendors`, `audit_log`.
 
 ```
 images/processed/   archived scan originals + JPEG previews
@@ -323,7 +313,7 @@ logs/app.log        service logs
 ## Tests
 
 The money math (amount parsing + per-property/per-category/year totals, and the
-Excel summary), vacancy duration logic, vendor CRUD/association logic, task
+Excel summary), vendor CRUD/association logic, task
 reminder status bucketing and next-due interval math, and item cost aggregation
 are covered by tests. The vendor tests use mocked DB connections and include an
 audit coverage check that verifies every mutation route calls `_audit`. They run

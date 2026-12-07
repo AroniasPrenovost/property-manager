@@ -265,7 +265,6 @@ def create_app() -> Flask:
         mortgage = storage.get_mortgage(prop)
         items = storage.get_items(prop)
         shells = storage.get_shells()
-        vacancies = storage.get_vacancies(prop)
         all_vendors = storage.get_vendors()
         prop_vendors = storage.get_property_vendors(prop)
         receipts_count = storage.count_receipts_year(prop, year)
@@ -276,7 +275,7 @@ def create_app() -> Flask:
             categories=storage.category_names(),
             rent=rent, tenants=tenants,
             rent_history=rent_history, current_rate=current_rate,
-            mortgage=mortgage, items=items, shells=shells, vacancies=vacancies,
+            mortgage=mortgage, items=items, shells=shells,
             all_vendors=all_vendors, prop_vendors=prop_vendors,
         )
 
@@ -422,9 +421,6 @@ def create_app() -> Flask:
         "update_item_task":     "Task Reminder Updated",
         "complete_item_task":   "Task Marked Complete",
         "delete_item_task":     "Task Reminder Deleted",
-        "add_vacancy":          "Vacancy Added",
-        "update_vacancy":       "Vacancy Updated",
-        "delete_vacancy":       "Vacancy Deleted",
         "add_shell":            "Shell Added",
         "update_shell":         "Shell Updated",
         "delete_shell":         "Shell Deleted",
@@ -806,15 +802,6 @@ def create_app() -> Flask:
     # ---- Export ---------------------------------------------------------
     _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-    @app.route("/export.xlsx")
-    def export():
-        from io import BytesIO
-        year = request.args.get("year") or str(datetime.now().year)
-        data = export_excel.export_bytes(year)
-        return send_file(BytesIO(data), as_attachment=True,
-                         download_name=f"property-expenses-{year}.xlsx",
-                         mimetype=_XLSX_MIME)
-
     @app.route("/export-full.xlsx")
     def export_full():
         from io import BytesIO
@@ -1054,43 +1041,6 @@ def create_app() -> Flask:
         else:
             flash("Task not found.")
         return _back_to_prop(prop or "", "items")
-
-    # ---- Vacancy periods ------------------------------------------------
-    @app.route("/property/<prop>/vacancy/add", methods=["POST"])
-    def add_vacancy(prop):
-        f = request.form
-        v = storage.add_vacancy(
-            prop,
-            start_date=f.get("start_date", ""),
-            end_date=f.get("end_date") or None,
-            notes=f.get("notes", "").strip() or None,
-        )
-        _audit("add_vacancy", "vacancy", v["id"], prop=prop,
-               details={"start_date": f.get("start_date")})
-        flash("Vacancy period added.")
-        return _back_to_prop(prop, "info")
-
-    @app.route("/vacancy/<vid>/update", methods=["POST"])
-    def update_vacancy(vid):
-        f = request.form
-        prop = storage.get_vacancy_prop(vid)
-        storage.update_vacancy(
-            vid,
-            start_date=f.get("start_date", ""),
-            end_date=f.get("end_date") or None,
-            notes=f.get("notes", "").strip() or None,
-        )
-        _audit("update_vacancy", "vacancy", vid, prop=prop)
-        flash("Vacancy period updated.")
-        return _back_to_prop(prop or "", "info")
-
-    @app.route("/vacancy/<vid>/delete", methods=["POST"])
-    def delete_vacancy(vid):
-        prop = storage.get_vacancy_prop(vid)
-        storage.delete_vacancy(vid)
-        _audit("delete_vacancy", "vacancy", vid, prop=prop)
-        flash("Vacancy period removed.")
-        return _back_to_prop(prop or "", "info")
 
     # ---- Shells ---------------------------------------------------------
     @app.route("/shells/add", methods=["POST"])
