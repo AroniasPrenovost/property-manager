@@ -472,7 +472,7 @@
   var _COUNTY_DEFAULT = { color: '#dc2626', weight: 2, fillOpacity: 0.04, fillColor: '#dc2626', opacity: 0.7 };
   var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 3, fillOpacity: 0.18, fillColor: '#7c3aed', opacity: 1 };
 
-  function _loadGeoLayer(url, style, tooltipFn, btnId, onLoad) {
+  function _loadGeoLayer(url, style, tooltipFn, btnId, onLoad, onEachFeatureCb) {
     fetch(url)
       .then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -484,9 +484,10 @@
           onEachFeature: function(feat, l) {
             var name = feat.properties && (feat.properties.NAME || feat.properties.name);
             if (name) l.bindTooltip(tooltipFn(name), { sticky: true, className: 'map-geo-tip' });
+            if (onEachFeatureCb) onEachFeatureCb(name, l);
           }
         }).addTo(_map);
-        onLoad(layer, data);
+        onLoad(layer);
         var btn = document.getElementById(btnId);
         if (btn) { btn.disabled = false; btn.classList.add('ready'); }
       })
@@ -498,22 +499,17 @@
   }
 
   function _loadBoundaries() {
+    var _countyNames = [];
     _loadGeoLayer(
       _COUNTY_URL,
       _COUNTY_DEFAULT,
       function(n) { return n + ' County'; },
       'btn-layer-counties',
-      function(l, data) {
+      function(l) {
         _countyLayer = l;
-        // Index each county sub-layer by name and populate dropdown
-        var names = [];
-        l.eachLayer(function(sub) {
-          var name = sub.feature && sub.feature.properties && (sub.feature.properties.NAME || sub.feature.properties.name);
-          if (name) { _countyFeatures[name] = sub; names.push(name); }
-        });
-        names.sort();
+        _countyNames.sort();
         var sel = document.getElementById('county-select');
-        names.forEach(function(n) {
+        _countyNames.forEach(function(n) {
           var opt = document.createElement('option');
           opt.value = n; opt.textContent = n + ' County';
           sel.appendChild(opt);
@@ -521,6 +517,12 @@
         sel.disabled = false;
         sel.style.opacity = '1';
         sel.style.pointerEvents = 'auto';
+      },
+      function(name, l) {
+        if (name && !_countyFeatures[name]) {
+          _countyFeatures[name] = l;
+          _countyNames.push(name);
+        }
       }
     );
     _loadGeoLayer(
