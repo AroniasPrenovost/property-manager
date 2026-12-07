@@ -180,7 +180,7 @@
   <div id="map-overlay-bar">
     <span style="font-size:12px;font-weight:500;color:var(--muted)">Overlays:</span>
     <button id="btn-layer-counties" class="ov-btn" onclick="toggleGeoLayer('counties')" disabled>
-      <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="#dc2626" stroke-width="2.5"/></svg>
+      <svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/></svg>
       Counties
     </button>
     <button id="btn-layer-cities" class="ov-btn" onclick="toggleGeoLayer('cities')" disabled>
@@ -471,8 +471,8 @@
   var _cityLayer      = null;
   var _countyFeatures = {}; // name → leaflet layer
 
-  var _COUNTY_DEFAULT   = { color: '#dc2626', weight: 2.5, fillOpacity: 0.05, fillColor: '#dc2626', opacity: 0.9 };
-  var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 4,   fillOpacity: 0.22, fillColor: '#7c3aed', opacity: 1 };
+  var _COUNTY_DEFAULT   = { color: '#dc2626', weight: 20, fillOpacity: 0,    opacity: 0.55 };
+  var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 20, fillOpacity: 0.22, fillColor: '#7c3aed', opacity: 0.9 };
 
   // WA counties with approximate centers — dropdown always works; zoom works without TIGER
   var _WA_COUNTIES = {
