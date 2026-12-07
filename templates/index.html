@@ -179,21 +179,10 @@
 <div id="prop-map-view" hidden>
   <div id="map-overlay-bar">
     <span style="font-size:12px;font-weight:500;color:var(--muted)">Overlays:</span>
-    <button id="btn-layer-counties" class="ov-btn" onclick="toggleGeoLayer('counties')" disabled>
-      <svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/></svg>
-      Counties
-    </button>
     <button id="btn-layer-cities" class="ov-btn" onclick="toggleGeoLayer('cities')" disabled>
       <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="4,3"/></svg>
       Cities
     </button>
-    <button id="btn-layer-flood" class="ov-btn ready" onclick="toggleFloodLayer()">
-      <svg width="18" height="10" aria-hidden="true"><rect x="0" y="1" width="18" height="8" rx="2" fill="#38bdf8" fill-opacity="0.55" stroke="#0284c7" stroke-width="1.5"/></svg>
-      Flood Zones
-    </button>
-    <select id="county-select" style="font-size:12px;padding:4px 8px;border:1px solid var(--outline);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);cursor:pointer;opacity:0.4;pointer-events:none" onchange="highlightCounty(this.value)" disabled>
-      <option value="">Highlight county…</option>
-    </select>
   </div>
   <div id="prop-map" style="height:520px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--outline-2)"></div>
   <p id="map-no-coords" style="display:none;font-size:13px;color:var(--muted);margin-top:10px;text-align:center">
@@ -401,7 +390,6 @@
       maxZoom: 19
     }).addTo(_map);
 
-    _initCountyDropdown();
     _loadBoundaries();
 
     var bounds = [];
@@ -462,151 +450,36 @@
     legend.addTo(_map);
   }
 
-  // ── Census Bureau TIGERweb boundary overlays (WA state, FIPS 53) ──
-  var _TIGER = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/';
-  var _COUNTY_URL = _TIGER + 'State_County/MapServer/1/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
-  var _CITY_URL   = _TIGER + 'Places_CouSub_ConCity_SubMCD/MapServer/4/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
-
-  var _countyLayer    = null;
-  var _cityLayer      = null;
-  var _countyFeatures = {}; // name → leaflet layer
-
-  var _COUNTY_DEFAULT   = { color: '#dc2626', weight: 20, fillOpacity: 0,    opacity: 0.55 };
-  var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 20, fillOpacity: 0.22, fillColor: '#7c3aed', opacity: 0.9 };
-
-  // WA counties with approximate centers — dropdown always works; zoom works without TIGER
-  var _WA_COUNTIES = {
-    'Adams':       [47.00,-118.56], 'Asotin':      [46.34,-117.14], 'Benton':      [46.26,-119.49],
-    'Chelan':      [47.73,-120.60], 'Clallam':     [48.10,-124.00], 'Clark':       [45.78,-122.49],
-    'Columbia':    [46.30,-117.88], 'Cowlitz':     [46.17,-122.73], 'Douglas':     [47.74,-119.70],
-    'Ferry':       [48.52,-118.49], 'Franklin':    [46.51,-118.90], 'Garfield':    [46.42,-117.48],
-    'Grant':       [47.21,-119.45], 'Grays Harbor':[47.13,-123.73], 'Island':      [48.18,-122.68],
-    'Jefferson':   [47.90,-123.47], 'King':        [47.49,-121.83], 'Kitsap':      [47.65,-122.63],
-    'Kittitas':    [47.12,-120.73], 'Klickitat':   [45.89,-120.80], 'Lewis':       [46.58,-122.28],
-    'Lincoln':     [47.57,-118.39], 'Mason':       [47.35,-123.13], 'Okanogan':    [48.56,-119.73],
-    'Pacific':     [46.59,-123.80], 'Pend Oreille':[48.52,-117.43], 'Pierce':      [47.07,-122.15],
-    'San Juan':    [48.53,-122.95], 'Skagit':      [48.42,-121.84], 'Skamania':    [45.87,-121.90],
-    'Snohomish':   [47.98,-121.76], 'Spokane':     [47.62,-117.47], 'Stevens':     [48.27,-117.85],
-    'Thurston':    [47.03,-122.84], 'Wahkiakum':   [46.29,-123.41], 'Walla Walla': [46.07,-118.38],
-    'Whatcom':     [48.76,-122.02], 'Whitman':     [46.90,-117.50], 'Yakima':      [46.57,-120.80]
-  };
-
-  function _initCountyDropdown() {
-    var sel = document.getElementById('county-select');
-    if (!sel) return;
-    Object.keys(_WA_COUNTIES).sort().forEach(function(n) {
-      var opt = document.createElement('option');
-      opt.value = n; opt.textContent = n + ' County';
-      sel.appendChild(opt);
-    });
-    sel.disabled = false;
-    sel.style.opacity = '1';
-    sel.style.pointerEvents = 'auto';
-  }
-
-  function _loadGeoLayer(url, style, tooltipFn, btnId, onLoad, onEachFeatureCb) {
-    fetch(url)
-      .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(function(data) {
-        var layer = L.geoJSON(data, {
-          style: style,
-          onEachFeature: function(feat, l) {
-            var name = feat.properties && (feat.properties.NAME || feat.properties.name);
-            if (name) l.bindTooltip(tooltipFn(name), { sticky: true, className: 'map-geo-tip' });
-            if (onEachFeatureCb) onEachFeatureCb(name, l);
-          }
-        }).addTo(_map);
-        onLoad(layer);
-        var btn = document.getElementById(btnId);
-        if (btn) { btn.disabled = false; btn.classList.add('ready'); }
-      })
-      .catch(function(e) {
-        console.warn('Boundary layer failed (' + btnId + '):', e);
-        var btn = document.getElementById(btnId);
-        if (btn) { btn.title = 'Boundary data unavailable'; }
-      });
-  }
+  // ── Census Bureau TIGERweb city boundaries (WA state, FIPS 53) ──
+  var _CITY_URL = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
+  var _cityLayer = null;
 
   function _loadBoundaries() {
-    _loadGeoLayer(
-      _COUNTY_URL,
-      _COUNTY_DEFAULT,
-      function(n) { return n + ' County'; },
-      'btn-layer-counties',
-      function(l) { _countyLayer = l; },
-      function(name, l) {
-        if (name && !_countyFeatures[name]) _countyFeatures[name] = l;
-      }
-    );
-    _loadGeoLayer(
-      _CITY_URL,
-      { color: '#0284c7', weight: 2, fillOpacity: 0, opacity: 0.9, dashArray: '6,4' },
-      function(n) { return n; },
-      'btn-layer-cities',
-      function(l) { _cityLayer = l; }
-    );
+    fetch(_CITY_URL)
+      .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(data) {
+        _cityLayer = L.geoJSON(data, {
+          style: { color: '#0284c7', weight: 2, fillOpacity: 0, opacity: 0.9, dashArray: '6,4' },
+          onEachFeature: function(feat, l) {
+            var name = feat.properties && (feat.properties.NAME || feat.properties.name);
+            if (name) l.bindTooltip(name, { sticky: true, className: 'map-geo-tip' });
+          }
+        }).addTo(_map);
+        var btn = document.getElementById('btn-layer-cities');
+        if (btn) { btn.disabled = false; btn.classList.add('ready'); }
+      })
+      .catch(function(e) { console.warn('City boundary layer failed:', e); });
   }
 
-  window.highlightCounty = function(name) {
-    // Reset all highlighted features
-    Object.values(_countyFeatures).forEach(function(sub) { sub.setStyle(_COUNTY_DEFAULT); });
-    if (!name) return;
-
-    // Always zoom via hardcoded center (works immediately, no TIGER dependency)
-    var center = _WA_COUNTIES[name];
-    if (center) _map.setView(center, 9);
-
-    // Highlight the GeoJSON feature if TIGER layer has loaded
-    var sub = _countyFeatures[name];
-    if (sub) {
-      if (!_map.hasLayer(_countyLayer)) {
-        _map.addLayer(_countyLayer);
-        var btn = document.getElementById('btn-layer-counties');
-        if (btn) btn.classList.remove('off');
-      }
-      sub.setStyle(_COUNTY_HIGHLIGHT);
-      sub.bringToFront();
-      _map.fitBounds(sub.getBounds(), { padding: [40, 40] });
-    }
-  };
-
   window.toggleGeoLayer = function(which) {
-    var layer = which === 'counties' ? _countyLayer : _cityLayer;
-    var btn   = document.getElementById('btn-layer-' + which);
-    if (!layer || !btn) return;
-    if (_map.hasLayer(layer)) {
-      _map.removeLayer(layer);
-      btn.classList.add('off');
-      // Clear county highlight when hiding layer
-      if (which === 'counties') {
-        var sel = document.getElementById('county-select');
-        if (sel) sel.value = '';
-      }
+    if (which !== 'cities' || !_cityLayer) return;
+    var btn = document.getElementById('btn-layer-cities');
+    if (_map.hasLayer(_cityLayer)) {
+      _map.removeLayer(_cityLayer);
+      if (btn) btn.classList.add('off');
     } else {
-      _map.addLayer(layer);
-      btn.classList.remove('off');
-    }
-  };
-
-  // ── FEMA National Flood Hazard Layer (tile service, no auth required) ──
-  var _floodTile = null;
-  window.toggleFloodLayer = function() {
-    var btn = document.getElementById('btn-layer-flood');
-    if (!_floodTile) {
-      _floodTile = L.tileLayer(
-        'https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/tile/{z}/{y}/{x}',
-        { opacity: 0.55, maxZoom: 20, attribution: '<a href="https://msc.fema.gov" target="_blank">FEMA NFHL</a>' }
-      );
-    }
-    if (_map.hasLayer(_floodTile)) {
-      _map.removeLayer(_floodTile);
-      btn.classList.add('off');
-    } else {
-      _map.addLayer(_floodTile);
-      btn.classList.remove('off');
+      _map.addLayer(_cityLayer);
+      if (btn) btn.classList.remove('off');
     }
   };
 

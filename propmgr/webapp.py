@@ -268,6 +268,23 @@ def create_app() -> Flask:
         all_vendors = storage.get_vendors()
         prop_vendors = storage.get_property_vendors(prop)
         receipts_count = storage.count_receipts_year(prop, year)
+        city = (entry.get("city") or "").strip().lower()
+        _PIERCE_CITIES = {"tacoma","puyallup","lakewood","gig harbor","university place",
+                          "fife","sumner","bonney lake","buckley","ruston","fircrest",
+                          "steilacoom","dupont","milton","orting","eatonville"}
+        _KING_CITIES   = {"seattle","bellevue","redmond","kirkland","renton","kent",
+                          "sammamish","issaquah","mercer island","shoreline","burien",
+                          "tukwila","des moines","seatac","sea-tac","newcastle",
+                          "covington","maple valley","bothell","kenmore","woodinville","duvall"}
+        if city in _PIERCE_CITIES:
+            assessor_county = "Pierce County"
+            assessor_source_url = "https://www.piercecountywa.gov/572/Property-Tax"
+        elif city in _KING_CITIES:
+            assessor_county = "King County"
+            assessor_source_url = "https://kingcounty.gov/en/dept/assessor/buildings-and-property/real-property"
+        else:
+            assessor_county = None
+            assessor_source_url = None
         return render_template(
             "property.html",
             prop=prop, entry=entry, year=year, years=storage.available_years(),
@@ -277,6 +294,7 @@ def create_app() -> Flask:
             rent_history=rent_history, current_rate=current_rate,
             mortgage=mortgage, items=items, shells=shells,
             all_vendors=all_vendors, prop_vendors=prop_vendors,
+            assessor_county=assessor_county, assessor_source_url=assessor_source_url,
         )
 
     @app.route("/property/<prop>/tab/items")

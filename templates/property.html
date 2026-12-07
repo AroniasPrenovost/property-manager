@@ -109,9 +109,14 @@
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Assessor Data</h2>
-      {% if entry.assessor_changed_at %}
-      <span style="font-size:11px;color:var(--muted)">Last changed {{ entry.assessor_changed_at.strftime('%b %-d, %Y') }}</span>
-      {% endif %}
+      <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        {% if entry.assessor_changed_at %}
+        <span>Last updated {{ entry.assessor_changed_at.strftime('%b %-d, %Y') }}</span>
+        {% endif %}
+        {% if assessor_source_url %}
+        <a href="{{ assessor_source_url }}" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none">{{ assessor_county }} Assessor ↗</a>
+        {% endif %}
+      </span>
     </div>
     {% if entry.parcel_number or entry.assessed_taxable_value %}
     <div class="mort-grid">
@@ -389,9 +394,12 @@
   </div>
 
   <div class="detail-section">
-    <div class="detail-section-head"><h2>HUD Fair Market Rents</h2></div>
+    <div class="detail-section-head">
+      <h2>HUD Fair Market Rents</h2>
+      <a href="https://www.huduser.gov/portal/datasets/fmr.html" target="_blank" rel="noopener" style="font-size:11px;color:var(--primary);text-decoration:none">HUD User API ↗</a>
+    </div>
     <div id="fmr-result" hidden>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:10px">HUD FMR · <span id="fmr-area"></span></p>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px"><span id="fmr-area"></span></p>
       <div id="fmr-grid" class="mort-grid"></div>
     </div>
     <div id="fmr-error" hidden style="font-size:13px;color:var(--danger)"></div>
