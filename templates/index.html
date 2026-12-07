@@ -401,11 +401,12 @@
       maxZoom: 19
     }).addTo(_map);
 
+    _initCountyDropdown();
+    _loadBoundaries();
+
     var bounds = [];
     var withCoords = _props.filter(function(p) { return p.lat && p.lng; });
     var noCoords   = document.getElementById('map-no-coords');
-
-    _loadBoundaries();
 
     if (withCoords.length === 0) {
       noCoords.style.display = 'block';
@@ -470,8 +471,28 @@
   var _cityLayer      = null;
   var _countyFeatures = {}; // name → leaflet layer
 
-  var _COUNTY_DEFAULT = { color: '#dc2626', weight: 2, fillOpacity: 0.04, fillColor: '#dc2626', opacity: 0.7 };
+  var _COUNTY_DEFAULT   = { color: '#dc2626', weight: 2, fillOpacity: 0.04, fillColor: '#dc2626', opacity: 0.7 };
   var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 3, fillOpacity: 0.18, fillColor: '#7c3aed', opacity: 1 };
+
+  // WA counties hardcoded so the dropdown is always usable regardless of TIGER load status
+  var _WA_COUNTIES = ['Adams','Asotin','Benton','Chelan','Clallam','Clark','Columbia','Cowlitz',
+    'Douglas','Ferry','Franklin','Garfield','Grant','Grays Harbor','Island','Jefferson','King',
+    'Kitsap','Kittitas','Klickitat','Lewis','Lincoln','Mason','Okanogan','Pacific','Pend Oreille',
+    'Pierce','San Juan','Skagit','Skamania','Snohomish','Spokane','Stevens','Thurston',
+    'Wahkiakum','Walla Walla','Whatcom','Whitman','Yakima'];
+
+  function _initCountyDropdown() {
+    var sel = document.getElementById('county-select');
+    if (!sel) return;
+    _WA_COUNTIES.forEach(function(n) {
+      var opt = document.createElement('option');
+      opt.value = n; opt.textContent = n + ' County';
+      sel.appendChild(opt);
+    });
+    sel.disabled = false;
+    sel.style.opacity = '1';
+    sel.style.pointerEvents = 'auto';
+  }
 
   function _loadGeoLayer(url, style, tooltipFn, btnId, onLoad, onEachFeatureCb) {
     fetch(url)
@@ -500,30 +521,14 @@
   }
 
   function _loadBoundaries() {
-    var _countyNames = [];
     _loadGeoLayer(
       _COUNTY_URL,
       _COUNTY_DEFAULT,
       function(n) { return n + ' County'; },
       'btn-layer-counties',
-      function(l) {
-        _countyLayer = l;
-        _countyNames.sort();
-        var sel = document.getElementById('county-select');
-        _countyNames.forEach(function(n) {
-          var opt = document.createElement('option');
-          opt.value = n; opt.textContent = n + ' County';
-          sel.appendChild(opt);
-        });
-        sel.disabled = false;
-        sel.style.opacity = '1';
-        sel.style.pointerEvents = 'auto';
-      },
+      function(l) { _countyLayer = l; },
       function(name, l) {
-        if (name && !_countyFeatures[name]) {
-          _countyFeatures[name] = l;
-          _countyNames.push(name);
-        }
+        if (name && !_countyFeatures[name]) _countyFeatures[name] = l;
       }
     );
     _loadGeoLayer(
@@ -536,16 +541,12 @@
   }
 
   window.highlightCounty = function(name) {
-    // Reset all counties to default style
-    Object.values(_countyFeatures).forEach(function(sub) {
-      sub.setStyle(_COUNTY_DEFAULT);
-    });
+    Object.values(_countyFeatures).forEach(function(sub) { sub.setStyle(_COUNTY_DEFAULT); });
     if (!name) return;
     var sub = _countyFeatures[name];
-    if (!sub) return;
+    if (!sub) return; // TIGER layer still loading — highlight will work once it arrives
     sub.setStyle(_COUNTY_HIGHLIGHT);
     sub.bringToFront();
-    // Make sure county layer is visible
     if (!_map.hasLayer(_countyLayer)) {
       _map.addLayer(_countyLayer);
       var btn = document.getElementById('btn-layer-counties');
