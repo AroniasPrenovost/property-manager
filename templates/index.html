@@ -471,20 +471,30 @@
   var _cityLayer      = null;
   var _countyFeatures = {}; // name → leaflet layer
 
-  var _COUNTY_DEFAULT   = { color: '#dc2626', weight: 2, fillOpacity: 0.04, fillColor: '#dc2626', opacity: 0.7 };
-  var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 3, fillOpacity: 0.18, fillColor: '#7c3aed', opacity: 1 };
+  var _COUNTY_DEFAULT   = { color: '#dc2626', weight: 2.5, fillOpacity: 0.05, fillColor: '#dc2626', opacity: 0.9 };
+  var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 4,   fillOpacity: 0.22, fillColor: '#7c3aed', opacity: 1 };
 
-  // WA counties hardcoded so the dropdown is always usable regardless of TIGER load status
-  var _WA_COUNTIES = ['Adams','Asotin','Benton','Chelan','Clallam','Clark','Columbia','Cowlitz',
-    'Douglas','Ferry','Franklin','Garfield','Grant','Grays Harbor','Island','Jefferson','King',
-    'Kitsap','Kittitas','Klickitat','Lewis','Lincoln','Mason','Okanogan','Pacific','Pend Oreille',
-    'Pierce','San Juan','Skagit','Skamania','Snohomish','Spokane','Stevens','Thurston',
-    'Wahkiakum','Walla Walla','Whatcom','Whitman','Yakima'];
+  // WA counties with approximate centers — dropdown always works; zoom works without TIGER
+  var _WA_COUNTIES = {
+    'Adams':       [47.00,-118.56], 'Asotin':      [46.34,-117.14], 'Benton':      [46.26,-119.49],
+    'Chelan':      [47.73,-120.60], 'Clallam':     [48.10,-124.00], 'Clark':       [45.78,-122.49],
+    'Columbia':    [46.30,-117.88], 'Cowlitz':     [46.17,-122.73], 'Douglas':     [47.74,-119.70],
+    'Ferry':       [48.52,-118.49], 'Franklin':    [46.51,-118.90], 'Garfield':    [46.42,-117.48],
+    'Grant':       [47.21,-119.45], 'Grays Harbor':[47.13,-123.73], 'Island':      [48.18,-122.68],
+    'Jefferson':   [47.90,-123.47], 'King':        [47.49,-121.83], 'Kitsap':      [47.65,-122.63],
+    'Kittitas':    [47.12,-120.73], 'Klickitat':   [45.89,-120.80], 'Lewis':       [46.58,-122.28],
+    'Lincoln':     [47.57,-118.39], 'Mason':       [47.35,-123.13], 'Okanogan':    [48.56,-119.73],
+    'Pacific':     [46.59,-123.80], 'Pend Oreille':[48.52,-117.43], 'Pierce':      [47.07,-122.15],
+    'San Juan':    [48.53,-122.95], 'Skagit':      [48.42,-121.84], 'Skamania':    [45.87,-121.90],
+    'Snohomish':   [47.98,-121.76], 'Spokane':     [47.62,-117.47], 'Stevens':     [48.27,-117.85],
+    'Thurston':    [47.03,-122.84], 'Wahkiakum':   [46.29,-123.41], 'Walla Walla': [46.07,-118.38],
+    'Whatcom':     [48.76,-122.02], 'Whitman':     [46.90,-117.50], 'Yakima':      [46.57,-120.80]
+  };
 
   function _initCountyDropdown() {
     var sel = document.getElementById('county-select');
     if (!sel) return;
-    _WA_COUNTIES.forEach(function(n) {
+    Object.keys(_WA_COUNTIES).sort().forEach(function(n) {
       var opt = document.createElement('option');
       opt.value = n; opt.textContent = n + ' County';
       sel.appendChild(opt);
@@ -541,18 +551,26 @@
   }
 
   window.highlightCounty = function(name) {
+    // Reset all highlighted features
     Object.values(_countyFeatures).forEach(function(sub) { sub.setStyle(_COUNTY_DEFAULT); });
     if (!name) return;
+
+    // Always zoom via hardcoded center (works immediately, no TIGER dependency)
+    var center = _WA_COUNTIES[name];
+    if (center) _map.setView(center, 9);
+
+    // Highlight the GeoJSON feature if TIGER layer has loaded
     var sub = _countyFeatures[name];
-    if (!sub) return; // TIGER layer still loading — highlight will work once it arrives
-    sub.setStyle(_COUNTY_HIGHLIGHT);
-    sub.bringToFront();
-    if (!_map.hasLayer(_countyLayer)) {
-      _map.addLayer(_countyLayer);
-      var btn = document.getElementById('btn-layer-counties');
-      if (btn) btn.classList.remove('off');
+    if (sub) {
+      if (!_map.hasLayer(_countyLayer)) {
+        _map.addLayer(_countyLayer);
+        var btn = document.getElementById('btn-layer-counties');
+        if (btn) btn.classList.remove('off');
+      }
+      sub.setStyle(_COUNTY_HIGHLIGHT);
+      sub.bringToFront();
+      _map.fitBounds(sub.getBounds(), { padding: [40, 40] });
     }
-    _map.fitBounds(sub.getBounds(), { padding: [40, 40] });
   };
 
   window.toggleGeoLayer = function(which) {
