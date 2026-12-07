@@ -191,6 +191,9 @@
       <svg width="18" height="10" aria-hidden="true"><rect x="0" y="1" width="18" height="8" rx="2" fill="#38bdf8" fill-opacity="0.55" stroke="#0284c7" stroke-width="1.5"/></svg>
       Flood Zones
     </button>
+    <select id="county-select" style="font-size:12px;padding:4px 8px;border:1px solid var(--outline);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);cursor:pointer;opacity:0.4;pointer-events:none" onchange="highlightCounty(this.value)" disabled>
+      <option value="">Highlight county…</option>
+    </select>
   </div>
   <div id="prop-map" style="height:520px;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--outline-2)"></div>
   <p id="map-no-coords" style="display:none;font-size:13px;color:var(--muted);margin-top:10px;text-align:center">
@@ -462,8 +465,12 @@
   var _COUNTY_URL = _TIGER + 'State_County/MapServer/1/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
   var _CITY_URL   = _TIGER + 'Places_CouSub_ConCity_SubMCD/MapServer/4/query?where=STATEFP%3D%2753%27&outFields=NAME&returnGeometry=true&geometryPrecision=4&outSR=4326&f=geojson';
 
-  var _countyLayer = null;
-  var _cityLayer   = null;
+  var _countyLayer    = null;
+  var _cityLayer      = null;
+  var _countyFeatures = {}; // name → leaflet layer
+
+  var _COUNTY_DEFAULT = { color: '#dc2626', weight: 2, fillOpacity: 0.04, fillColor: '#dc2626', opacity: 0.7 };
+  var _COUNTY_HIGHLIGHT = { color: '#7c3aed', weight: 3, fillOpacity: 0.18, fillColor: '#7c3aed', opacity: 1 };
 
   function _loadGeoLayer(url, style, tooltipFn, btnId, onLoad) {
     fetch(url)
@@ -479,7 +486,7 @@
             if (name) l.bindTooltip(tooltipFn(name), { sticky: true, className: 'map-geo-tip' });
           }
         }).addTo(_map);
-        onLoad(layer);
+        onLoad(layer, data);
         var btn = document.getElementById(btnId);
         if (btn) { btn.disabled = false; btn.classList.add('ready'); }
       })
@@ -493,10 +500,28 @@
   function _loadBoundaries() {
     _loadGeoLayer(
       _COUNTY_URL,
-      { color: '#dc2626', weight: 3.5, fillOpacity: 0.06, fillColor: '#dc2626', opacity: 1 },
+      _COUNTY_DEFAULT,
       function(n) { return n + ' County'; },
       'btn-layer-counties',
-      function(l) { _countyLayer = l; }
+      function(l, data) {
+        _countyLayer = l;
+        // Index each county sub-layer by name and populate dropdown
+        var names = [];
+        l.eachLayer(function(sub) {
+          var name = sub.feature && sub.feature.properties && (sub.feature.properties.NAME || sub.feature.properties.name);
+          if (name) { _countyFeatures[name] = sub; names.push(name); }
+        });
+        names.sort();
+        var sel = document.getElementById('county-select');
+        names.forEach(function(n) {
+          var opt = document.createElement('option');
+          opt.value = n; opt.textContent = n + ' County';
+          sel.appendChild(opt);
+        });
+        sel.disabled = false;
+        sel.style.opacity = '1';
+        sel.style.pointerEvents = 'auto';
+      }
     );
     _loadGeoLayer(
       _CITY_URL,
@@ -507,6 +532,25 @@
     );
   }
 
+  window.highlightCounty = function(name) {
+    // Reset all counties to default style
+    Object.values(_countyFeatures).forEach(function(sub) {
+      sub.setStyle(_COUNTY_DEFAULT);
+    });
+    if (!name) return;
+    var sub = _countyFeatures[name];
+    if (!sub) return;
+    sub.setStyle(_COUNTY_HIGHLIGHT);
+    sub.bringToFront();
+    // Make sure county layer is visible
+    if (!_map.hasLayer(_countyLayer)) {
+      _map.addLayer(_countyLayer);
+      var btn = document.getElementById('btn-layer-counties');
+      if (btn) btn.classList.remove('off');
+    }
+    _map.fitBounds(sub.getBounds(), { padding: [40, 40] });
+  };
+
   window.toggleGeoLayer = function(which) {
     var layer = which === 'counties' ? _countyLayer : _cityLayer;
     var btn   = document.getElementById('btn-layer-' + which);
@@ -514,6 +558,11 @@
     if (_map.hasLayer(layer)) {
       _map.removeLayer(layer);
       btn.classList.add('off');
+      // Clear county highlight when hiding layer
+      if (which === 'counties') {
+        var sel = document.getElementById('county-select');
+        if (sel) sel.value = '';
+      }
     } else {
       _map.addLayer(layer);
       btn.classList.remove('off');
