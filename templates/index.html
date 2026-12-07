@@ -405,6 +405,8 @@
     var withCoords = _props.filter(function(p) { return p.lat && p.lng; });
     var noCoords   = document.getElementById('map-no-coords');
 
+    _loadBoundaries();
+
     if (withCoords.length === 0) {
       noCoords.style.display = 'block';
       _map.setView([39.5, -98.35], 4);
@@ -457,7 +459,6 @@
       return div;
     };
     legend.addTo(_map);
-    _loadBoundaries();
   }
 
   // ── Census Bureau TIGERweb boundary overlays (WA state, FIPS 53) ──
