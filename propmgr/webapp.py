@@ -1137,23 +1137,35 @@ def create_app() -> Flask:
     @app.route("/templates")
     def doc_templates_page():
         templates = storage.get_doc_templates()
-        return render_template("doc_templates.html", templates=templates)
+        library = storage.get_template_library()
+        return render_template("doc_templates.html", templates=templates, library=library)
 
     @app.route("/templates/create", methods=["POST"])
     def create_doc_template():
         f = request.form
         name = (f.get("name") or "").strip()
+        library_key = (f.get("library_key") or "").strip()
         if not name:
             flash("Template name is required.")
             return redirect(url_for("doc_templates_page"))
-        tmpl = storage.create_doc_template(
-            name=name,
-            description=(f.get("description") or "").strip() or None,
-            jurisdiction=(f.get("jurisdiction") or "WA").strip(),
-            prefill=f.get("prefill") == "1",
-        )
+        if library_key:
+            tmpl = storage.create_from_library(
+                library_key,
+                name=name,
+                description=(f.get("description") or "").strip() or None,
+            )
+            if not tmpl:
+                flash("Library template not found.")
+                return redirect(url_for("doc_templates_page"))
+        else:
+            tmpl = storage.create_doc_template(
+                name=name,
+                description=(f.get("description") or "").strip() or None,
+                jurisdiction=(f.get("jurisdiction") or "WA").strip(),
+                prefill=False,
+            )
         _audit("create_doc_template", "doc_template", tmpl["id"],
-               details={"name": name})
+               details={"name": name, "library_key": library_key or None})
         flash(f"Template \"{name}\" created.")
         return redirect(url_for("edit_doc_template", tid=tmpl["id"]))
 

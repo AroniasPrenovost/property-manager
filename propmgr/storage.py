@@ -1716,6 +1716,223 @@ _WA_LEASE_SECTIONS = [
 ]
 
 
+_WA_14DAY_NOTICE_SECTIONS = [
+    {
+        "position": 1,
+        "title": "Notice Header",
+        "rcw_ref": "59.18.057",
+        "rcw_summary": "This notice must be in writing and state the total financial obligation alleged by the landlord. It must give the tenant 14 days to pay or vacate before an eviction action may be filed.",
+        "is_required": True,
+        "body": "NOTICE TO PAY RENT OR VACATE PREMISES\nWashington State — RCW 59.18.057\n\nDate of Notice: ___________",
+    },
+    {
+        "position": 2,
+        "title": "Parties & Property",
+        "rcw_ref": "59.18.057",
+        "rcw_summary": "The notice must identify the tenant and the rental premises.",
+        "is_required": True,
+        "body": "TO: [Full Name(s)] (Tenant(s))\n\nRE: Premises located at:\n[Full Street Address, City, State, ZIP]\n\nYou are hereby notified that you are in default of your rental agreement for failure to pay rent.",
+    },
+    {
+        "position": 3,
+        "title": "Amount Owed",
+        "rcw_ref": "59.18.057",
+        "rcw_summary": "The notice must state the total financial obligation — rent owed plus any other agreed charges. An itemized breakdown is required.",
+        "is_required": True,
+        "body": "The following amounts are currently past due and unpaid:\n\nMonthly rent (period: ___________):   $__________\nPrevious unpaid balance:               $__________\nLate fees:                             $__________\nOther (describe): ___________:         $__________\n                                       ----------\nTOTAL AMOUNT DUE:                      $__________\n\nPayment should be made to:\n[Full Name or Entity] (Landlord/Agent)\n[Mailing Address]\n[Phone]",
+    },
+    {
+        "position": 4,
+        "title": "Demand to Pay or Vacate",
+        "rcw_ref": "59.18.057",
+        "rcw_summary": "The notice must demand payment of the full amount owed OR vacation of the premises within 14 days.",
+        "is_required": True,
+        "body": "YOU ARE HEREBY REQUIRED to pay the total amount stated above in full OR vacate and surrender possession of the above-described premises within FOURTEEN (14) DAYS from the date this notice is served upon you.\n\nIf you fail to pay the total amount due or vacate within 14 days, your landlord may commence an eviction (unlawful detainer) action against you in Superior Court.",
+    },
+    {
+        "position": 5,
+        "title": "Tenant Rights (Required Language)",
+        "rcw_ref": "59.18.057",
+        "rcw_summary": "RCW 59.18.057 requires that eviction notices include information about tenant rights and available legal resources.",
+        "is_required": True,
+        "body": "NOTICE OF TENANT RIGHTS — Required by RCW 59.18.057\n\nYou have the right to seek legal assistance. Free or low-cost legal help may be available:\n  - Washington Law Help:       www.washingtonlawhelp.org\n  - Northwest Justice Project: 1-888-201-1014\n  - 2-1-1 (dial from any phone)\n\nIf you are a victim of domestic violence, sexual assault, unlawful harassment, or stalking, you may have special protections under RCW 59.18.580.\n\nIf a disability affects your ability to pay, you may request a reasonable accommodation from your landlord.\n\nIf you lose an eviction case in court, the court may order you to pay the landlord's court costs and attorney's fees.",
+    },
+    {
+        "position": 6,
+        "title": "Service of Notice",
+        "rcw_ref": "59.12.040",
+        "rcw_summary": "Notice must be served by personal delivery, substitute service (left with adult household member), or posting on main door plus first-class mail. Keep a record of how and when it was served.",
+        "is_required": True,
+        "body": "This notice was served on: ___________  (date)\n\nMethod of service (check one and complete):\n[ ] Personal service — delivered directly to tenant\n[ ] Substitute service — left with adult household member: ___________\n[ ] Posted and mailed — affixed to main entry door AND mailed first-class to tenant at the premises address on ___________\n\nServed by: ___________________________",
+    },
+    {
+        "position": 7,
+        "title": "Landlord Signature",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": True,
+        "body": "Landlord / Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________\nPhone: ___________________________\nMailing address: ___________________________",
+    },
+]
+
+
+_WA_MOVE_IN_CHECKLIST_SECTIONS = [
+    {
+        "position": 1,
+        "title": "Property & Parties",
+        "rcw_ref": "59.18.260",
+        "rcw_summary": "If a security deposit is collected, landlord must provide this checklist at move-in. Both parties must sign within 72 hours of tenant taking occupancy. Failure to provide limits the landlord's ability to make deductions at move-out.",
+        "is_required": True,
+        "body": "Property address: [Full Street Address, City, State, ZIP]\nUnit: ___________\nDate of inspection: ___________   Time: ___________\n\nLandlord/Agent: [Full Name or Entity]\nTenant(s): [Full Name(s)]\n\nINSTRUCTIONS: Inspect each item together and note condition using:\n  E = Excellent   G = Good   F = Fair   P = Poor   N/A = Not Applicable\nAdd written comments for any item that is not in good condition.\nThis checklist governs security deposit deductions at move-out.",
+    },
+    {
+        "position": 2,
+        "title": "Entry / Hallways",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Item                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nFront door & lock           |         |          |\nScreen/storm door           |         |          |\nEntry floor/mat area        |         |          |\nWalls & paint               |         |          |\nCeiling & light fixture     |         |          |\nCloset (if any)             |         |          |\nOther: ___________          |         |          |",
+    },
+    {
+        "position": 3,
+        "title": "Living Room / Common Areas",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Item                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nWalls & paint               |         |          |\nCeiling                     |         |          |\nFloor / Carpet              |         |          |\nWindows & locks             |         |          |\nWindow coverings/blinds     |         |          |\nLight fixtures & switches   |         |          |\nElectrical outlets          |         |          |\nDoors & locks               |         |          |\nFireplace (if any)          |         |          |\nOther: ___________          |         |          |",
+    },
+    {
+        "position": 4,
+        "title": "Kitchen",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Item                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nWalls & paint               |         |          |\nFloor                       |         |          |\nCabinets & hardware         |         |          |\nCountertops                 |         |          |\nSink & faucet               |         |          |\nDisposal (if any)           |         |          |\nDishwasher (if any)         |         |          |\nRefrigerator                |         |          |\nStove / Range / Oven        |         |          |\nMicrowave (if any)          |         |          |\nExhaust fan / hood          |         |          |\nLight fixtures              |         |          |\nOther: ___________          |         |          |",
+    },
+    {
+        "position": 5,
+        "title": "Bathroom(s)",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Bathroom #1\nItem                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nWalls & paint / tile        |         |          |\nFloor                       |         |          |\nToilet                      |         |          |\nSink & faucet               |         |          |\nShower / Tub                |         |          |\nShower door / curtain rod   |         |          |\nMirror & medicine cabinet   |         |          |\nExhaust fan                 |         |          |\nLight fixture               |         |          |\nCabinets & hardware         |         |          |\n\nBathroom #2 (if applicable)\nItem                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\n(repeat above items)        |         |          |",
+    },
+    {
+        "position": 6,
+        "title": "Bedroom(s)",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Bedroom #1\nItem                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nWalls & paint               |         |          |\nCeiling                     |         |          |\nFloor / Carpet              |         |          |\nWindows & locks             |         |          |\nWindow coverings/blinds     |         |          |\nCloset doors & rod          |         |          |\nLight fixtures & switches   |         |          |\nElectrical outlets          |         |          |\nDoor & lock                 |         |          |\n\nBedroom #2 (if applicable)\nItem                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\n(repeat above items)        |         |          |\n\nBedroom #3 (if applicable)\nItem                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\n(repeat above items)        |         |          |",
+    },
+    {
+        "position": 7,
+        "title": "Appliances & Systems",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Item                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nWasher (if provided)        |         |          |\nDryer (if provided)         |         |          |\nWater heater                |         |          |\nFurnace / Heating system    |         |          |\nAir conditioning (if any)   |         |          |\nSmoke detectors (qty: ___)  |         |          |\nCO detectors (qty: ___)     |         |          |\nGarage door opener (if any) |         |          |",
+    },
+    {
+        "position": 8,
+        "title": "Exterior & Other Areas",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "Item                        | Move-In | Move-Out | Comments\n----------------------------|---------|----------|--------------------\nFront yard / landscaping    |         |          |\nBack yard / patio           |         |          |\nDriveway / parking area     |         |          |\nGarage / carport            |         |          |\nStorage area (if any)       |         |          |\nFences / gates              |         |          |\nExterior lighting           |         |          |\nMailbox                     |         |          |",
+    },
+    {
+        "position": 9,
+        "title": "Keys & Access Items",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": True,
+        "body": "Item                        | Qty Provided | Qty Returned | Notes\n----------------------------|--------------|--------------|------\nFront door key              |              |              |\nBack door key               |              |              |\nMailbox key                 |              |              |\nStorage key                 |              |              |\nGarage remote               |              |              |\nParking permit              |              |              |\nOther: ___________          |              |              |\n\nAll keys and access items must be returned to Landlord at move-out. Unreturned keys may be deducted from the security deposit.",
+    },
+    {
+        "position": 10,
+        "title": "Additional Notes",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "[Note any additional items, pre-existing damage, or conditions not covered above.]",
+    },
+    {
+        "position": 11,
+        "title": "Signatures",
+        "rcw_ref": "59.18.260",
+        "rcw_summary": "Both landlord and tenant must sign the checklist. Tenant has the right to note disagreements before signing. Must be completed within 72 hours of tenant taking occupancy.",
+        "is_required": True,
+        "body": "By signing below, both parties confirm they have inspected the premises together and that this checklist accurately reflects the condition at the time of move-in. The tenant has the right to note any disagreements before signing.\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant notes/disagreements (if any):\n___________________________________________________________________________\n___________________________________________________________________________",
+    },
+]
+
+
+TEMPLATE_LIBRARY = {
+    "wa_lease": {
+        "key": "wa_lease",
+        "name": "WA Residential Lease Agreement",
+        "description": "Full residential rental agreement with all RCW 59.18 required disclosures — parties, rent, security deposit, fire safety, mold, lead paint, and more.",
+        "jurisdiction": "WA",
+        "section_count": len(_WA_LEASE_SECTIONS),
+        "sections": _WA_LEASE_SECTIONS,
+    },
+    "wa_14day_notice": {
+        "key": "wa_14day_notice",
+        "name": "14-Day Notice to Pay or Vacate",
+        "description": "Required first step before filing for eviction due to nonpayment of rent. Includes mandatory RCW 59.18.057 tenant rights language.",
+        "jurisdiction": "WA",
+        "section_count": len(_WA_14DAY_NOTICE_SECTIONS),
+        "sections": _WA_14DAY_NOTICE_SECTIONS,
+    },
+    "wa_move_in_checklist": {
+        "key": "wa_move_in_checklist",
+        "name": "Move-In Condition Checklist",
+        "description": "Required by RCW 59.18.260 when collecting a security deposit. Documents pre-existing condition room by room at move-in; governs deductions at move-out.",
+        "jurisdiction": "WA",
+        "section_count": len(_WA_MOVE_IN_CHECKLIST_SECTIONS),
+        "sections": _WA_MOVE_IN_CHECKLIST_SECTIONS,
+    },
+}
+
+
+def get_template_library() -> list:
+    """Return library metadata (no section bodies) for display in the UI."""
+    return [
+        {k: v for k, v in entry.items() if k != "sections"}
+        for entry in TEMPLATE_LIBRARY.values()
+    ]
+
+
+def create_from_library(library_key: str, name: str = None,
+                        description: str = None) -> dict | None:
+    """Instantiate a new template from a library key."""
+    entry = TEMPLATE_LIBRARY.get(library_key)
+    if not entry:
+        return None
+    tid = str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO doc_templates (id, name, description, jurisdiction) VALUES (%s, %s, %s, %s)",
+                (tid, name or entry["name"],
+                 description or entry["description"],
+                 entry["jurisdiction"]),
+            )
+            for s in entry["sections"]:
+                sid = str(uuid.uuid4())
+                cur.execute(
+                    """
+                    INSERT INTO doc_template_sections
+                        (id, template_id, position, title, body, rcw_ref, rcw_summary, is_required)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (sid, tid, s["position"], s["title"], s["body"],
+                     s.get("rcw_ref"), s.get("rcw_summary"), s["is_required"]),
+                )
+    return get_doc_template(tid)
+
+
 def get_doc_templates() -> list:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
@@ -1820,18 +2037,13 @@ def delete_doc_template(tid: str) -> bool:
 
 
 def seed_wa_lease_template() -> None:
-    """Create the pre-populated WA Residential Lease template if none exist."""
+    """Create the WA Residential Lease template from the library if no templates exist."""
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT COUNT(*) AS n FROM doc_templates")
             if cur.fetchone()["n"] > 0:
                 return
-    create_doc_template(
-        name="WA Residential Lease Agreement",
-        description="Washington State Residential Rental Agreement — pre-populated with RCW 59.18 required disclosures and standard sections.",
-        jurisdiction="WA",
-        prefill=True,
-    )
+    create_from_library("wa_lease")
 
 
 def get_task_summary_by_property() -> dict:

@@ -40,38 +40,61 @@
 </div>
 {% endif %}
 
-<dialog id="new-tmpl-modal" class="modal">
-  <form method="post" action="{{ url_for('create_doc_template') }}" class="modal-form">
+<dialog id="new-tmpl-modal" class="modal modal-wide">
+  <form method="post" action="{{ url_for('create_doc_template') }}" class="modal-form" id="new-tmpl-form">
     <h2>New Template</h2>
-    <label>
-      Name
-      <input type="text" name="name" placeholder="e.g. WA Residential Lease — 2025" required autofocus>
-    </label>
-    <label>
-      Description
-      <input type="text" name="description" placeholder="Optional description">
-    </label>
-    <label>
-      Jurisdiction
-      <select name="jurisdiction">
-        <option value="WA">Washington State</option>
-        <option value="WA/King">WA — King County</option>
-        <option value="WA/Pierce">WA — Pierce County</option>
-        <option value="WA/Seattle">WA — Seattle</option>
-        <option value="WA/Tacoma">WA — Tacoma</option>
-      </select>
-    </label>
-    <div class="form-row">
-      <label class="checkbox-label">
-        <input type="checkbox" name="prefill" value="1" checked>
-        Pre-fill sections with WA lease boilerplate
+    <p style="font-size:13px;color:var(--muted);margin:-4px 0 4px">Choose a starting point from the library, or start blank.</p>
+
+    <input type="hidden" name="library_key" id="library-key-input" value="">
+
+    <div class="library-grid">
+      {% for item in library %}
+      <label class="library-card" data-key="{{ item.key }}" data-name="{{ item.name }}" data-desc="{{ item.description }}">
+        <input type="radio" name="_library_pick" value="{{ item.key }}" style="display:none">
+        <div class="library-card-name">{{ item.name }}</div>
+        <div class="library-card-desc">{{ item.description }}</div>
+        <div class="library-card-meta">{{ item.section_count }} sections · {{ item.jurisdiction }}</div>
+      </label>
+      {% endfor %}
+      <label class="library-card" data-key="" data-name="" data-desc="">
+        <input type="radio" name="_library_pick" value="" style="display:none">
+        <div class="library-card-name">Blank template</div>
+        <div class="library-card-desc">Start with no pre-filled content — build your own structure from scratch.</div>
+        <div class="library-card-meta">0 sections</div>
       </label>
     </div>
+
+    <label>
+      Name
+      <input type="text" name="name" id="tmpl-name-input" placeholder="Choose a starting point above, or enter a name" required>
+    </label>
+    <label>
+      Description <span style="font-weight:400;color:var(--muted)">(optional)</span>
+      <input type="text" name="description" id="tmpl-desc-input" placeholder="Optional description">
+    </label>
+
     <div class="modal-actions">
       <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
-      <button type="submit" class="btn primary">Create Template</button>
+      <button type="submit" class="btn primary" id="create-tmpl-btn">Create Template</button>
     </div>
   </form>
 </dialog>
+
+<script>
+document.querySelectorAll('.library-card').forEach(function(card) {
+  card.addEventListener('click', function() {
+    document.querySelectorAll('.library-card').forEach(function(c) { c.classList.remove('selected'); });
+    card.classList.add('selected');
+    var key  = card.getAttribute('data-key');
+    var name = card.getAttribute('data-name');
+    var desc = card.getAttribute('data-desc');
+    document.getElementById('library-key-input').value = key;
+    var nameInput = document.getElementById('tmpl-name-input');
+    var descInput = document.getElementById('tmpl-desc-input');
+    if (name) nameInput.value = name;
+    if (desc && !descInput.value) descInput.value = desc;
+  });
+});
+</script>
 
 {% endblock %}

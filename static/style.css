@@ -1301,6 +1301,8 @@ a.prop-num-link:hover { text-decoration: none; }
 }
 
 /* ── Modals (HTML <dialog>) ──────────────────────────────── */
+dialog.modal.modal-wide { max-width: 680px; }
+
 dialog.modal {
   border: none;
   border-radius: var(--radius-lg);
@@ -1349,6 +1351,29 @@ dialog.modal::backdrop {
 }
 .checkbox-label input[type="checkbox"] { width: auto; }
 .page-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* Library picker */
+.library-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.library-card {
+  border: 1.5px solid var(--outline);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.library-card:hover { border-color: var(--primary); background: var(--primary-tonal); }
+.library-card.selected { border-color: var(--primary); background: var(--primary-tonal); }
+.library-card-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+.library-card-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.library-card-meta { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 500; }
 
 /* ── Document Templates ──────────────────────────────────── */
 .tmpl-list { display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
