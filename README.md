@@ -1,9 +1,11 @@
 # Property Manager — property management dashboard
 
 Full-stack property management tool: scans repair receipts with an AI vision model,
-tracks rent, tenants, mortgages, vendors, property items with service
-history and recurring maintenance reminders, and exports everything to Excel.
-Year-end tax totals (per property, per category) are one click away.
+tracks rent, tenants, mortgages, vendors, and property items with service history
+and recurring maintenance reminders. Includes a document template builder with
+Washington State RCW 59.18 compliance guidance for lease agreements, eviction
+notices, and move-in checklists — with per-property PDF generation. Exports
+everything to Excel. Year-end tax totals (per property, per category) are one click away.
 
 ## Screenshots
 
@@ -169,7 +171,7 @@ python tools/process.py receipt.jpg # process one file by hand (testing)
 
 ## The admin view (web UI)
 
-The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Documents · Audit · Vendors**.
+The web UI is the admin's control panel. Navigation: **Dashboard · Receipts · Vendors · Templates · Audit**.
 
 ### Dashboard
 Year-at-a-glance expense table: one row per property, one column per expense category,
@@ -195,7 +197,7 @@ Clicking a property opens its detail page with six tabs:
 
 **Receipts** — every expense receipt for that property, editable inline.
 
-**Documents** — downloadable document catalog (leases, disclosures, forms, etc.).
+**Documents** — downloadable document catalog (leases, disclosures, forms, etc.), plus a **Generate Document** section that lets you generate any saved template pre-filled with the property's address, owner, and tenant names.
 
 **Items** — appliances, fixtures, and systems. Each item supports purchase cost and date, service log (date + cost per visit), vendor tags, and recurring task reminders (Weekly / Bi-weekly / Monthly / Yearly). Overdue and soon-due tasks surface as badges on the Dashboard property cards.
 
@@ -223,6 +225,31 @@ Vendors can be tagged to:
 From any tagging dropdown you can also **Create & tag** a brand-new vendor inline, without leaving the property page.
 
 The dedicated **Vendors** nav tab lists all vendors with their associated properties and items (as clickable links), and lets you add, edit, or delete vendors globally.
+
+### Document Templates
+
+A library of pre-built Washington State document templates — editable, versionable, and downloadable as PDF.
+
+**`/templates`** lists all saved template instances. The **New Template** modal shows four options:
+
+| Library template | Key sections |
+|---|---|
+| WA Residential Lease Agreement | 19 sections — all RCW 59.18 required disclosures (parties, rent, late fees, security deposit, fire safety, mold, lead paint, landlord entry, etc.) |
+| 14-Day Notice to Pay or Vacate | 7 sections — amount owed, demand, mandatory RCW 59.18.057 tenant rights language, service-of-notice record |
+| Move-In Condition Checklist | 11 sections — room-by-room condition tables (move-in + move-out columns), appliances, key log |
+| Blank | No pre-filled content |
+
+Each template is a **separate instance** — you can have multiple copies for different properties or tenants, rename them, and edit each independently. Deleting an instance does not affect the library; just create another from the same library entry.
+
+**Section editor** (`/templates/<id>`):
+- Each section shows the governing **RCW citation** as a badge (hover for the full legal requirement).
+- Required sections display an **orange dot** until content is entered, then green.
+- A **compliance bar** at the top tracks required sections filled (e.g. "12/13 complete").
+- Sections **auto-save** 1.5 seconds after you stop typing; a manual Save button is also available.
+
+**Download PDF** opens a print-formatted page in a new tab (letter size, proper margins) and auto-triggers the browser print dialog. Use *Save as PDF* to download.
+
+**Generate from property** — from any property's Documents tab, the Generate Document section lists all templates. Clicking **Generate** opens the PDF page with known fields pre-substituted: property address, owner name, and tenant name(s). Remaining `[placeholders]` are left for manual completion.
 
 ### Audit Log
 Complete timestamped trail of every action taken in the app: receipt updates, confirmations, deletions,
@@ -301,7 +328,8 @@ Flood zones render at zoom levels 10+ and use FEMA's standard color scheme (blue
 All application data is stored in **PostgreSQL** (hosted on Railway in production, or any `DATABASE_URL` locally).
 Tables: `properties`, `shells`, `categories`, `receipts`, `rent_payments`, `rent_history`, `tenants`,
 `mortgages`, `property_items`, `item_service`, `item_tasks`, `vacancy_periods`,
-`vendors`, `property_vendors`, `item_vendors`, `audit_log`.
+`vendors`, `property_vendors`, `item_vendors`, `audit_log`,
+`doc_templates`, `doc_template_sections`.
 
 ```
 images/processed/   archived scan originals + JPEG previews

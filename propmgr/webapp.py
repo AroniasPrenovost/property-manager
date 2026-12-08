@@ -492,6 +492,10 @@ def create_app() -> Flask:
         "untag_property_vendor": "Vendor Removed from Property",
         "tag_item_vendor":       "Vendor Tagged to Item",
         "untag_item_vendor":     "Vendor Removed from Item",
+        "create_doc_template":   "Document Template Created",
+        "update_doc_template":   "Document Template Renamed",
+        "delete_doc_template":   "Document Template Deleted",
+        "update_doc_section":    "Template Section Saved",
     }
     _TYPE_LABELS = {
         "receipt":      "Receipt",
@@ -507,6 +511,7 @@ def create_app() -> Flask:
         "vacancy":      "Vacancy",
         "shell":        "Shell",
         "vendor":       "Vendor",
+        "doc_template": "Document Template",
     }
     _AUDIT_LIMIT = 500
 
@@ -1201,6 +1206,9 @@ def create_app() -> Flask:
             return jsonify({"ok": False, "error": "section not found"}), 404
         body = request.json.get("body", "") if request.is_json else request.form.get("body", "")
         storage.update_doc_section_body(sid, body)
+        section = next((s for s in tmpl.get("sections", []) if s["id"] == sid), None)
+        _audit("update_doc_section", "doc_template", tid,
+               details={"section": section["title"] if section else sid, "template": tmpl["name"]})
         return jsonify({"ok": True})
 
     @app.route("/templates/<tid>/delete", methods=["POST"])
