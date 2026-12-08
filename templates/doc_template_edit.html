@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ tmpl.name }} · Templates · Property Manager{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <a class="breadcrumb" href="{{ url_for('doc_templates_page') }}">Templates</a>
+    <h1>{{ tmpl.name }} <span class="badge-jurisdiction">{{ tmpl.jurisdiction }}</span></h1>
+    {% if tmpl.description %}<p class="sub">{{ tmpl.description }}</p>{% endif %}
+  </div>
+  <div class="page-head-actions">
+    <button class="btn" onclick="document.getElementById('rename-modal').showModal()">Rename</button>
+    <a class="btn primary" href="{{ url_for('download_doc_template_pdf', tid=tmpl.id) }}" target="_blank" rel="noopener">Download PDF</a>
+  </div>
+</div>
+
+<div class="tmpl-compliance-bar">
+  {% set req_total = tmpl.sections | selectattr('is_required') | list | length %}
+  {% set req_filled = tmpl.sections | selectattr('is_required') | selectattr('body') | list | length %}
+  <span class="compliance-label">Required sections: <strong>{{ req_filled }}/{{ req_total }}</strong></span>
+  <div class="compliance-track">
+    <div class="compliance-fill" style="width:{{ ((req_filled / req_total * 100) | int) if req_total else 0 }}%"></div>
+  </div>
+  {% if req_filled == req_total %}
+  <span class="compliance-ok">All required sections complete</span>
+  {% else %}
+  <span class="compliance-warn">{{ req_total - req_filled }} required section{% if (req_total - req_filled) != 1 %}s{% endif %} need content</span>
+  {% endif %}
+</div>
+
+<div class="tmpl-sections">
+  {% for s in tmpl.sections %}
+  <div class="tmpl-section {% if s.is_required %}is-required{% endif %}" id="section-{{ s.id }}">
+    <div class="tmpl-section-head">
+      <div class="tmpl-section-title-row">
+        <span class="tmpl-section-num">{{ s.position }}</span>
+        <h3 class="tmpl-section-title">{{ s.title }}</h3>
+        {% if s.is_required %}
+        <span class="req-dot {% if s.body %}filled{% endif %}" data-tip="Required section{% if not s.body %} — needs content{% endif %}"></span>
+        {% endif %}
+      </div>
+      {% if s.rcw_ref %}
+      <div class="rcw-badge" data-tip="{{ s.rcw_summary or '' }}">
+        RCW {{ s.rcw_ref }}
+      </div>
+      {% endif %}
+    </div>
+    <div class="tmpl-section-body">
+      <textarea
+        class="tmpl-textarea"
+        rows="8"
+        data-sid="{{ s.id }}"
+        data-tid="{{ tmpl.id }}"
+        placeholder="Enter content for this section…"
+        spellcheck="true"
+      >{{ s.body }}</textarea>
+      <div class="section-save-row">
+        <span class="save-status" id="status-{{ s.id }}"></span>
+        <button class="btn sm" onclick="saveSection('{{ s.id }}', '{{ tmpl.id }}')">Save</button>
+      </div>
+    </div>
+    {% if s.rcw_summary %}
+    <details class="rcw-detail">
+      <summary>RCW {{ s.rcw_ref }} — what's required</summary>
+      <p>{{ s.rcw_summary }}</p>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<dialog id="rename-modal" class="modal">
+  <form method="post" action="{{ url_for('update_doc_template', tid=tmpl.id) }}" class="modal-form">
+    <h2>Rename Template</h2>
+    <label>
+      Name
+      <input type="text" name="name" value="{{ tmpl.name }}" required autofocus>
+    </label>
+    <label>
+      Description
+      <input type="text" name="description" value="{{ tmpl.description or '' }}" placeholder="Optional description">
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+var _saveTimers = {};
+
+function saveSection(sid, tid) {
+  var ta = document.querySelector('[data-sid="' + sid + '"]');
+  var status = document.getElementById('status-' + sid);
+  if (!ta || !status) return;
+  status.textContent = 'Saving…';
+  status.className = 'save-status saving';
+  fetch('/templates/' + tid + '/section/' + sid + '/save', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({body: ta.value}),
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.ok) {
+      status.textContent = 'Saved';
+      status.className = 'save-status saved';
+      // Update required dot color
+      var dot = document.querySelector('#section-' + sid + ' .req-dot');
+      if (dot) {
+        dot.classList.toggle('filled', ta.value.trim().length > 0);
+        dot.setAttribute('data-tip', ta.value.trim().length > 0 ? 'Required section' : 'Required section — needs content');
+      }
+      setTimeout(function() { status.textContent = ''; status.className = 'save-status'; }, 2500);
+    } else {
+      status.textContent = 'Error';
+      status.className = 'save-status error';
+    }
+  })
+  .catch(function() {
+    status.textContent = 'Error — check connection';
+    status.className = 'save-status error';
+  });
+}
+
+// Auto-save on idle (1.5s after typing stops)
+document.querySelectorAll('.tmpl-textarea').forEach(function(ta) {
+  ta.addEventListener('input', function() {
+    var sid = ta.getAttribute('data-sid');
+    var tid = ta.getAttribute('data-tid');
+    var status = document.getElementById('status-' + sid);
+    if (status) { status.textContent = 'Unsaved'; status.className = 'save-status unsaved'; }
+    clearTimeout(_saveTimers[sid]);
+    _saveTimers[sid] = setTimeout(function() { saveSection(sid, tid); }, 1500);
+  });
+});
+</script>
+
+{% endblock %}

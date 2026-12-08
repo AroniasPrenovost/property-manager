@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Document Templates · Property Manager{% endblock %}
+{% block meta_description %}Manage reusable document templates with RCW compliance guidance.{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Document Templates</h1>
+    <p class="sub">Build and manage lease agreements and other templates with section-by-section RCW compliance guidance.</p>
+  </div>
+  <button class="btn primary" onclick="document.getElementById('new-tmpl-modal').showModal()">+ New Template</button>
+</div>
+
+{% if not templates %}
+<p class="empty">No templates found.</p>
+{% else %}
+<div class="tmpl-list">
+  {% for t in templates %}
+  <div class="tmpl-card">
+    <div class="tmpl-card-body">
+      <div class="tmpl-card-name">
+        <a href="{{ url_for('edit_doc_template', tid=t.id) }}">{{ t.name }}</a>
+        <span class="badge-jurisdiction">{{ t.jurisdiction }}</span>
+      </div>
+      {% if t.description %}<p class="tmpl-card-desc">{{ t.description }}</p>{% endif %}
+      <div class="tmpl-card-meta">
+        {{ t.section_count }} section{% if t.section_count != 1 %}s{% endif %}
+        &nbsp;·&nbsp; Updated {{ t.updated_at.strftime('%b %-d, %Y') if t.updated_at else '—' }}
+      </div>
+    </div>
+    <div class="tmpl-card-actions">
+      <a class="btn sm" href="{{ url_for('edit_doc_template', tid=t.id) }}">Edit</a>
+      <a class="btn sm" href="{{ url_for('download_doc_template_pdf', tid=t.id) }}" target="_blank" rel="noopener">PDF</a>
+      <form method="post" action="{{ url_for('delete_doc_template', tid=t.id) }}" style="display:contents">
+        <button class="btn sm danger" data-confirm="Delete template &quot;{{ t.name }}&quot;? This cannot be undone." onclick="return safeConfirm(this)">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<dialog id="new-tmpl-modal" class="modal">
+  <form method="post" action="{{ url_for('create_doc_template') }}" class="modal-form">
+    <h2>New Template</h2>
+    <label>
+      Name
+      <input type="text" name="name" placeholder="e.g. WA Residential Lease — 2025" required autofocus>
+    </label>
+    <label>
+      Description
+      <input type="text" name="description" placeholder="Optional description">
+    </label>
+    <label>
+      Jurisdiction
+      <select name="jurisdiction">
+        <option value="WA">Washington State</option>
+        <option value="WA/King">WA — King County</option>
+        <option value="WA/Pierce">WA — Pierce County</option>
+        <option value="WA/Seattle">WA — Seattle</option>
+        <option value="WA/Tacoma">WA — Tacoma</option>
+      </select>
+    </label>
+    <div class="form-row">
+      <label class="checkbox-label">
+        <input type="checkbox" name="prefill" value="1" checked>
+        Pre-fill sections with WA lease boilerplate
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn primary">Create Template</button>
+    </div>
+  </form>
+</dialog>
+
+{% endblock %}

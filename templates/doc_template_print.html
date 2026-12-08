@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ tmpl.name }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 11pt;
+      line-height: 1.65;
+      color: #111;
+      max-width: 7.5in;
+      margin: 0 auto;
+      padding: 0.5in 0.75in;
+    }
+    h1 {
+      font-size: 18pt;
+      font-weight: 700;
+      margin: 0 0 4pt;
+      text-align: center;
+    }
+    .doc-meta {
+      text-align: center;
+      font-size: 9pt;
+      color: #666;
+      margin-bottom: 20pt;
+      font-family: Arial, sans-serif;
+    }
+    hr { border: none; border-top: 1pt solid #ccc; margin: 14pt 0; }
+    .section {
+      margin-bottom: 20pt;
+      page-break-inside: avoid;
+    }
+    .section-heading {
+      font-family: Arial, sans-serif;
+      font-size: 10.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: #222;
+      border-bottom: 0.5pt solid #bbb;
+      padding-bottom: 3pt;
+      margin: 0 0 8pt;
+      display: flex;
+      align-items: baseline;
+      gap: 8pt;
+    }
+    .section-num {
+      font-size: 9pt;
+      color: #888;
+      font-weight: 400;
+    }
+    .rcw-ref {
+      font-family: Arial, sans-serif;
+      font-size: 8pt;
+      color: #888;
+      margin: -4pt 0 6pt;
+      font-style: italic;
+    }
+    .section-body {
+      white-space: pre-wrap;
+      font-size: 10.5pt;
+      line-height: 1.7;
+      margin: 0;
+    }
+    .empty-body {
+      font-style: italic;
+      color: #aaa;
+      font-size: 10pt;
+    }
+    .print-toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: #1e3a8a;
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      z-index: 100;
+      gap: 16px;
+    }
+    .print-toolbar-title { font-weight: 600; }
+    .print-toolbar-actions { display: flex; gap: 10px; }
+    .btn-print {
+      background: #fff;
+      color: #1e3a8a;
+      border: none;
+      border-radius: 5px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-close {
+      background: rgba(255,255,255,.15);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .print-body { margin-top: 56px; }
+
+    @media print {
+      .print-toolbar { display: none !important; }
+      .print-body { margin-top: 0; }
+      body { padding: 0; max-width: 100%; }
+      .section { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="print-toolbar" role="toolbar">
+  <span class="print-toolbar-title">{{ tmpl.name }}</span>
+  <div class="print-toolbar-actions">
+    <button class="btn-print" onclick="window.print()">Print / Save as PDF</button>
+    <button class="btn-close" onclick="window.close()">Close</button>
+  </div>
+</div>
+
+<div class="print-body">
+  <h1>{{ tmpl.name }}</h1>
+  <p class="doc-meta">
+    Jurisdiction: {{ tmpl.jurisdiction }}
+    &nbsp;&middot;&nbsp;
+    Generated: {{ now_date }}
+  </p>
+  <hr>
+
+  {% for s in tmpl.sections %}
+  <div class="section">
+    <div class="section-heading">
+      <span class="section-num">{{ s.position }}.</span>
+      {{ s.title | upper }}
+    </div>
+    {% if s.rcw_ref %}
+    <p class="rcw-ref">RCW {{ s.rcw_ref }}</p>
+    {% endif %}
+    {% if s.body %}
+    <p class="section-body">{{ s.body }}</p>
+    {% else %}
+    <p class="empty-body">[No content entered for this section]</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+  // Auto-open print dialog when navigated here directly
+  if (!sessionStorage.getItem('printed_{{ tmpl.id }}')) {
+    sessionStorage.setItem('printed_{{ tmpl.id }}', '1');
+    window.addEventListener('load', function() {
+      setTimeout(function() { window.print(); }, 300);
+    });
+  }
+</script>
+
+</body>
+</html>

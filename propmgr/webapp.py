@@ -65,6 +65,7 @@ def create_app() -> Flask:
     app.secret_key = _secret
 
     db.init_schema()
+    storage.seed_wa_lease_template()
 
     # Build user table from env vars: APP_USER_1_NAME / APP_USER_1_PASS (slots 1–3)
     _USERS = {}
@@ -187,8 +188,10 @@ def create_app() -> Flask:
 
     @app.context_processor
     def inject_globals():
+        _now = datetime.now()
         return {
-            "now_year": datetime.now().year,
+            "now_year": _now.year,
+            "now_date": _now.strftime("%B %-d, %Y"),
             "global_review_count": len(storage.needs_review_records()),
             "property_statuses": storage.PROPERTY_STATUSES,
         }
@@ -1089,6 +1092,82 @@ def create_app() -> Flask:
         else:
             flash("Shell not found.")
         return redirect(url_for("index"))
+
+    # ---- Document Templates ---------------------------------------------
+    @app.route("/templates")
+    def doc_templates_page():
+        templates = storage.get_doc_templates()
+        return render_template("doc_templates.html", templates=templates)
+
+    @app.route("/templates/create", methods=["POST"])
+    def create_doc_template():
+        f = request.form
+        name = (f.get("name") or "").strip()
+        if not name:
+            flash("Template name is required.")
+            return redirect(url_for("doc_templates_page"))
+        tmpl = storage.create_doc_template(
+            name=name,
+            description=(f.get("description") or "").strip() or None,
+            jurisdiction=(f.get("jurisdiction") or "WA").strip(),
+            prefill=f.get("prefill") == "1",
+        )
+        _audit("create_doc_template", "doc_template", tmpl["id"],
+               details={"name": name})
+        flash(f"Template \"{name}\" created.")
+        return redirect(url_for("edit_doc_template", tid=tmpl["id"]))
+
+    @app.route("/templates/<tid>")
+    def edit_doc_template(tid):
+        tmpl = storage.get_doc_template(tid)
+        if not tmpl:
+            abort(404)
+        return render_template("doc_template_edit.html", tmpl=tmpl)
+
+    @app.route("/templates/<tid>/update", methods=["POST"])
+    def update_doc_template(tid):
+        f = request.form
+        name = (f.get("name") or "").strip()
+        if not name:
+            flash("Template name is required.")
+            return redirect(url_for("edit_doc_template", tid=tid))
+        storage.update_doc_template(
+            tid, name=name,
+            description=(f.get("description") or "").strip() or None,
+        )
+        _audit("update_doc_template", "doc_template", tid, details={"name": name})
+        flash("Template updated.")
+        return redirect(url_for("edit_doc_template", tid=tid))
+
+    @app.route("/templates/<tid>/section/<sid>/save", methods=["POST"])
+    def save_doc_section(tid, sid):
+        tmpl = storage.get_doc_template(tid)
+        if not tmpl:
+            return jsonify({"ok": False, "error": "template not found"}), 404
+        section_ids = {s["id"] for s in tmpl.get("sections", [])}
+        if sid not in section_ids:
+            return jsonify({"ok": False, "error": "section not found"}), 404
+        body = request.json.get("body", "") if request.is_json else request.form.get("body", "")
+        storage.update_doc_section_body(sid, body)
+        return jsonify({"ok": True})
+
+    @app.route("/templates/<tid>/delete", methods=["POST"])
+    def delete_doc_template(tid):
+        tmpl = storage.get_doc_template(tid)
+        if tmpl and storage.delete_doc_template(tid):
+            _audit("delete_doc_template", "doc_template", tid,
+                   details={"name": tmpl["name"]})
+            flash(f"Template \"{tmpl['name']}\" deleted.")
+        else:
+            flash("Template not found.")
+        return redirect(url_for("doc_templates_page"))
+
+    @app.route("/templates/<tid>/pdf")
+    def download_doc_template_pdf(tid):
+        tmpl = storage.get_doc_template(tid)
+        if not tmpl:
+            abort(404)
+        return render_template("doc_template_print.html", tmpl=tmpl)
 
     @app.route("/health")
     def health():

@@ -1556,6 +1556,284 @@ def get_task_prop(tid: str) -> str | None:
             return row['property_number'] if row else None
 
 
+# ---------------------------------------------------------------------------
+# Document templates
+# ---------------------------------------------------------------------------
+
+_WA_LEASE_SECTIONS = [
+    {
+        "position": 1,
+        "title": "Parties",
+        "rcw_ref": "59.18.060",
+        "rcw_summary": "Landlord must disclose their name and mailing address (or the agent's) in the rental agreement.",
+        "is_required": True,
+        "body": "LANDLORD: [Full Name or Entity], [Mailing Address], [Phone], [Email]\n\nTENANT(S): [Full Name(s)]\n\nMailing address for notices to Landlord: [Address]",
+    },
+    {
+        "position": 2,
+        "title": "Rental Property",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": True,
+        "body": "The premises located at:\n[Full Street Address, City, State, ZIP]\n\nUnit number (if applicable): [Unit #]\nParking space(s) included: [Describe or N/A]",
+    },
+    {
+        "position": 3,
+        "title": "Lease Term",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": True,
+        "body": "Tenancy type:  [ ] Fixed-term lease   [ ] Month-to-month\n\nStart date: ___________\nEnd date (if fixed-term): ___________\n\nIf month-to-month, either party may terminate with 20 days' written notice before the end of a rental period.",
+    },
+    {
+        "position": 4,
+        "title": "Rent Amount & Due Date",
+        "rcw_ref": "59.18.063",
+        "rcw_summary": "A 5-day grace period is required before any late fee can be charged. Landlord must accept check, cashier's check, or money order.",
+        "is_required": True,
+        "body": "Monthly rent: $__________\nDue on the 1st day of each month.\n\nA grace period of 5 days applies before any late fee is assessed. Rent paid on or before the 5th of the month is considered timely.",
+    },
+    {
+        "position": 5,
+        "title": "Late Fees",
+        "rcw_ref": "59.18.063",
+        "rcw_summary": "Late fees cannot exceed $20 or 20% of the monthly rent amount, whichever is greater. The 5-day grace period must be honored before any late fee applies.",
+        "is_required": False,
+        "body": "[ ] No late fee applies.\n[ ] Late fee applies after the 5-day grace period:\n    Amount: $__________ (not to exceed $20 or 20% of monthly rent, whichever is greater)",
+    },
+    {
+        "position": 6,
+        "title": "Accepted Payment Methods",
+        "rcw_ref": "19.150.150",
+        "rcw_summary": "Landlord must accept personal checks, cashier's checks, and money orders as payment forms.",
+        "is_required": True,
+        "body": "Landlord accepts the following payment methods:\n[ ] Personal check\n[ ] Cashier's check\n[ ] Money order\n[ ] Electronic payment (describe): __________\n\nCash payments will be acknowledged with a written receipt.",
+    },
+    {
+        "position": 7,
+        "title": "Security Deposit",
+        "rcw_ref": "59.18.260; 59.18.270",
+        "rcw_summary": "Security deposit must be held in a trust account at a financial institution. Landlord must provide the account name and location. Deposit must be returned with itemized statement within 21 days of move-out.",
+        "is_required": False,
+        "body": "[ ] No security deposit required.\n[ ] Security deposit amount: $__________\n\nHeld at: [Bank Name], [Branch/City]\nAccount type: [ ] Checking  [ ] Savings\n\nDeposit will be returned with an itemized statement of deductions within 21 days of lease termination and surrender of premises. Deductions may only be made for unpaid rent, damages beyond ordinary wear and tear, or other agreed obligations.",
+    },
+    {
+        "position": 8,
+        "title": "Move-In Condition Checklist",
+        "rcw_ref": "59.18.260",
+        "rcw_summary": "If a security deposit is collected, landlord must provide a move-in checklist for the tenant to sign within 72 hours of occupancy. Failure to provide one limits the landlord's ability to make deductions.",
+        "is_required": False,
+        "body": "A Move-In Condition Checklist is attached to this agreement and must be signed by both parties within 72 hours of tenant taking occupancy. This checklist documents the pre-existing condition of all rooms, fixtures, and appliances and governs any deductions from the security deposit at move-out.",
+    },
+    {
+        "position": 9,
+        "title": "Nonrefundable Fees",
+        "rcw_ref": "59.18.285",
+        "rcw_summary": "Any nonrefundable fee must be explicitly identified as nonrefundable in writing. Fees not labeled nonrefundable are presumed to be refundable.",
+        "is_required": False,
+        "body": "[ ] No nonrefundable fees apply.\n[ ] The following fees are NONREFUNDABLE and are separate from any security deposit:\n    Pet fee: $__________\n    Cleaning fee: $__________\n    Other (describe): __________  $__________\n\nAll nonrefundable fees must be explicitly identified as such. Any unlabeled fee is presumed refundable under RCW 59.18.285.",
+    },
+    {
+        "position": 10,
+        "title": "Fire Safety & Smoke Detectors",
+        "rcw_ref": "59.18.060",
+        "rcw_summary": "Landlord must disclose the type of smoke detection device (hard-wired or battery), whether a sprinkler system exists, the smoking policy, and emergency evacuation routes.",
+        "is_required": True,
+        "body": "Smoke detector type:  [ ] Hard-wired   [ ] Battery-operated\nCarbon monoxide detector:  [ ] Yes   [ ] No\nSprinkler system:  [ ] Yes   [ ] No\nFire alarm system:  [ ] Yes   [ ] No\n\nSmoking policy:\n[ ] No smoking anywhere on the premises or within [__] feet of doors/windows.\n[ ] Smoking permitted only in: __________\n\nEmergency evacuation: [Describe exits and meeting point, or attach diagram]",
+    },
+    {
+        "position": 11,
+        "title": "Mold Disclosure",
+        "rcw_ref": "59.18.060",
+        "rcw_summary": "Landlord must provide the tenant with the state-approved mold information pamphlet at the start of tenancy.",
+        "is_required": True,
+        "body": "Tenant acknowledges receipt of the Washington State Department of Health mold information pamphlet.\n\nTenant agrees to promptly notify Landlord in writing of any visible mold growth, moisture intrusion, or water damage. Landlord will investigate and remediate confirmed mold growth in compliance with applicable health standards.",
+    },
+    {
+        "position": 12,
+        "title": "Lead-Based Paint Disclosure",
+        "rcw_ref": "42 USC 4852d (Federal)",
+        "rcw_summary": "Required for housing built before 1978. Landlord must disclose known lead-based paint hazards and provide the EPA pamphlet 'Protect Your Family From Lead in Your Home.'",
+        "is_required": False,
+        "body": "[ ] Property was built in 1978 or later — this section does not apply.\n\n[ ] Property was built before 1978.\n    Known lead-based paint or hazards: [ ] None known  [ ] See attached disclosure\n    Tenant has received the EPA pamphlet 'Protect Your Family From Lead in Your Home.'\n    Tenant signature confirming receipt: ___________________________  Date: __________",
+    },
+    {
+        "position": 13,
+        "title": "Utilities & Services",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "TENANT pays for:\n[ ] Electricity   [ ] Gas/Heat   [ ] Water/Sewer   [ ] Garbage   [ ] Internet   [ ] Cable   [ ] Other: __________\n\nLANDLORD pays for:\n[ ] Water/Sewer   [ ] Garbage   [ ] Other: __________\n\nNotes: __________",
+    },
+    {
+        "position": 14,
+        "title": "Landlord Entry",
+        "rcw_ref": "59.18.150",
+        "rcw_summary": "Landlord must give at least 2 days' written notice before entering for repairs or inspections, and at least 1 day's notice for showing the unit. Emergency entry is permitted without notice.",
+        "is_required": False,
+        "body": "Landlord or Landlord's agent may enter the premises:\n- For repairs or inspections: with at least 2 days' prior written notice, at reasonable times.\n- To show the premises to prospective tenants or buyers: with at least 1 day's prior notice.\n- In an emergency that threatens life or property: without prior notice.\n\nEntry will be during normal business hours (8 AM – 8 PM) unless otherwise agreed.",
+    },
+    {
+        "position": 15,
+        "title": "Maintenance & Repairs",
+        "rcw_ref": "59.18.060; 59.18.200",
+        "rcw_summary": "Landlord must maintain the premises in a habitable condition and complete repairs within 10 days (emergency) or 20 days (non-emergency) of written notice.",
+        "is_required": False,
+        "body": "Landlord shall maintain the premises in a habitable condition, including:\n- Adequate heat (minimum 68°F)\n- Hot water\n- Functioning smoke and carbon monoxide detectors\n- Pest control (unless caused by tenant)\n- Mold remediation\n\nTenant must report needed repairs in writing. Landlord will complete emergency repairs within 10 days and non-emergency repairs within 20 days of written notice.",
+    },
+    {
+        "position": 16,
+        "title": "Tenant Obligations",
+        "rcw_ref": "59.18.130",
+        "rcw_summary": "Tenants are required to keep the premises clean, dispose of garbage properly, not damage the property beyond ordinary wear and tear, and comply with applicable codes.",
+        "is_required": False,
+        "body": "Tenant agrees to:\n1. Keep the premises in a clean and sanitary condition.\n2. Properly dispose of all garbage in the provided containers.\n3. Not damage the premises beyond ordinary wear and tear.\n4. Not engage in or permit illegal activity on the premises.\n5. Not make alterations without prior written consent from Landlord.\n6. Allow Landlord entry with proper notice as stated in this agreement.\n7. Comply with all applicable laws, codes, and HOA rules (if any).",
+    },
+    {
+        "position": 17,
+        "title": "Pets",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "[ ] No pets permitted.\n[ ] Pets permitted with prior written approval and execution of a Pet Addendum.\n    Approved pet(s): [describe]\n    Pet deposit (refundable): $__________\n    Pet fee (nonrefundable, if applicable): $__________ [must be labeled nonrefundable]",
+    },
+    {
+        "position": 18,
+        "title": "Additional Terms",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": False,
+        "body": "[Add any additional terms, rules, or conditions here. Examples: parking assignment, storage access, shared laundry rules, HOA rules reference, subletting restrictions, etc.]",
+    },
+    {
+        "position": 19,
+        "title": "Signatures",
+        "rcw_ref": None,
+        "rcw_summary": None,
+        "is_required": True,
+        "body": "By signing below, all parties acknowledge they have read, understand, and agree to the terms of this Residential Rental Agreement.\n\nLandlord signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________",
+    },
+]
+
+
+def get_doc_templates() -> list:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT t.id, t.name, t.description, t.jurisdiction,
+                       t.created_at, t.updated_at,
+                       COUNT(s.id) AS section_count
+                FROM doc_templates t
+                LEFT JOIN doc_template_sections s ON s.template_id = t.id
+                GROUP BY t.id
+                ORDER BY t.created_at
+                """
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def get_doc_template(tid: str) -> dict | None:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, description, jurisdiction, created_at, updated_at FROM doc_templates WHERE id = %s",
+                (tid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            tmpl = dict(row)
+            cur.execute(
+                """
+                SELECT id, position, title, body, rcw_ref, rcw_summary, is_required
+                FROM doc_template_sections
+                WHERE template_id = %s
+                ORDER BY position
+                """,
+                (tid,),
+            )
+            tmpl["sections"] = [dict(r) for r in cur.fetchall()]
+            return tmpl
+
+
+def create_doc_template(name: str, description: str = None,
+                        jurisdiction: str = "WA", prefill: bool = True) -> dict:
+    tid = str(uuid.uuid4())
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO doc_templates (id, name, description, jurisdiction) VALUES (%s, %s, %s, %s)",
+                (tid, name, description or None, jurisdiction),
+            )
+            for s in _WA_LEASE_SECTIONS:
+                sid = str(uuid.uuid4())
+                cur.execute(
+                    """
+                    INSERT INTO doc_template_sections
+                        (id, template_id, position, title, body, rcw_ref, rcw_summary, is_required)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        sid, tid, s["position"], s["title"],
+                        s["body"] if prefill else "",
+                        s.get("rcw_ref"), s.get("rcw_summary"), s["is_required"],
+                    ),
+                )
+    return get_doc_template(tid)
+
+
+def update_doc_template(tid: str, name: str, description: str = None) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE doc_templates SET name=%s, description=%s, updated_at=NOW() WHERE id=%s",
+                (name, description or None, tid),
+            )
+            return cur.rowcount > 0
+
+
+def update_doc_section_body(sid: str, body: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE doc_template_sections SET body=%s WHERE id=%s",
+                (body, sid),
+            )
+            updated = cur.rowcount > 0
+            if updated:
+                cur.execute(
+                    """
+                    UPDATE doc_templates SET updated_at=NOW()
+                    WHERE id = (SELECT template_id FROM doc_template_sections WHERE id=%s)
+                    """,
+                    (sid,),
+                )
+            return updated
+
+
+def delete_doc_template(tid: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM doc_templates WHERE id = %s", (tid,))
+            return cur.rowcount > 0
+
+
+def seed_wa_lease_template() -> None:
+    """Create the pre-populated WA Residential Lease template if none exist."""
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS n FROM doc_templates")
+            if cur.fetchone()["n"] > 0:
+                return
+    create_doc_template(
+        name="WA Residential Lease Agreement",
+        description="Washington State Residential Rental Agreement — pre-populated with RCW 59.18 required disclosures and standard sections.",
+        jurisdiction="WA",
+        prefill=True,
+    )
+
+
 def get_task_summary_by_property() -> dict:
     """Returns {property_number: [{name, next_due, days_until, status}, ...]} sorted by urgency."""
     today = date.today()

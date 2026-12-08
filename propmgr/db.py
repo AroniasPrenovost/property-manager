@@ -192,6 +192,28 @@ CREATE TABLE IF NOT EXISTS item_tasks (
 );
 CREATE INDEX IF NOT EXISTS item_tasks_item_idx ON item_tasks (item_id);
 CREATE INDEX IF NOT EXISTS item_tasks_next_due_idx ON item_tasks (next_due);
+
+CREATE TABLE IF NOT EXISTS doc_templates (
+    id           TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    description  TEXT,
+    jurisdiction TEXT NOT NULL DEFAULT 'WA',
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS doc_template_sections (
+    id          TEXT PRIMARY KEY,
+    template_id TEXT NOT NULL REFERENCES doc_templates(id) ON DELETE CASCADE,
+    position    INTEGER NOT NULL DEFAULT 0,
+    title       TEXT NOT NULL,
+    body        TEXT NOT NULL DEFAULT '',
+    rcw_ref     TEXT,
+    rcw_summary TEXT,
+    is_required BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS doc_template_sections_tmpl_idx ON doc_template_sections (template_id, position);
 """
 
 
