@@ -133,6 +133,10 @@
     Jurisdiction: {{ tmpl.jurisdiction }}
     &nbsp;&middot;&nbsp;
     Generated: {{ now_date }}
+    {% if prop_entry %}
+    &nbsp;&middot;&nbsp;
+    Property: {{ prop_entry.address }}{% if prop_entry.city %}, {{ prop_entry.city }}{% endif %}
+    {% endif %}
   </p>
   <hr>
 

@@ -347,7 +347,47 @@ def create_app() -> Flask:
                 docs.append({**doc, "available": available})
             if docs:
                 categories.append({**cat, "documents": docs})
-        return render_template("_tab_documents.html", prop=prop, categories=categories)
+        templates = storage.get_doc_templates()
+        return render_template("_tab_documents.html", prop=prop,
+                               categories=categories, templates=templates)
+
+    @app.route("/property/<prop>/template/<tid>/generate")
+    def generate_doc_from_template(prop, tid):
+        entry = storage.get_property(prop)
+        if not entry:
+            abort(404)
+        tmpl = storage.get_doc_template(tid)
+        if not tmpl:
+            abort(404)
+        tenants = storage.get_tenants(prop)
+        sections = _apply_property_subs(tmpl["sections"], entry, tenants)
+        filled = {**tmpl, "sections": sections}
+        return render_template("doc_template_print.html", tmpl=filled,
+                               prop=prop, prop_entry=entry)
+
+    def _apply_property_subs(sections: list, entry: dict, tenants: list) -> list:
+        full_address = storage.format_address(entry)
+        owner = (entry.get("owner") or "").strip()
+        tenant_names = ", ".join(t["name"] for t in tenants if t.get("name"))
+
+        subs = {}
+        if full_address:
+            subs["[Full Street Address, City, State, ZIP]"] = full_address
+        if owner:
+            subs["[Full Name or Entity]"] = owner
+        if tenant_names:
+            subs["[Full Name(s)]"] = tenant_names
+
+        if not subs:
+            return sections
+
+        result = []
+        for s in sections:
+            body = s.get("body", "")
+            for placeholder, value in subs.items():
+                body = body.replace(placeholder, value)
+            result.append({**s, "body": body})
+        return result
 
     # ---- Properties (redirects to dashboard — list lives there now) --------
     @app.route("/properties")

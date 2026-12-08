@@ -1,3 +1,26 @@
+  {% if templates %}
+  <div class="detail-section">
+    <div class="detail-section-head">
+      <h2>Generate Document</h2>
+      <a class="btn tonal sm" href="{{ url_for('doc_templates_page') }}" target="_blank" rel="noopener">Manage templates ↗</a>
+    </div>
+    <div class="doc-grid">
+      {% for t in templates %}
+      <div class="doc-card doc-available">
+        <div class="doc-icon">&#128221;</div>
+        <div class="doc-body">
+          <div class="doc-name">{{ t.name }}</div>
+          <div class="doc-desc">{{ t.section_count }} section{% if t.section_count != 1 %}s{% endif %} · {{ t.jurisdiction }} · property info pre-filled</div>
+        </div>
+        <div class="doc-action">
+          <a class="btn sm primary" href="{{ url_for('generate_doc_from_template', prop=prop, tid=t.id) }}" target="_blank" rel="noopener">Generate</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Documents</h2>
