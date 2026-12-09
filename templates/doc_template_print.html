@@ -130,7 +130,7 @@
 <div class="print-body">
   <h1>{{ tmpl.name }}</h1>
   <p class="doc-meta">
-    Jurisdiction: {{ tmpl.jurisdiction }}
+    {% if tmpl.state %}{{ tmpl.state }}{% if tmpl.county %} · {{ tmpl.county }}{% endif %}{% if tmpl.city %} · {{ tmpl.city }}{% endif %}&nbsp;&middot;&nbsp;{% endif %}
     &nbsp;&middot;&nbsp;
     Generated: {{ now_date }}
     {% if prop_entry %}

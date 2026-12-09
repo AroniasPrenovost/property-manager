@@ -1873,7 +1873,9 @@ TEMPLATE_LIBRARY = {
         "key": "wa_lease",
         "name": "WA Residential Lease Agreement",
         "description": "Full residential rental agreement with all RCW 59.18 required disclosures — parties, rent, security deposit, fire safety, mold, lead paint, and more.",
-        "jurisdiction": "WA",
+        "state": "WA",
+        "county": None,
+        "city": None,
         "section_count": len(_WA_LEASE_SECTIONS),
         "sections": _WA_LEASE_SECTIONS,
     },
@@ -1881,7 +1883,9 @@ TEMPLATE_LIBRARY = {
         "key": "wa_14day_notice",
         "name": "14-Day Notice to Pay or Vacate",
         "description": "Required first step before filing for eviction due to nonpayment of rent. Includes mandatory RCW 59.18.057 tenant rights language.",
-        "jurisdiction": "WA",
+        "state": "WA",
+        "county": None,
+        "city": None,
         "section_count": len(_WA_14DAY_NOTICE_SECTIONS),
         "sections": _WA_14DAY_NOTICE_SECTIONS,
     },
@@ -1889,7 +1893,9 @@ TEMPLATE_LIBRARY = {
         "key": "wa_move_in_checklist",
         "name": "Move-In Condition Checklist",
         "description": "Required by RCW 59.18.260 when collecting a security deposit. Documents pre-existing condition room by room at move-in; governs deductions at move-out.",
-        "jurisdiction": "WA",
+        "state": "WA",
+        "county": None,
+        "city": None,
         "section_count": len(_WA_MOVE_IN_CHECKLIST_SECTIONS),
         "sections": _WA_MOVE_IN_CHECKLIST_SECTIONS,
     },
@@ -1914,10 +1920,10 @@ def create_from_library(library_key: str, name: str = None,
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO doc_templates (id, name, description, jurisdiction) VALUES (%s, %s, %s, %s)",
+                "INSERT INTO doc_templates (id, name, description, state, county, city) VALUES (%s, %s, %s, %s, %s, %s)",
                 (tid, name or entry["name"],
                  description or entry["description"],
-                 entry["jurisdiction"]),
+                 entry.get("state"), entry.get("county"), entry.get("city")),
             )
             for s in entry["sections"]:
                 sid = str(uuid.uuid4())
@@ -1938,7 +1944,7 @@ def get_doc_templates() -> list:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT t.id, t.name, t.description, t.jurisdiction,
+                SELECT t.id, t.name, t.description, t.state, t.county, t.city,
                        t.created_at, t.updated_at,
                        COUNT(s.id) AS section_count
                 FROM doc_templates t
@@ -1954,7 +1960,7 @@ def get_doc_template(tid: str) -> dict | None:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, name, description, jurisdiction, created_at, updated_at FROM doc_templates WHERE id = %s",
+                "SELECT id, name, description, state, county, city, created_at, updated_at FROM doc_templates WHERE id = %s",
                 (tid,),
             )
             row = cur.fetchone()
@@ -1975,13 +1981,14 @@ def get_doc_template(tid: str) -> dict | None:
 
 
 def create_doc_template(name: str, description: str = None,
-                        jurisdiction: str = "WA", prefill: bool = True) -> dict:
+                        state: str = None, county: str = None,
+                        city: str = None, prefill: bool = True) -> dict:
     tid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO doc_templates (id, name, description, jurisdiction) VALUES (%s, %s, %s, %s)",
-                (tid, name, description or None, jurisdiction),
+                "INSERT INTO doc_templates (id, name, description, state, county, city) VALUES (%s, %s, %s, %s, %s, %s)",
+                (tid, name, description or None, state or None, county or None, city or None),
             )
             for s in _WA_LEASE_SECTIONS:
                 sid = str(uuid.uuid4())
@@ -2000,12 +2007,14 @@ def create_doc_template(name: str, description: str = None,
     return get_doc_template(tid)
 
 
-def update_doc_template(tid: str, name: str, description: str = None) -> bool:
+def update_doc_template(tid: str, name: str, description: str = None,
+                        state: str = None, county: str = None,
+                        city: str = None) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE doc_templates SET name=%s, description=%s, updated_at=NOW() WHERE id=%s",
-                (name, description or None, tid),
+                "UPDATE doc_templates SET name=%s, description=%s, state=%s, county=%s, city=%s, updated_at=NOW() WHERE id=%s",
+                (name, description or None, state or None, county or None, city or None, tid),
             )
             return cur.rowcount > 0
 

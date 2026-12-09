@@ -335,7 +335,8 @@ def create_app() -> Flask:
 
     @app.route("/property/<prop>/tab/documents")
     def property_documents_tab(prop):
-        if not storage.get_property(prop):
+        prop_entry = storage.get_property(prop)
+        if not prop_entry:
             abort(404)
         catalog = _load_document_catalog()
         categories = []
@@ -347,7 +348,23 @@ def create_app() -> Flask:
                 docs.append({**doc, "available": available})
             if docs:
                 categories.append({**cat, "documents": docs})
-        templates = storage.get_doc_templates()
+        all_templates = storage.get_doc_templates()
+        p_state = (prop_entry.get("state") or "").strip().upper()
+        p_city  = (prop_entry.get("city")  or "").strip().lower()
+        def _match_score(t):
+            ts  = (t.get("state")  or "").strip().upper()
+            tc  = (t.get("county") or "").strip()
+            tci = (t.get("city")   or "").strip().lower()
+            if ts and ts != p_state:
+                return -1
+            if tci and tci != p_city:
+                return -1
+            # county not yet stored on properties — count it toward specificity but don't filter
+            return bool(ts) + bool(tc) + bool(tci)
+        templates = sorted(
+            [t for t in all_templates if _match_score(t) >= 0],
+            key=_match_score, reverse=True,
+        )
         return render_template("_tab_documents.html", prop=prop,
                                categories=categories, templates=templates)
 
@@ -1166,7 +1183,9 @@ def create_app() -> Flask:
             tmpl = storage.create_doc_template(
                 name=name,
                 description=(f.get("description") or "").strip() or None,
-                jurisdiction=(f.get("jurisdiction") or "WA").strip(),
+                state=(f.get("state") or "").strip() or None,
+                county=(f.get("county") or "").strip() or None,
+                city=(f.get("city") or "").strip() or None,
                 prefill=False,
             )
         _audit("create_doc_template", "doc_template", tmpl["id"],
@@ -1191,6 +1210,9 @@ def create_app() -> Flask:
         storage.update_doc_template(
             tid, name=name,
             description=(f.get("description") or "").strip() or None,
+            state=(f.get("state") or "").strip() or None,
+            county=(f.get("county") or "").strip() or None,
+            city=(f.get("city") or "").strip() or None,
         )
         _audit("update_doc_template", "doc_template", tid, details={"name": name})
         flash("Template updated.")

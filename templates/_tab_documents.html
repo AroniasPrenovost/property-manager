@@ -10,7 +10,7 @@
         <div class="doc-icon">&#128221;</div>
         <div class="doc-body">
           <div class="doc-name">{{ t.name }}</div>
-          <div class="doc-desc">{{ t.section_count }} section{% if t.section_count != 1 %}s{% endif %} · {{ t.jurisdiction }} · property info pre-filled</div>
+          <div class="doc-desc">{{ t.section_count }} section{% if t.section_count != 1 %}s{% endif %}{% if t.state %} · {{ t.state }}{% if t.county %} · {{ t.county }}{% endif %}{% if t.city %} · {{ t.city }}{% endif %}{% endif %} · property info pre-filled</div>
         </div>
         <div class="doc-action">
           <a class="btn sm primary" href="{{ url_for('generate_doc_from_template', prop=prop, tid=t.id) }}" target="_blank" rel="noopener">Generate</a>

@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <a class="breadcrumb" href="{{ url_for('doc_templates_page') }}">Templates</a>
-    <h1>{{ tmpl.name }} <span class="badge-jurisdiction">{{ tmpl.jurisdiction }}</span></h1>
+    <h1>{{ tmpl.name }} {% if tmpl.state %}<span class="badge-jurisdiction">{{ tmpl.state }}{% if tmpl.county %} · {{ tmpl.county }}{% endif %}{% if tmpl.city %} · {{ tmpl.city }}{% endif %}</span>{% endif %}</h1>
     {% if tmpl.description %}<p class="sub">{{ tmpl.description }}</p>{% endif %}
   </div>
   <div class="page-head-actions">
@@ -40,11 +40,16 @@
         {% endif %}
       </div>
       {% if s.rcw_ref %}
-      <div class="rcw-badge" data-tip="{{ s.rcw_summary or '' }}">
-        RCW {{ s.rcw_ref }}
-      </div>
+      <button class="rcw-badge" type="button" onclick="toggleRcw('rcw-{{ s.id }}')" aria-expanded="false">
+        RCW {{ s.rcw_ref }} <span class="rcw-caret">▾</span>
+      </button>
       {% endif %}
     </div>
+    {% if s.rcw_ref and s.rcw_summary %}
+    <div class="rcw-panel" id="rcw-{{ s.id }}" hidden>
+      <p class="rcw-panel-text">{{ s.rcw_summary }}</p>
+    </div>
+    {% endif %}
     <div class="tmpl-section-body">
       <textarea
         class="tmpl-textarea"
@@ -59,19 +64,13 @@
         <button class="btn sm" onclick="saveSection('{{ s.id }}', '{{ tmpl.id }}')">Save</button>
       </div>
     </div>
-    {% if s.rcw_summary %}
-    <details class="rcw-detail">
-      <summary>RCW {{ s.rcw_ref }} — what's required</summary>
-      <p>{{ s.rcw_summary }}</p>
-    </details>
-    {% endif %}
   </div>
   {% endfor %}
 </div>
 
 <dialog id="rename-modal" class="modal">
   <form method="post" action="{{ url_for('update_doc_template', tid=tmpl.id) }}" class="modal-form">
-    <h2>Rename Template</h2>
+    <h2>Edit Template</h2>
     <label>
       Name
       <input type="text" name="name" value="{{ tmpl.name }}" required autofocus>
@@ -80,6 +79,20 @@
       Description
       <input type="text" name="description" value="{{ tmpl.description or '' }}" placeholder="Optional description">
     </label>
+    <div style="display:flex;gap:8px">
+      <label style="flex:1">
+        State
+        <input type="text" name="state" value="{{ tmpl.state or '' }}" placeholder="e.g. WA" maxlength="2" style="text-transform:uppercase">
+      </label>
+      <label style="flex:2">
+        County
+        <input type="text" name="county" value="{{ tmpl.county or '' }}" placeholder="e.g. King">
+      </label>
+      <label style="flex:2">
+        City
+        <input type="text" name="city" value="{{ tmpl.city or '' }}" placeholder="e.g. Seattle">
+      </label>
+    </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
       <button type="submit" class="btn primary">Save</button>
@@ -88,6 +101,18 @@
 </dialog>
 
 <script>
+function toggleRcw(id) {
+  var panel = document.getElementById(id);
+  var btn = panel ? panel.previousElementSibling : null;
+  if (!panel) return;
+  var open = !panel.hidden;
+  panel.hidden = open;
+  if (btn) {
+    btn.setAttribute('aria-expanded', String(!open));
+    btn.classList.toggle('rcw-open', !open);
+  }
+}
+
 var _saveTimers = {};
 
 function saveSection(sid, tid) {

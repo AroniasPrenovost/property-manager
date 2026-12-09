@@ -197,7 +197,9 @@ CREATE TABLE IF NOT EXISTS doc_templates (
     id           TEXT PRIMARY KEY,
     name         TEXT NOT NULL,
     description  TEXT,
-    jurisdiction TEXT NOT NULL DEFAULT 'WA',
+    state        TEXT,
+    county       TEXT,
+    city         TEXT,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -490,3 +492,24 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS assessor_changed_at TIMESTAMPTZ"
             )
+            cur.execute(
+                "ALTER TABLE doc_templates ADD COLUMN IF NOT EXISTS state TEXT"
+            )
+            cur.execute(
+                "ALTER TABLE doc_templates ADD COLUMN IF NOT EXISTS county TEXT"
+            )
+            cur.execute(
+                "ALTER TABLE doc_templates ADD COLUMN IF NOT EXISTS city TEXT"
+            )
+            # Migrate existing jurisdiction value into state, then drop the column
+            cur.execute("""
+                DO $$ BEGIN
+                  IF EXISTS (
+                    SELECT FROM information_schema.columns
+                    WHERE table_name='doc_templates' AND column_name='jurisdiction'
+                  ) THEN
+                    UPDATE doc_templates SET state = jurisdiction WHERE state IS NULL;
+                    ALTER TABLE doc_templates DROP COLUMN jurisdiction;
+                  END IF;
+                END $$
+            """)

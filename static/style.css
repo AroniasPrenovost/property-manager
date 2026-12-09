@@ -1498,11 +1498,29 @@ dialog.modal::backdrop {
   font-weight: 600;
   color: var(--primary-on-tonal);
   background: var(--primary-tonal);
+  border: none;
   border-radius: 4px;
   padding: 2px 7px;
-  cursor: default;
+  cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
+.rcw-badge:hover { filter: brightness(.93); }
+.rcw-caret { font-size: 9px; transition: transform .15s; }
+.rcw-badge.rcw-open .rcw-caret { transform: rotate(180deg); }
+
+.rcw-panel {
+  margin: 0 16px 2px;
+  padding: 8px 12px;
+  background: var(--primary-tonal);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.rcw-panel-text { margin: 0; }
 
 .tmpl-section-body { padding: 0 16px 12px; }
 
@@ -1542,23 +1560,6 @@ dialog.modal::backdrop {
 .save-status.saved   { color: var(--ok); }
 .save-status.error   { color: var(--danger); }
 
-.rcw-detail {
-  border-top: 1px solid var(--outline-2);
-  padding: 8px 16px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.rcw-detail summary {
-  cursor: pointer;
-  color: var(--primary);
-  font-weight: 500;
-  list-style: none;
-  user-select: none;
-}
-.rcw-detail summary::-webkit-details-marker { display: none; }
-.rcw-detail summary::before { content: '▸ '; font-size: 10px; }
-details[open].rcw-detail summary::before { content: '▾ '; }
-.rcw-detail p { margin: 6px 0 0; line-height: 1.5; }
 
 /* breadcrumb */
 .breadcrumb {

@@ -20,7 +20,7 @@
     <div class="tmpl-card-body">
       <div class="tmpl-card-name">
         <a href="{{ url_for('edit_doc_template', tid=t.id) }}">{{ t.name }}</a>
-        <span class="badge-jurisdiction">{{ t.jurisdiction }}</span>
+        {% if t.state %}<span class="badge-jurisdiction">{{ t.state }}{% if t.county %} · {{ t.county }}{% endif %}{% if t.city %} · {{ t.city }}{% endif %}</span>{% endif %}
       </div>
       {% if t.description %}<p class="tmpl-card-desc">{{ t.description }}</p>{% endif %}
       <div class="tmpl-card-meta">
@@ -49,11 +49,11 @@
 
     <div class="library-grid">
       {% for item in library %}
-      <label class="library-card" data-key="{{ item.key }}" data-name="{{ item.name }}" data-desc="{{ item.description }}">
+      <label class="library-card" data-key="{{ item.key }}" data-name="{{ item.name }}" data-desc="{{ item.description }}" data-state="{{ item.state or '' }}" data-county="{{ item.county or '' }}" data-city="{{ item.city or '' }}">
         <input type="radio" name="_library_pick" value="{{ item.key }}" style="display:none">
         <div class="library-card-name">{{ item.name }}</div>
         <div class="library-card-desc">{{ item.description }}</div>
-        <div class="library-card-meta">{{ item.section_count }} sections · {{ item.jurisdiction }}</div>
+        <div class="library-card-meta">{{ item.section_count }} sections · {{ item.state }}{% if item.county %} · {{ item.county }}{% endif %}{% if item.city %} · {{ item.city }}{% endif %}</div>
       </label>
       {% endfor %}
       <label class="library-card" data-key="" data-name="" data-desc="">
@@ -72,6 +72,20 @@
       Description <span style="font-weight:400;color:var(--muted)">(optional)</span>
       <input type="text" name="description" id="tmpl-desc-input" placeholder="Optional description">
     </label>
+    <div style="display:flex;gap:8px">
+      <label style="flex:1">
+        State <span style="font-weight:400;color:var(--muted)">(optional)</span>
+        <input type="text" name="state" id="tmpl-state-input" placeholder="e.g. WA" maxlength="2" style="text-transform:uppercase">
+      </label>
+      <label style="flex:2">
+        County <span style="font-weight:400;color:var(--muted)">(optional)</span>
+        <input type="text" name="county" id="tmpl-county-input" placeholder="e.g. King">
+      </label>
+      <label style="flex:2">
+        City <span style="font-weight:400;color:var(--muted)">(optional)</span>
+        <input type="text" name="city" id="tmpl-city-input" placeholder="e.g. Seattle">
+      </label>
+    </div>
 
     <div class="modal-actions">
       <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
@@ -93,6 +107,12 @@ document.querySelectorAll('.library-card').forEach(function(card) {
     var descInput = document.getElementById('tmpl-desc-input');
     if (name) nameInput.value = name;
     if (desc && !descInput.value) descInput.value = desc;
+    var stateInput  = document.getElementById('tmpl-state-input');
+    var countyInput = document.getElementById('tmpl-county-input');
+    var cityInput   = document.getElementById('tmpl-city-input');
+    if (card.getAttribute('data-state'))  stateInput.value  = card.getAttribute('data-state');
+    if (card.getAttribute('data-county')) countyInput.value = card.getAttribute('data-county');
+    if (card.getAttribute('data-city'))   cityInput.value   = card.getAttribute('data-city');
   });
 });
 </script>
