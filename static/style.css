@@ -1308,7 +1308,7 @@ a.prop-num-link:hover { text-decoration: none; }
 }
 
 /* ── Modals (HTML <dialog>) ──────────────────────────────── */
-dialog.modal.modal-wide { max-width: 680px; }
+dialog.modal.modal-wide { max-width: 860px; }
 
 dialog.modal {
   border: none;
@@ -1316,7 +1316,8 @@ dialog.modal {
   box-shadow: 0 8px 40px rgba(0,0,0,.18);
   padding: 0;
   max-width: 480px;
-  width: calc(100vw - 32px);
+  width: calc(100vw - 48px);
+  margin: auto;
   background: var(--surface);
   color: var(--ink);
 }

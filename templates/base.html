@@ -132,6 +132,13 @@
         }
       });
     })();
+
+    // Click outside a modal to close it
+    document.addEventListener('click', function(e) {
+      if (e.target.tagName === 'DIALOG' && e.target.classList.contains('modal')) {
+        e.target.close();
+      }
+    });
   </script>
 </body>
 </html>
