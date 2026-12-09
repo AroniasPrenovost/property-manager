@@ -338,16 +338,6 @@ def create_app() -> Flask:
         prop_entry = storage.get_property(prop)
         if not prop_entry:
             abort(404)
-        catalog = _load_document_catalog()
-        categories = []
-        for cat in catalog.get("categories", []):
-            docs = []
-            for doc in cat.get("documents", []):
-                filename = doc.get("filename", "")
-                available = bool(filename) and (config.DOCUMENTS_DIR / filename).exists()
-                docs.append({**doc, "available": available})
-            if docs:
-                categories.append({**cat, "documents": docs})
         all_templates = storage.get_doc_templates()
         p_state  = (prop_entry.get("state")  or "").strip().upper()
         p_county = (prop_entry.get("county") or "").strip().lower()
@@ -370,7 +360,7 @@ def create_app() -> Flask:
         loc_parts = [p for p in [p_state, p_county.title(), p_city.title()] if p]
         location_label = " · ".join(loc_parts) if loc_parts else None
         return render_template("_tab_documents.html", prop=prop,
-                               categories=categories, templates=templates,
+                               templates=templates,
                                location_label=location_label)
 
     @app.route("/property/<prop>/template/<tid>/generate")
@@ -924,60 +914,6 @@ def create_app() -> Flask:
             abort(404)
 
     # ---- Documents ------------------------------------------------------
-    def _load_document_catalog():
-        if not config.DOCUMENTS_CATALOG.exists():
-            return {"categories": []}
-        with open(config.DOCUMENTS_CATALOG) as f:
-            return json.load(f)
-
-    @app.route("/documents")
-    def documents_page():
-        catalog = _load_document_catalog()
-        prop_filter  = request.args.get("property", "").strip()
-        zip_filter   = request.args.get("zip", "").strip()
-        city_filter  = request.args.get("city", "").strip()
-
-        # Build filtered category list
-        categories = []
-        for cat in catalog.get("categories", []):
-            docs = []
-            for doc in cat.get("documents", []):
-                # Skip if a filter is active and this doc doesn't match
-                if prop_filter and doc.get("property_ids") and prop_filter not in doc["property_ids"]:
-                    continue
-                if zip_filter and doc.get("zip_codes") and zip_filter not in doc["zip_codes"]:
-                    continue
-                if city_filter and doc.get("cities") and city_filter.lower() not in [c.lower() for c in doc["cities"]]:
-                    continue
-                filename = doc.get("filename", "")
-                available = bool(filename) and (config.DOCUMENTS_DIR / filename).exists()
-                docs.append({**doc, "available": available})
-            if docs:
-                categories.append({**cat, "documents": docs})
-
-        props = storage.load_registry()
-        all_zips   = sorted({p.get("zip", "") for p in props.values() if p.get("zip")})
-        all_cities = sorted({p.get("city", "") for p in props.values() if p.get("city")})
-
-        return render_template(
-            "documents.html",
-            categories=categories,
-            props=sorted(props.keys()),
-            all_zips=all_zips,
-            all_cities=all_cities,
-            prop_filter=prop_filter,
-            zip_filter=zip_filter,
-            city_filter=city_filter,
-        )
-
-    @app.route("/documents/<filename>")
-    def document_download(filename):
-        safe = os.path.basename(filename)
-        path = config.DOCUMENTS_DIR / safe
-        if not path.exists():
-            abort(404)
-        return send_from_directory(config.DOCUMENTS_DIR, safe, as_attachment=True)
-
     # ---- Items -------------------------------------------------------------
     @app.route("/property/<prop>/items/add", methods=["POST"])
     def add_item(prop):

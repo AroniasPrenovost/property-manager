@@ -1868,6 +1868,101 @@ _WA_MOVE_IN_CHECKLIST_SECTIONS = [
 ]
 
 
+_WA_10DAY_COMPLY_SECTIONS = [
+    {"position": 1, "title": "Notice Header", "rcw_ref": "59.12.030", "rcw_summary": "A 10-day notice to comply or vacate must be served in writing before filing an unlawful detainer for a lease violation.", "is_required": True, "body": "10-DAY NOTICE TO COMPLY OR VACATE\nWashington State — RCW 59.12.030\n\nDate of Notice: ___________"},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nAddress: [Property Address]\nCity, State, ZIP: [City], WA [ZIP]\n\nFROM: [Landlord/Agent Name]\nAddress: [Landlord Address]\nPhone: [Phone]"},
+    {"position": 3, "title": "Violation Description", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "You are hereby notified that you have violated the terms of your rental agreement as follows:\n\nViolation: _______________________________________________\nDate(s) of violation: _______________________________________________\nSpecific lease clause violated (if applicable): _______________________________________________\n\nDescription:\n___________________________________________________________________________\n___________________________________________________________________________"},
+    {"position": 4, "title": "Cure Instructions", "rcw_ref": "59.12.030", "rcw_summary": "The tenant must have a meaningful opportunity to cure the violation within the notice period.", "is_required": True, "body": "YOU ARE REQUIRED to correct the violation described above within TEN (10) DAYS from the date this notice is served, OR to vacate and surrender possession of the premises.\n\nTo cure this violation you must:\n___________________________________________________________________________\n___________________________________________________________________________"},
+    {"position": 5, "title": "Failure to Comply", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "If you fail to comply with this notice within 10 days, your landlord may commence an unlawful detainer (eviction) action against you in Superior Court. You may be liable for attorney fees and court costs if judgment is entered against you."},
+    {"position": 6, "title": "Service & Signature", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Method of service: [ ] Personal delivery  [ ] Posted and mailed  [ ] Other: ___________\nDate served: ___________  Time served: ___________\nServed by: ___________________________\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_WA_3DAY_VACATE_SECTIONS = [
+    {"position": 1, "title": "Notice Header", "rcw_ref": "59.12.030", "rcw_summary": "A 3-day notice to vacate may be served for waste, nuisance, or unlawful activity. No opportunity to cure is required.", "is_required": True, "body": "3-DAY NOTICE TO VACATE\nWashington State — RCW 59.12.030\n\nDate of Notice: ___________"},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nAddress: [Property Address]\nCity, State, ZIP: [City], WA [ZIP]\n\nFROM: [Landlord/Agent Name]\nAddress: [Landlord Address]\nPhone: [Phone]"},
+    {"position": 3, "title": "Grounds for Notice", "rcw_ref": "59.12.030", "rcw_summary": "Grounds include committing or permitting waste, maintaining a nuisance, or unlawful activity. These are not curable — the tenant must vacate.", "is_required": True, "body": "You are hereby notified to vacate the above premises within THREE (3) DAYS based on the following grounds:\n\n[ ] Waste or damage to the property\n[ ] Maintaining a nuisance\n[ ] Unlawful activity on the premises\n\nDescription of grounds:\n___________________________________________________________________________\n___________________________________________________________________________\n\nDate(s) of incident: _______________________________________________"},
+    {"position": 4, "title": "Required Notice Language", "rcw_ref": "59.12.030", "rcw_summary": "Notice must be in writing, describe the grounds, and demand the tenant vacate within 3 days.", "is_required": True, "body": "YOU ARE HEREBY REQUIRED to vacate and surrender possession of the above-described premises within THREE (3) DAYS from the date this notice is served.\n\nFailure to vacate within 3 days will result in an unlawful detainer (eviction) action being filed against you in Superior Court."},
+    {"position": 5, "title": "Service & Signature", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Method of service: [ ] Personal delivery  [ ] Posted and mailed  [ ] Other: ___________\nDate served: ___________  Time served: ___________\nServed by: ___________________________\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_WA_20DAY_TERMINATE_SECTIONS = [
+    {"position": 1, "title": "Notice Header", "rcw_ref": "59.18.200", "rcw_summary": "Either party may terminate a month-to-month tenancy with 20 days' written notice before the end of a rental period.", "is_required": True, "body": "20-DAY NOTICE TO TERMINATE TENANCY\nWashington State — RCW 59.18.200\n\nDate of Notice: ___________"},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nAddress: [Property Address]\nCity, State, ZIP: [City], WA [ZIP]\n\nFROM: [Landlord/Agent Name]\nAddress: [Landlord Address]\nPhone: [Phone]"},
+    {"position": 3, "title": "Termination Date", "rcw_ref": "59.18.200", "rcw_summary": "Notice must be given at least 20 days before the end of the rental period on which the tenancy is to terminate.", "is_required": True, "body": "Your month-to-month tenancy at the above address will terminate on: ___________\n\nYou are required to vacate and surrender possession of the premises no later than that date."},
+    {"position": 4, "title": "Instructions to Tenant", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "Please ensure the following before vacating:\n- Remove all personal property\n- Return all keys to the landlord\n- Leave the property in clean condition\n- Provide a forwarding address for the security deposit return\n\nForwarding address: ___________________________________________________________________________"},
+    {"position": 5, "title": "Service & Signature", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Method of service: [ ] Personal delivery  [ ] Posted and mailed  [ ] Other: ___________\nDate served: ___________  Time served: ___________\nServed by: ___________________________\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_WA_MONTH_TO_MONTH_SECTIONS = [
+    {"position": 1, "title": "Parties", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "MONTH-TO-MONTH RENTAL AGREEMENT\nWashington State\n\nThis agreement is entered into on: ___________\n\nLandlord: ___________________________  Phone: _______________\nAddress: ___________________________________________________________________________\n\nTenant(s): ___________________________  Phone: _______________\nTenant(s): ___________________________  Phone: _______________"},
+    {"position": 2, "title": "Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Rental property address:\n___________________________________________________________________________\nCity: _______________  State: WA  ZIP: _______________\n\nUnit type: [ ] House  [ ] Apartment  [ ] Condo  [ ] Other: ___________\nParking: ___________  Storage: ___________"},
+    {"position": 3, "title": "Term & Termination", "rcw_ref": "59.18.200", "rcw_summary": "Month-to-month tenancies may be terminated by either party with 20 days' written notice before the end of a rental period.", "is_required": True, "body": "Tenancy begins: ___________\nThis is a month-to-month tenancy. Either party may terminate with 20 days' written notice prior to the end of a rental period.\n\nRental period: Monthly, beginning the ___ day of each month."},
+    {"position": 4, "title": "Rent", "rcw_ref": "59.18.140", "rcw_summary": "Landlord must give 60 days' written notice before raising rent on a month-to-month tenancy.", "is_required": True, "body": "Monthly rent: $___________\nDue on: the ___ day of each month\nPayment method: [ ] Check  [ ] Electronic transfer  [ ] Other: ___________\nPayable to: ___________________________\nPayable at: ___________________________________________________________________________\n\nLate fee: $_________ if rent not received by the ___ day of the month."},
+    {"position": 5, "title": "Security Deposit", "rcw_ref": "59.18.260", "rcw_summary": "Security deposit must be held in a trust account and returned with itemized statement within 21 days of move-out.", "is_required": False, "body": "[ ] No security deposit required.\n[ ] Security deposit: $___________\n\nHeld at: [Bank Name], [Branch/City]\nDeposit will be returned with itemized statement within 21 days of lease termination and surrender of premises."},
+    {"position": 6, "title": "Utilities & Services", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "Landlord provides: [ ] Water/Sewer  [ ] Garbage  [ ] Gas  [ ] Electric  [ ] Internet\nTenant responsible for: [ ] Water/Sewer  [ ] Garbage  [ ] Gas  [ ] Electric  [ ] Internet"},
+    {"position": 7, "title": "Rules & Conditions", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "Pets: [ ] Not allowed  [ ] Allowed with restrictions: ___________\nSmoking: [ ] Not allowed anywhere on premises  [ ] Allowed in: ___________\nGuests: Long-term guests (over ___ consecutive days) require prior written approval.\nAlterations: No alterations without prior written consent from Landlord."},
+    {"position": 8, "title": "Signatures", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "By signing, all parties agree to the terms of this agreement.\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_LEASE_ADDENDUM_SECTIONS = [
+    {"position": 1, "title": "Reference to Original Lease", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "LEASE ADDENDUM\n\nThis Addendum modifies and supplements the Rental Agreement dated: ___________\nBetween Landlord: ___________________________\nAnd Tenant(s): ___________________________\nFor property at: ___________________________________________________________________________"},
+    {"position": 2, "title": "Additional Terms", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "The following terms are hereby added to or modify the original Rental Agreement:\n\n1. ___________________________________________________________________________\n\n2. ___________________________________________________________________________\n\n3. ___________________________________________________________________________"},
+    {"position": 3, "title": "Conflict Clause", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "In the event of a conflict between the terms of this Addendum and the original Rental Agreement, the terms of this Addendum shall control."},
+    {"position": 4, "title": "Signatures", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Landlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_WA_MOVE_OUT_CHECKLIST_SECTIONS = [
+    {"position": 1, "title": "Property & Parties", "rcw_ref": "59.18.280", "rcw_summary": "Landlord must return security deposit with itemized statement of deductions within 21 days of tenant vacating. This checklist supports any deductions claimed.", "is_required": True, "body": "MOVE-OUT CONDITION CHECKLIST\nWashington State — RCW 59.18.280\n\nProperty address: ___________________________________________________________________________\nCity: _______________  State: WA  ZIP: _______________\n\nTenant(s): ___________________________\nMove-out date: ___________\nKeys returned: [ ] Yes — Number returned: ___  [ ] No\n\nLandlord/Agent: ___________________________"},
+    {"position": 2, "title": "Checklist Instructions", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "Rate each item: Good (G) | Fair (F) | Poor (P) | N/A\nNote any damage beyond normal wear and tear. Deductions from the security deposit may be made only for damage beyond ordinary wear and tear, unpaid rent, or other agreed charges."},
+    {"position": 3, "title": "Living Areas", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "LIVING ROOM / COMMON AREAS\nWalls/Ceiling: ___ Notes: _______________\nFloors/Carpet: ___ Notes: _______________\nDoors/Locks: ___ Notes: _______________\nWindows/Screens: ___ Notes: _______________\nLight fixtures: ___ Notes: _______________\nOutlets/Switches: ___ Notes: _______________\nBlinds/Curtains: ___ Notes: _______________"},
+    {"position": 4, "title": "Kitchen", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "KITCHEN\nWalls/Ceiling: ___ Notes: _______________\nFloors: ___ Notes: _______________\nCabinets/Drawers: ___ Notes: _______________\nCountertops: ___ Notes: _______________\nSink/Faucet: ___ Notes: _______________\nStove/Oven: ___ Notes: _______________\nRefrigerator: ___ Notes: _______________\nDishwasher: ___ Notes: _______________"},
+    {"position": 5, "title": "Bathrooms", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "BATHROOM(S)\nWalls/Ceiling: ___ Notes: _______________\nFloor: ___ Notes: _______________\nToliet: ___ Notes: _______________\nSink/Faucet: ___ Notes: _______________\nTub/Shower: ___ Notes: _______________\nMirror/Medicine cabinet: ___ Notes: _______________\nVentilation fan: ___ Notes: _______________"},
+    {"position": 6, "title": "Bedrooms", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "BEDROOM(S)\nBedroom 1\nWalls/Ceiling: ___ Floors: ___ Closet: ___ Windows: ___ Doors: ___ Notes: _______________\n\nBedroom 2\nWalls/Ceiling: ___ Floors: ___ Closet: ___ Windows: ___ Doors: ___ Notes: _______________\n\nBedroom 3\nWalls/Ceiling: ___ Floors: ___ Closet: ___ Windows: ___ Doors: ___ Notes: _______________"},
+    {"position": 7, "title": "Exterior & Other", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "EXTERIOR / OTHER\nGarage/Carport: ___ Notes: _______________\nYard/Landscaping: ___ Notes: _______________\nDeck/Patio: ___ Notes: _______________\nStorage: ___ Notes: _______________\nSmoke/CO detectors: ___ Notes: _______________"},
+    {"position": 8, "title": "Move-Out Summary & Signatures", "rcw_ref": "59.18.280", "rcw_summary": "Security deposit must be returned with itemized statement within 21 days. Deductions may only be made for damage beyond ordinary wear and tear, unpaid rent, or other agreed charges.", "is_required": True, "body": "SUMMARY\nSecurity deposit held: $___________\nEstimated deductions (itemized statement to follow within 21 days): $___________\n\nBy signing, both parties confirm they have inspected the premises and that this checklist reflects the condition at move-out.\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nTenant notes/disagreements (if any):\n___________________________________________________________________________"},
+]
+
+_WA_DEPOSIT_RETURN_SECTIONS = [
+    {"position": 1, "title": "Letter Header", "rcw_ref": "59.18.280", "rcw_summary": "Landlord must return the deposit with an itemized written statement of deductions within 21 days of the tenant vacating and providing a forwarding address.", "is_required": True, "body": "SECURITY DEPOSIT RETURN LETTER\nWashington State — RCW 59.18.280\n\nDate: ___________"},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nForwarding address: ___________________________________________________________________________\n\nFROM: [Landlord/Agent Name]\nAddress: ___________________________________________________________________________\nPhone: [Phone]\n\nProperty vacated: ___________________________________________________________________________\nMove-out date: ___________  Keys returned: ___________"},
+    {"position": 3, "title": "Original Deposit", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Original security deposit amount: $___________\nDate collected: ___________\nHeld at: ___________________________________________________________________________"},
+    {"position": 4, "title": "Itemized Deductions", "rcw_ref": "59.18.280", "rcw_summary": "Deductions may only be made for unpaid rent, damages beyond ordinary wear and tear, or other charges specified in the rental agreement. Each deduction must be itemized.", "is_required": True, "body": "ITEMIZED DEDUCTIONS\n\n1. ___________________________: $___________\n2. ___________________________: $___________\n3. ___________________________: $___________\n4. ___________________________: $___________\n5. ___________________________: $___________\n\nTotal deductions: $___________\n\n[ ] No deductions — full deposit returned."},
+    {"position": 5, "title": "Balance & Return", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Original deposit:    $___________\nLess total deductions: ($___________)\nBalance returned:     $___________\n\n[ ] Check enclosed (Check #: ___________)\n[ ] Electronic transfer to: ___________\n[ ] No balance — full deposit applied to deductions.\n\nLandlord signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_MAINTENANCE_REQUEST_SECTIONS = [
+    {"position": 1, "title": "Tenant & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "MAINTENANCE REQUEST FORM\n\nDate submitted: ___________\n\nTenant name: ___________________________  Phone: _______________\nEmail: _______________\nProperty address: ___________________________________________________________________________\nUnit: ___________"},
+    {"position": 2, "title": "Issue Description", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Location of issue: _______________________________________________\nDescription of problem:\n___________________________________________________________________________\n___________________________________________________________________________\n___________________________________________________________________________\n\nHow long has this been an issue? _______________________________________________\nIs this an emergency? [ ] Yes  [ ] No"},
+    {"position": 3, "title": "Priority Level", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "Priority: [ ] Emergency (immediate health/safety risk)  [ ] Urgent (affecting habitability)  [ ] Routine\n\nEmergency examples: no heat, flooding, gas leak, electrical hazard, broken exterior door/lock."},
+    {"position": 4, "title": "Access Authorization", "rcw_ref": "59.18.150", "rcw_summary": "Landlord must provide at least 2 days' advance notice before entering for non-emergency repairs, except when the tenant has abandoned the unit or in a true emergency.", "is_required": True, "body": "[ ] I authorize entry during my absence with proper notice (2 days' advance notice required by RCW 59.18.150).\n[ ] I require the landlord to contact me to schedule a time.\n\nPreferred contact for scheduling: _______________________________________________\nBest times for entry: _______________________________________________"},
+    {"position": 5, "title": "Landlord Use Only", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "Date received: ___________\nAssigned to: ___________________________\nScheduled date: ___________\nWork completed: ___________\nResolution notes:\n___________________________________________________________________________\n\nLandlord/Agent signature: ___________________________  Date: __________"},
+]
+
+_WA_NOTICE_TO_ENTER_SECTIONS = [
+    {"position": 1, "title": "Notice Header", "rcw_ref": "59.18.150", "rcw_summary": "Landlord must give at least 2 days' advance written notice before entering for repairs, inspections, or showings. Emergency entry is allowed without prior notice.", "is_required": True, "body": "NOTICE TO ENTER\nWashington State — RCW 59.18.150\n\nDate of Notice: ___________"},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nAddress: [Property Address]\nCity, State, ZIP: [City], WA [ZIP]\n\nFROM: [Landlord/Agent Name]\nPhone: [Phone]"},
+    {"position": 3, "title": "Entry Details", "rcw_ref": "59.18.150", "rcw_summary": "Entry must be at a reasonable time — generally between 8 AM and 9 PM unless agreed otherwise.", "is_required": True, "body": "Entry is scheduled for:\nDate: ___________\nTime: ___________ to ___________\n\nPerson(s) entering: ___________________________"},
+    {"position": 4, "title": "Purpose of Entry", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Purpose of entry:\n[ ] Repairs or maintenance: _______________________________________________\n[ ] Inspection\n[ ] Property showing (prospective tenant/buyer)\n[ ] Pest inspection or treatment\n[ ] Other: _______________________________________________"},
+    {"position": 5, "title": "Notice Language & Signature", "rcw_ref": "59.18.150", "rcw_summary": "Written notice must be provided at least 2 days in advance. The landlord may not abuse this right of access or use it to harass the tenant.", "is_required": True, "body": "This notice is provided at least TWO (2) DAYS in advance as required by RCW 59.18.150.\n\nIf you have questions or need to reschedule, please contact:\n___________________________  Phone: _______________\n\nLandlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________"},
+]
+
+_WA_RENT_INCREASE_SECTIONS = [
+    {"position": 1, "title": "Notice Header", "rcw_ref": "59.18.140", "rcw_summary": "For month-to-month tenancies, landlord must provide written notice at least 60 days before the rent increase takes effect. For increases of 10% or more, 180 days' notice is required.", "is_required": True, "body": "NOTICE OF RENT INCREASE\nWashington State — RCW 59.18.140\n\nDate of Notice: ___________"},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nAddress: [Property Address]\nCity, State, ZIP: [City], WA [ZIP]\n\nFROM: [Landlord/Agent Name]\nAddress: [Landlord Address]\nPhone: [Phone]"},
+    {"position": 3, "title": "Rent Change", "rcw_ref": "59.18.140", "rcw_summary": "Increases of 10% or more require 180 days' notice. All other increases require 60 days' notice.", "is_required": True, "body": "Current monthly rent: $___________\nNew monthly rent: $___________\nIncrease amount: $___________  Percentage increase: ___________%\n\nEffective date of new rent: ___________\n\nNotice period provided:\n[ ] 60 days (increase less than 10%)\n[ ] 180 days (increase of 10% or more — required by law)"},
+    {"position": 4, "title": "Required Notice Language", "rcw_ref": "59.18.140", "rcw_summary": "Notice must be in writing and delivered at least 60 (or 180) days before the effective date.", "is_required": True, "body": "Please be advised that effective ___________, your monthly rent for the above property will increase to $___________.\n\nIf you do not wish to continue your tenancy at the new rent rate, you may terminate your month-to-month tenancy by providing 20 days' written notice before the end of your current rental period."},
+    {"position": 5, "title": "Landlord Signature", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Landlord/Agent signature: ___________________________  Date: __________\nPrinted name: ___________________________\n\nMethod of delivery: [ ] Personal delivery  [ ] First class mail  [ ] Posted and mailed"},
+]
+
+_LATE_RENT_NOTICE_SECTIONS = [
+    {"position": 1, "title": "Notice Header", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "LATE RENT NOTICE\n\nDate: ___________\n\nNote: This is a courtesy reminder only — not a formal eviction notice. For formal legal notice, use the 14-Day Notice to Pay or Vacate."},
+    {"position": 2, "title": "Parties & Property", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "TO: [Tenant Name(s)]\nAddress: [Property Address]\nCity, State, ZIP: [City], [State] [ZIP]\n\nFROM: [Landlord/Agent Name]\nPhone: [Phone]"},
+    {"position": 3, "title": "Amount Due", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Rent for the period of: ___________\nRent amount: $___________\nLate fee (if applicable): $___________\nTotal amount due: $___________\n\nOriginal due date: ___________\nCurrent date: ___________\nDays past due: ___________"},
+    {"position": 4, "title": "Payment Instructions", "rcw_ref": None, "rcw_summary": None, "is_required": True, "body": "Please remit payment as soon as possible using one of the following methods:\n\n[ ] Check payable to: ___________________________\n[ ] Electronic transfer: ___________________________\n[ ] Other: ___________________________\n\nIf payment has already been sent, please disregard this notice."},
+    {"position": 5, "title": "Contact", "rcw_ref": None, "rcw_summary": None, "is_required": False, "body": "If you are experiencing financial difficulty, please contact us promptly to discuss your situation.\n\nLandlord/Agent: ___________________________\nPhone: _______________  Email: _______________\n\nLandlord signature: ___________________________  Date: __________"},
+]
+
+
 TEMPLATE_LIBRARY = {
     "wa_lease": {
         "key": "wa_lease",
@@ -1898,6 +1993,116 @@ TEMPLATE_LIBRARY = {
         "city": None,
         "section_count": len(_WA_MOVE_IN_CHECKLIST_SECTIONS),
         "sections": _WA_MOVE_IN_CHECKLIST_SECTIONS,
+    },
+    "wa_10day_comply": {
+        "key": "wa_10day_comply",
+        "name": "10-Day Notice to Comply or Vacate",
+        "description": "Gives the tenant 10 days to cure a lease violation or vacate. Required before filing an unlawful detainer for a non-payment lease violation (RCW 59.12.030).",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_10DAY_COMPLY_SECTIONS),
+        "sections": _WA_10DAY_COMPLY_SECTIONS,
+    },
+    "wa_3day_vacate": {
+        "key": "wa_3day_vacate",
+        "name": "3-Day Notice to Vacate",
+        "description": "Requires tenant to vacate within 3 days for waste, nuisance, or unlawful activity. No cure period required (RCW 59.12.030).",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_3DAY_VACATE_SECTIONS),
+        "sections": _WA_3DAY_VACATE_SECTIONS,
+    },
+    "wa_20day_terminate": {
+        "key": "wa_20day_terminate",
+        "name": "20-Day Notice to Terminate Tenancy",
+        "description": "Terminates a month-to-month tenancy with 20 days' advance notice before the end of a rental period (RCW 59.18.200).",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_20DAY_TERMINATE_SECTIONS),
+        "sections": _WA_20DAY_TERMINATE_SECTIONS,
+    },
+    "wa_month_to_month": {
+        "key": "wa_month_to_month",
+        "name": "Month-to-Month Rental Agreement",
+        "description": "Rolling monthly tenancy agreement for Washington state. Terminable by either party with 20 days' written notice.",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_MONTH_TO_MONTH_SECTIONS),
+        "sections": _WA_MONTH_TO_MONTH_SECTIONS,
+    },
+    "lease_addendum": {
+        "key": "lease_addendum",
+        "name": "Lease Addendum",
+        "description": "General addendum for attaching additional or modified terms to any existing lease or rental agreement.",
+        "state": None,
+        "county": None,
+        "city": None,
+        "section_count": len(_LEASE_ADDENDUM_SECTIONS),
+        "sections": _LEASE_ADDENDUM_SECTIONS,
+    },
+    "wa_move_out_checklist": {
+        "key": "wa_move_out_checklist",
+        "name": "Move-Out Condition Checklist",
+        "description": "Documents unit condition at move-out. Supports any security deposit deductions; must accompany itemized statement within 21 days (RCW 59.18.280).",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_MOVE_OUT_CHECKLIST_SECTIONS),
+        "sections": _WA_MOVE_OUT_CHECKLIST_SECTIONS,
+    },
+    "wa_deposit_return": {
+        "key": "wa_deposit_return",
+        "name": "Security Deposit Return Letter",
+        "description": "Itemizes any deductions from the security deposit and returns the balance. Must be sent within 21 days of move-out (RCW 59.18.280).",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_DEPOSIT_RETURN_SECTIONS),
+        "sections": _WA_DEPOSIT_RETURN_SECTIONS,
+    },
+    "maintenance_request": {
+        "key": "maintenance_request",
+        "name": "Maintenance Request Form",
+        "description": "Tenant-facing form to submit repair or maintenance requests, with access authorization and priority level.",
+        "state": None,
+        "county": None,
+        "city": None,
+        "section_count": len(_MAINTENANCE_REQUEST_SECTIONS),
+        "sections": _MAINTENANCE_REQUEST_SECTIONS,
+    },
+    "wa_notice_to_enter": {
+        "key": "wa_notice_to_enter",
+        "name": "Notice to Enter",
+        "description": "Written notice to tenant of landlord entry for repairs, inspection, or showings. 2 days' advance notice required by RCW 59.18.150.",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_NOTICE_TO_ENTER_SECTIONS),
+        "sections": _WA_NOTICE_TO_ENTER_SECTIONS,
+    },
+    "wa_rent_increase": {
+        "key": "wa_rent_increase",
+        "name": "Rent Increase Notice",
+        "description": "Formal notice of a rent increase. Washington requires 60 days' notice for increases under 10%, and 180 days for increases of 10% or more (RCW 59.18.140).",
+        "state": "WA",
+        "county": None,
+        "city": None,
+        "section_count": len(_WA_RENT_INCREASE_SECTIONS),
+        "sections": _WA_RENT_INCREASE_SECTIONS,
+    },
+    "late_rent_notice": {
+        "key": "late_rent_notice",
+        "name": "Late Rent Notice",
+        "description": "Courtesy reminder that rent is past due. Not a formal eviction notice — use the 14-Day Notice to Pay or Vacate for legal proceedings.",
+        "state": None,
+        "county": None,
+        "city": None,
+        "section_count": len(_LATE_RENT_NOTICE_SECTIONS),
+        "sections": _LATE_RENT_NOTICE_SECTIONS,
     },
 }
 
