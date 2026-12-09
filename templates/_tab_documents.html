@@ -1,16 +1,25 @@
-  {% if templates %}
   <div class="detail-section">
     <div class="detail-section-head">
       <h2>Generate Document</h2>
       <a class="btn tonal sm" href="{{ url_for('doc_templates_page') }}" target="_blank" rel="noopener">Manage templates ↗</a>
     </div>
+
+    {% if location_label %}
+    <p class="doc-location-context">Showing templates for <strong>{{ location_label }}</strong></p>
+    {% endif %}
+
+    {% if templates %}
     <div class="doc-grid">
       {% for t in templates %}
       <div class="doc-card doc-available">
         <div class="doc-icon">&#128221;</div>
         <div class="doc-body">
           <div class="doc-name">{{ t.name }}</div>
-          <div class="doc-desc">{{ t.section_count }} section{% if t.section_count != 1 %}s{% endif %}{% if t.state %} · {{ t.state }}{% if t.county %} · {{ t.county }}{% endif %}{% if t.city %} · {{ t.city }}{% endif %}{% endif %} · property info pre-filled</div>
+          <div class="doc-desc">
+            {{ t.section_count }} section{% if t.section_count != 1 %}s{% endif %}
+            {% if t.state %} · {{ t.state }}{% if t.county %} · {{ t.county }}{% endif %}{% if t.city %} · {{ t.city }}{% endif %}{% endif %}
+            · property info pre-filled
+          </div>
         </div>
         <div class="doc-action">
           <a class="btn sm primary" href="{{ url_for('generate_doc_from_template', prop=prop, tid=t.id) }}" target="_blank" rel="noopener">Generate</a>
@@ -18,43 +27,9 @@
       </div>
       {% endfor %}
     </div>
-  </div>
-  {% endif %}
-
-  <div class="detail-section">
-    <div class="detail-section-head">
-      <h2>Documents</h2>
-      <a class="btn tonal sm" href="{{ url_for('documents_page') }}" target="_blank" rel="noopener">Manage ↗</a>
-    </div>
-
-    {% if not categories %}
-    <p style="color:var(--muted);font-size:13.5px;padding:12px 0">
-      No documents available yet. Add files via the
-      <a href="{{ url_for('documents_page') }}">Documents page</a>.
-    </p>
     {% else %}
-    {% for cat in categories %}
-    <div style="margin-bottom:20px">
-      <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px">{{ cat.name }}</p>
-      <div class="doc-grid">
-        {% for doc in cat.documents %}
-        <div class="doc-card {{ 'doc-available' if doc.available else 'doc-unavailable' }}">
-          <div class="doc-icon">{% if doc.available %}&#128196;{% else %}&#128462;{% endif %}</div>
-          <div class="doc-body">
-            <div class="doc-name">{{ doc.name }}</div>
-            {% if doc.description %}<div class="doc-desc">{{ doc.description }}</div>{% endif %}
-          </div>
-          <div class="doc-action">
-            {% if doc.available %}
-            <a class="btn sm primary" href="{{ url_for('document_download', filename=doc.filename) }}">↓ Download</a>
-            {% else %}
-            <span class="doc-soon">Coming soon</span>
-            {% endif %}
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endfor %}
+    <p style="color:var(--muted);font-size:13.5px;padding:4px 0">
+      No templates match this property's location. <a href="{{ url_for('doc_templates_page') }}" target="_blank" rel="noopener">Manage templates ↗</a>
+    </p>
     {% endif %}
   </div>

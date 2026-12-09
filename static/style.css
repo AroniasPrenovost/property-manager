@@ -977,6 +977,13 @@ a.prop-num-link:hover { text-decoration: none; }
   border-bottom: 1px solid var(--outline-2);
 }
 
+.doc-location-context {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: -4px 0 12px;
+}
+.doc-location-context strong { color: var(--ink-2); }
+
 .doc-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

@@ -143,7 +143,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number, assessed_land_value, assessed_improvement_value, assessed_taxable_value, land_acres, assessor_changed_at"
+_PROP_COLS = "address, city, county, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number, assessed_land_value, assessed_improvement_value, assessed_taxable_value, land_acres, assessor_changed_at"
 
 
 def get_property(number: str) -> dict | None:
@@ -178,7 +178,7 @@ def ensure_property(number: str) -> dict:
             return _row(cur.fetchone())
 
 
-def update_property(number: str, address=None, city=None, state=None, zip=None,
+def update_property(number: str, address=None, city=None, county=None, state=None, zip=None,
                     owner=None, notes=None, status=None,
                     security_deposit=None, lease_start=None, lease_end=None,
                     lease_type=None, shell_id=None,
@@ -200,11 +200,11 @@ def update_property(number: str, address=None, city=None, state=None, zip=None,
                 """,
                 (number,),
             )
-            for col, val in [("address", address), ("city", city), ("state", state),
-                              ("zip", zip), ("owner", owner), ("notes", notes),
-                              ("status", status), ("lease_start", lease_start),
-                              ("lease_end", lease_end), ("lease_type", lease_type),
-                              ("shell_id", shell_id)]:
+            for col, val in [("address", address), ("city", city), ("county", county),
+                              ("state", state), ("zip", zip), ("owner", owner),
+                              ("notes", notes), ("status", status),
+                              ("lease_start", lease_start), ("lease_end", lease_end),
+                              ("lease_type", lease_type), ("shell_id", shell_id)]:
                 if val is not None:
                     cur.execute(
                         f"UPDATE properties SET {col} = %s WHERE number = %s",

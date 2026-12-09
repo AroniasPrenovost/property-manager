@@ -349,24 +349,29 @@ def create_app() -> Flask:
             if docs:
                 categories.append({**cat, "documents": docs})
         all_templates = storage.get_doc_templates()
-        p_state = (prop_entry.get("state") or "").strip().upper()
-        p_city  = (prop_entry.get("city")  or "").strip().lower()
+        p_state  = (prop_entry.get("state")  or "").strip().upper()
+        p_county = (prop_entry.get("county") or "").strip().lower()
+        p_city   = (prop_entry.get("city")   or "").strip().lower()
         def _match_score(t):
             ts  = (t.get("state")  or "").strip().upper()
-            tc  = (t.get("county") or "").strip()
+            tc  = (t.get("county") or "").strip().lower()
             tci = (t.get("city")   or "").strip().lower()
             if ts and ts != p_state:
                 return -1
+            if tc and tc != p_county:
+                return -1
             if tci and tci != p_city:
                 return -1
-            # county not yet stored on properties — count it toward specificity but don't filter
             return bool(ts) + bool(tc) + bool(tci)
         templates = sorted(
             [t for t in all_templates if _match_score(t) >= 0],
             key=_match_score, reverse=True,
         )
+        loc_parts = [p for p in [p_state, p_county.title(), p_city.title()] if p]
+        location_label = " · ".join(loc_parts) if loc_parts else None
         return render_template("_tab_documents.html", prop=prop,
-                               categories=categories, templates=templates)
+                               categories=categories, templates=templates,
+                               location_label=location_label)
 
     @app.route("/property/<prop>/template/<tid>/generate")
     def generate_doc_from_template(prop, tid):
@@ -436,6 +441,7 @@ def create_app() -> Flask:
         storage.update_property(number,
                                 address=f.get("address") or None,
                                 city=f.get("city") or None,
+                                county=f.get("county") or None,
                                 state=f.get("state") or None,
                                 zip=f.get("zip") or None,
                                 owner=f.get("owner") or None,
@@ -774,6 +780,7 @@ def create_app() -> Flask:
         kwargs = dict(
             address=f.get("address", ""),
             city=f.get("city", ""),
+            county=f.get("county") or None,
             state=f.get("state", ""),
             zip=f.get("zip", ""),
             owner=f.get("owner", ""),

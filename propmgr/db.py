@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS properties (
     number  TEXT PRIMARY KEY,
     address TEXT,
     city    TEXT,
+    county  TEXT,
     state   TEXT,
     zip     TEXT,
     owner   TEXT,
@@ -491,6 +492,9 @@ def init_schema() -> None:
             )
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS assessor_changed_at TIMESTAMPTZ"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS county TEXT"
             )
             cur.execute(
                 "ALTER TABLE doc_templates ADD COLUMN IF NOT EXISTS state TEXT"

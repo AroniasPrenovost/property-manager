@@ -210,6 +210,7 @@
     <form method="post" action="{{ url_for('update_property', prop=prop, year=year) }}" class="fields">
       <label class="wide">Street address <input name="address" value="{{ entry.address or '' }}"></label>
       <label>City <input name="city" value="{{ entry.city or '' }}"></label>
+      <label>County <input name="county" value="{{ entry.county or '' }}" placeholder="e.g. King"></label>
       <label>State <input name="state" value="{{ entry.state or '' }}" style="max-width:80px"></label>
       <label>ZIP <input name="zip" value="{{ entry.zip or '' }}" style="max-width:100px"></label>
       <label>Owner <input name="owner" value="{{ entry.owner or '' }}"></label>
