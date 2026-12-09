@@ -69,22 +69,28 @@
       <input type="text" name="name" id="tmpl-name-input" placeholder="Choose a starting point above, or enter a name" required>
     </label>
     <label>
-      Description <span style="font-weight:400;color:var(--muted)">(optional)</span>
-      <input type="text" name="description" id="tmpl-desc-input" placeholder="Optional description">
+      Description
+      <input type="text" name="description" id="tmpl-desc-input" placeholder="Briefly describe what this template is for">
     </label>
-    <div style="display:flex;gap:8px">
-      <label style="flex:1">
-        State <span style="font-weight:400;color:var(--muted)">(optional)</span>
-        <input type="text" name="state" id="tmpl-state-input" placeholder="e.g. WA" maxlength="2" style="text-transform:uppercase">
-      </label>
-      <label style="flex:2">
-        County <span style="font-weight:400;color:var(--muted)">(optional)</span>
-        <input type="text" name="county" id="tmpl-county-input" placeholder="e.g. King">
-      </label>
-      <label style="flex:2">
-        City <span style="font-weight:400;color:var(--muted)">(optional)</span>
-        <input type="text" name="city" id="tmpl-city-input" placeholder="e.g. Seattle">
-      </label>
+    <div class="form-section">
+      <div class="form-section-head">
+        <span class="form-section-label">Location scope</span>
+        <span class="form-section-hint">This template will only appear for properties whose location matches. Leave blank to show for all properties.</span>
+      </div>
+      <div class="form-fields-row">
+        <label style="flex:0 0 72px">
+          State
+          <input type="text" name="state" id="tmpl-state-input" placeholder="WA" maxlength="2" style="text-transform:uppercase">
+        </label>
+        <label style="flex:1">
+          County
+          <input type="text" name="county" id="tmpl-county-input" placeholder="e.g. King">
+        </label>
+        <label style="flex:1">
+          City
+          <input type="text" name="city" id="tmpl-city-input" placeholder="e.g. Seattle">
+        </label>
+      </div>
     </div>
 
     <div class="modal-actions">

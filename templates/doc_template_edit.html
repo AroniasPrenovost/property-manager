@@ -9,7 +9,7 @@
     {% if tmpl.description %}<p class="sub">{{ tmpl.description }}</p>{% endif %}
   </div>
   <div class="page-head-actions">
-    <button class="btn" onclick="document.getElementById('rename-modal').showModal()">Rename</button>
+    <button class="btn" onclick="document.getElementById('edit-tmpl-modal').showModal()">Edit</button>
     <a class="btn primary" href="{{ url_for('download_doc_template_pdf', tid=tmpl.id) }}" target="_blank" rel="noopener">Download PDF</a>
   </div>
 </div>
@@ -68,7 +68,7 @@
   {% endfor %}
 </div>
 
-<dialog id="rename-modal" class="modal">
+<dialog id="edit-tmpl-modal" class="modal">
   <form method="post" action="{{ url_for('update_doc_template', tid=tmpl.id) }}" class="modal-form">
     <h2>Edit Template</h2>
     <label>
@@ -77,21 +77,27 @@
     </label>
     <label>
       Description
-      <input type="text" name="description" value="{{ tmpl.description or '' }}" placeholder="Optional description">
+      <input type="text" name="description" value="{{ tmpl.description or '' }}" placeholder="Briefly describe what this template is for">
     </label>
-    <div style="display:flex;gap:8px">
-      <label style="flex:1">
-        State
-        <input type="text" name="state" value="{{ tmpl.state or '' }}" placeholder="e.g. WA" maxlength="2" style="text-transform:uppercase">
-      </label>
-      <label style="flex:2">
-        County
-        <input type="text" name="county" value="{{ tmpl.county or '' }}" placeholder="e.g. King">
-      </label>
-      <label style="flex:2">
-        City
-        <input type="text" name="city" value="{{ tmpl.city or '' }}" placeholder="e.g. Seattle">
-      </label>
+    <div class="form-section">
+      <div class="form-section-head">
+        <span class="form-section-label">Location scope</span>
+        <span class="form-section-hint">This template will only appear for properties whose location matches.</span>
+      </div>
+      <div class="form-fields-row">
+        <label style="flex:0 0 72px">
+          State
+          <input type="text" name="state" value="{{ tmpl.state or '' }}" placeholder="WA" maxlength="2" style="text-transform:uppercase">
+        </label>
+        <label style="flex:1">
+          County
+          <input type="text" name="county" value="{{ tmpl.county or '' }}" placeholder="e.g. King">
+        </label>
+        <label style="flex:1">
+          City
+          <input type="text" name="city" value="{{ tmpl.city or '' }}" placeholder="e.g. Seattle">
+        </label>
+      </div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
