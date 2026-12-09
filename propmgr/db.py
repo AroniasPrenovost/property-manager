@@ -201,6 +201,7 @@ CREATE TABLE IF NOT EXISTS doc_templates (
     state        TEXT,
     county       TEXT,
     city         TEXT,
+    updated_by   TEXT,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -495,6 +496,9 @@ def init_schema() -> None:
             )
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS county TEXT"
+            )
+            cur.execute(
+                "ALTER TABLE doc_templates ADD COLUMN IF NOT EXISTS updated_by TEXT"
             )
             cur.execute(
                 "ALTER TABLE doc_templates ADD COLUMN IF NOT EXISTS state TEXT"

@@ -2116,7 +2116,8 @@ def get_template_library() -> list:
 
 
 def create_from_library(library_key: str, name: str = None,
-                        description: str = None) -> dict | None:
+                        description: str = None,
+                        username: str = None) -> dict | None:
     """Instantiate a new template from a library key."""
     entry = TEMPLATE_LIBRARY.get(library_key)
     if not entry:
@@ -2125,10 +2126,11 @@ def create_from_library(library_key: str, name: str = None,
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO doc_templates (id, name, description, state, county, city) VALUES (%s, %s, %s, %s, %s, %s)",
+                "INSERT INTO doc_templates (id, name, description, state, county, city, updated_by) VALUES (%s, %s, %s, %s, %s, %s, %s)",
                 (tid, name or entry["name"],
                  description or entry["description"],
-                 entry.get("state"), entry.get("county"), entry.get("city")),
+                 entry.get("state"), entry.get("county"), entry.get("city"),
+                 username),
             )
             for s in entry["sections"]:
                 sid = str(uuid.uuid4())
@@ -2150,7 +2152,7 @@ def get_doc_templates() -> list:
             cur.execute(
                 """
                 SELECT t.id, t.name, t.description, t.state, t.county, t.city,
-                       t.created_at, t.updated_at,
+                       t.updated_by, t.created_at, t.updated_at,
                        COUNT(s.id) AS section_count
                 FROM doc_templates t
                 LEFT JOIN doc_template_sections s ON s.template_id = t.id
@@ -2165,7 +2167,7 @@ def get_doc_template(tid: str) -> dict | None:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, name, description, state, county, city, created_at, updated_at FROM doc_templates WHERE id = %s",
+                "SELECT id, name, description, state, county, city, updated_by, created_at, updated_at FROM doc_templates WHERE id = %s",
                 (tid,),
             )
             row = cur.fetchone()
@@ -2187,13 +2189,14 @@ def get_doc_template(tid: str) -> dict | None:
 
 def create_doc_template(name: str, description: str = None,
                         state: str = None, county: str = None,
-                        city: str = None, prefill: bool = True) -> dict:
+                        city: str = None, prefill: bool = True,
+                        username: str = None) -> dict:
     tid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO doc_templates (id, name, description, state, county, city) VALUES (%s, %s, %s, %s, %s, %s)",
-                (tid, name, description or None, state or None, county or None, city or None),
+                "INSERT INTO doc_templates (id, name, description, state, county, city, updated_by) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (tid, name, description or None, state or None, county or None, city or None, username),
             )
             for s in _WA_LEASE_SECTIONS:
                 sid = str(uuid.uuid4())
@@ -2214,17 +2217,17 @@ def create_doc_template(name: str, description: str = None,
 
 def update_doc_template(tid: str, name: str, description: str = None,
                         state: str = None, county: str = None,
-                        city: str = None) -> bool:
+                        city: str = None, username: str = None) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE doc_templates SET name=%s, description=%s, state=%s, county=%s, city=%s, updated_at=NOW() WHERE id=%s",
-                (name, description or None, state or None, county or None, city or None, tid),
+                "UPDATE doc_templates SET name=%s, description=%s, state=%s, county=%s, city=%s, updated_by=%s, updated_at=NOW() WHERE id=%s",
+                (name, description or None, state or None, county or None, city or None, username, tid),
             )
             return cur.rowcount > 0
 
 
-def update_doc_section_body(sid: str, body: str) -> bool:
+def update_doc_section_body(sid: str, body: str, username: str = None) -> bool:
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -2235,10 +2238,10 @@ def update_doc_section_body(sid: str, body: str) -> bool:
             if updated:
                 cur.execute(
                     """
-                    UPDATE doc_templates SET updated_at=NOW()
+                    UPDATE doc_templates SET updated_at=NOW(), updated_by=%s
                     WHERE id = (SELECT template_id FROM doc_template_sections WHERE id=%s)
                     """,
-                    (sid,),
+                    (username, sid),
                 )
             return updated
 

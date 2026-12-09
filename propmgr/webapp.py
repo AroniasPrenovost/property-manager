@@ -1118,6 +1118,7 @@ def create_app() -> Flask:
                 library_key,
                 name=name,
                 description=(f.get("description") or "").strip() or None,
+                username=session.get("username"),
             )
             if not tmpl:
                 flash("Library template not found.")
@@ -1130,6 +1131,7 @@ def create_app() -> Flask:
                 county=(f.get("county") or "").strip() or None,
                 city=(f.get("city") or "").strip() or None,
                 prefill=False,
+                username=session.get("username"),
             )
         _audit("create_doc_template", "doc_template", tmpl["id"],
                details={"name": name, "library_key": library_key or None})
@@ -1156,6 +1158,7 @@ def create_app() -> Flask:
             state=(f.get("state") or "").strip() or None,
             county=(f.get("county") or "").strip() or None,
             city=(f.get("city") or "").strip() or None,
+            username=session.get("username"),
         )
         _audit("update_doc_template", "doc_template", tid, details={"name": name})
         flash("Template updated.")
@@ -1170,7 +1173,7 @@ def create_app() -> Flask:
         if sid not in section_ids:
             return jsonify({"ok": False, "error": "section not found"}), 404
         body = request.json.get("body", "") if request.is_json else request.form.get("body", "")
-        storage.update_doc_section_body(sid, body)
+        storage.update_doc_section_body(sid, body, username=session.get("username"))
         section = next((s for s in tmpl.get("sections", []) if s["id"] == sid), None)
         _audit("update_doc_section", "doc_template", tid,
                details={"section": section["title"] if section else sid, "template": tmpl["name"]})
