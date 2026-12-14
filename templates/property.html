@@ -100,6 +100,7 @@
   <button class="rtab-btn" role="tab" id="tab-btn-documents" data-tab="documents" aria-controls="tab-documents" aria-selected="false" onclick="switchTab('documents')">Documents</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-qr"      data-tab="qr"      aria-controls="tab-qr"      aria-selected="false" onclick="switchTab('qr')">QR Code{% if entry.qr_code %} <span class="badge" style="background:var(--ok)" aria-hidden="true">✓</span>{% endif %}</button>
 </div>
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
@@ -243,50 +244,6 @@
     </form>
   </div>
 
-  <div class="detail-section" id="qr-code">
-    <div class="detail-section-head"><h2>Listing QR Code</h2></div>
-    {% if entry.qr_code %}
-    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
-      <img src="data:image/png;base64,{{ entry.qr_code }}"
-           alt="Listing QR code for {{ prop }}"
-           style="width:180px;height:180px;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px">
-      <div style="flex:1;min-width:200px">
-        <p style="margin:0 0 8px;font-size:.85rem;color:var(--muted)">Encodes:</p>
-        <p style="margin:0 0 16px;word-break:break-all;font-size:.9rem">
-          <a href="{{ entry.listing_url }}" target="_blank" rel="noopener">{{ entry.listing_url }}</a>
-        </p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a href="{{ url_for('download_qr_pdf', prop=prop) }}"
-             class="btn primary">Download PDF</a>
-          <a href="data:image/png;base64,{{ entry.qr_code }}"
-             download="qr-{{ prop }}.png"
-             class="btn">Download PNG</a>
-          <form method="post" action="{{ url_for('delete_qr', prop=prop) }}"
-                onsubmit="return confirm('Remove this QR code?')">
-            <button class="btn danger">Remove</button>
-          </form>
-        </div>
-      </div>
-    </div>
-    <details style="margin-top:8px">
-      <summary style="cursor:pointer;font-size:.85rem;color:var(--muted)">Update URL / regenerate</summary>
-      <form method="post" action="{{ url_for('generate_qr', prop=prop) }}" class="fields" style="margin-top:12px">
-        <label class="wide">Listing URL
-          <input name="listing_url" type="url" value="{{ entry.listing_url or '' }}"
-                 placeholder="https://www.zillow.com/homes/…" required>
-        </label>
-        <div class="actions"><button class="btn primary">Regenerate</button></div>
-      </form>
-    </details>
-    {% else %}
-    <form method="post" action="{{ url_for('generate_qr', prop=prop) }}" class="fields">
-      <label class="wide">Listing URL
-        <input name="listing_url" type="url" placeholder="https://www.zillow.com/homes/…" required>
-      </label>
-      <div class="actions"><button class="btn primary">Generate QR Code</button></div>
-    </form>
-    {% endif %}
-  </div>
 
 </div><!-- /tab-info -->
 
@@ -711,6 +668,57 @@ function toggleAddPayment(mk) {
   </div>
 
 </div><!-- /tab-vendors -->
+
+<!-- ══ TAB: QR CODE ══════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-qr" role="tabpanel" aria-labelledby="tab-btn-qr" tabindex="0" hidden>
+
+  <div class="detail-section">
+    <div class="detail-section-head"><h2>Listing QR Code</h2></div>
+    {% if entry.qr_code %}
+    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
+      <img src="data:image/png;base64,{{ entry.qr_code }}"
+           alt="Listing QR code for {{ prop }}"
+           style="width:200px;height:200px;image-rendering:pixelated;border:1px solid var(--outline-2);border-radius:6px">
+      <div style="flex:1;min-width:200px">
+        <p style="margin:0 0 8px;font-size:.85rem;color:var(--muted)">Encodes:</p>
+        <p style="margin:0 0 16px;word-break:break-all;font-size:.9rem">
+          <a href="{{ entry.listing_url }}" target="_blank" rel="noopener">{{ entry.listing_url }}</a>
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="{{ url_for('download_qr_pdf', prop=prop) }}"
+             class="btn primary">Download PDF</a>
+          <a href="data:image/png;base64,{{ entry.qr_code }}"
+             download="qr-{{ prop }}.png"
+             class="btn">Download PNG</a>
+          <form method="post" action="{{ url_for('delete_qr', prop=prop) }}"
+                onsubmit="return confirm('Remove this QR code?')">
+            <button class="btn danger">Remove</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:.85rem;color:var(--muted)">Update URL / regenerate</summary>
+      <form method="post" action="{{ url_for('generate_qr', prop=prop) }}" class="fields" style="margin-top:12px">
+        <label class="wide">Listing URL
+          <input name="listing_url" type="url" value="{{ entry.listing_url or '' }}"
+                 placeholder="https://www.zillow.com/homes/…" required>
+        </label>
+        <div class="actions"><button class="btn primary">Regenerate</button></div>
+      </form>
+    </details>
+    {% else %}
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:16px">No QR code generated yet. Paste a listing URL to create one.</p>
+    <form method="post" action="{{ url_for('generate_qr', prop=prop) }}" class="fields">
+      <label class="wide">Listing URL
+        <input name="listing_url" type="url" placeholder="https://www.zillow.com/homes/…" required>
+      </label>
+      <div class="actions"><button class="btn primary">Generate QR Code</button></div>
+    </form>
+    {% endif %}
+  </div>
+
+</div><!-- /tab-qr -->
 
 <!-- ══ TAB: ITEMS ════════════════════════════════════════════ -->
 <div class="tab-panel" id="tab-items" role="tabpanel" aria-labelledby="tab-btn-items" tabindex="0" hidden
