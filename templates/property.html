@@ -96,11 +96,11 @@
 <div class="rtab-bar" role="tablist" aria-label="Property sections">
   <button class="rtab-btn" role="tab" id="tab-btn-info"     data-tab="info"     aria-controls="tab-info"     aria-selected="true"  onclick="switchTab('info')">Info</button>
   <button class="rtab-btn" role="tab" id="tab-btn-rental"  data-tab="rental"  aria-controls="tab-rental"  aria-selected="false" onclick="switchTab('rental')">Rental{% if tenants %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ tenants|length }}</span>{% endif %}</button>
+  <button class="rtab-btn" role="tab" id="tab-btn-qr"      data-tab="qr"      aria-controls="tab-qr"      aria-selected="false" onclick="switchTab('qr')">QR Code{% if entry.qr_code %} <span class="badge" style="background:var(--ok)" aria-hidden="true">✓</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-receipts"  data-tab="receipts"  aria-controls="tab-receipts"  aria-selected="false" onclick="switchTab('receipts')">Receipts{% if receipts_count %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ receipts_count }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-documents" data-tab="documents" aria-controls="tab-documents" aria-selected="false" onclick="switchTab('documents')">Documents</button>
   <button class="rtab-btn" role="tab" id="tab-btn-items"    data-tab="items"    aria-controls="tab-items"    aria-selected="false" onclick="switchTab('items')">Items{% if items %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ items|length }}</span>{% endif %}</button>
   <button class="rtab-btn" role="tab" id="tab-btn-vendors"  data-tab="vendors"  aria-controls="tab-vendors"  aria-selected="false" onclick="switchTab('vendors')">Vendors{% if prop_vendors %} <span class="badge" style="background:var(--muted)" aria-hidden="true">{{ prop_vendors|length }}</span>{% endif %}</button>
-  <button class="rtab-btn" role="tab" id="tab-btn-qr"      data-tab="qr"      aria-controls="tab-qr"      aria-selected="false" onclick="switchTab('qr')">QR Code{% if entry.qr_code %} <span class="badge" style="background:var(--ok)" aria-hidden="true">✓</span>{% endif %}</button>
 </div>
 
 <!-- ══ TAB: INFO ════════════════════════════════════════════ -->
