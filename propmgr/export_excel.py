@@ -71,7 +71,7 @@ def _add_properties_sheet(wb: Workbook) -> None:
 
 def _add_rent_sheet(wb: Workbook, rent_records: list, title: str) -> None:
     ws = wb.create_sheet(title)
-    headers = ["Property #", "Address", "Year", "Month", "Amount", "Date Received", "Format", "Late"]
+    headers = ["Property #", "Address", "Year", "Month", "Amount", "Date Received", "Format", "Late", "Notes"]
     ws.append(headers)
     _style_header(ws, len(headers))
     reg = storage.load_registry()
@@ -89,6 +89,7 @@ def _add_rent_sheet(wb: Workbook, rent_records: list, title: str) -> None:
             rec.get("date_received") or "",
             (rec.get("format") or "").title(),
             "Yes" if rec.get("late") else "No",
+            rec.get("notes") or "",
         ])
     # money format on Amount column (col 5)
     for r in range(2, ws.max_row + 1):

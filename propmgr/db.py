@@ -76,6 +76,20 @@ CREATE TABLE IF NOT EXISTS rent_payments (
     PRIMARY KEY (property_number, year, month)
 );
 
+CREATE TABLE IF NOT EXISTS rent_payment_entries (
+    id              TEXT PRIMARY KEY,
+    property_number TEXT NOT NULL,
+    year            TEXT NOT NULL,
+    month           TEXT NOT NULL,
+    amount          NUMERIC(12,2),
+    date_received   TEXT,
+    format          TEXT,
+    late            BOOLEAN NOT NULL DEFAULT FALSE,
+    notes           TEXT
+);
+
+CREATE INDEX IF NOT EXISTS rpe_prop_year_month ON rent_payment_entries (property_number, year, month);
+
 CREATE TABLE IF NOT EXISTS tenants (
     id              TEXT PRIMARY KEY,
     property_number TEXT NOT NULL,
@@ -325,6 +339,23 @@ def init_schema() -> None:
             cur.execute(
                 "ALTER TABLE properties ADD COLUMN IF NOT EXISTS land_acres NUMERIC(10,4)"
             )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS listing_url TEXT"
+            )
+            cur.execute(
+                "ALTER TABLE properties ADD COLUMN IF NOT EXISTS qr_code TEXT"
+            )
+            # Migrate legacy rent_payments rows into rent_payment_entries.
+            # Uses a deterministic ID prefix so the INSERT is idempotent.
+            cur.execute("""
+                INSERT INTO rent_payment_entries
+                    (id, property_number, year, month, amount, date_received, format, late, notes)
+                SELECT
+                    'legacy_' || property_number || '_' || year || '_' || month,
+                    property_number, year, month, amount, date_received, format, late, NULL
+                FROM rent_payments
+                ON CONFLICT (id) DO NOTHING
+            """)
 
             # ----------------------------------------------------------------
             # FK constraint migrations — idempotent, cleans orphans first so

@@ -1,4 +1,6 @@
 """Simple local web UI: dashboard, per-property detail, review queue, Excel export."""
+import base64
+import io
 import json
 import os
 import re
@@ -477,8 +479,10 @@ def create_app() -> Flask:
         "update_category":  "Category Updated",
         "delete_category":  "Category Deleted",
         "update_fallback":  "Fallback Updated",
-        "save_rent":        "Rent Saved",
-        "delete_rent":      "Rent Deleted",
+        "add_rent_entry":    "Payment Recorded",
+        "delete_rent_entry": "Payment Entry Deleted",
+        "save_rent":         "Rent Saved",
+        "delete_rent":       "All Month Payments Deleted",
         "add_tenant":       "Tenant Added",
         "update_tenant":    "Tenant Updated",
         "delete_tenant":    "Tenant Deleted",
@@ -657,18 +661,33 @@ def create_app() -> Flask:
         try:
             amount = round(float(amount_raw), 2) if amount_raw else None
         except ValueError:
-            amount = None
-        record = {
-            "amount": amount,
-            "date_received": (f.get("date_received") or "").strip() or None,
-            "format": (f.get("format") or "").strip() or None,
-            "late": f.get("late") == "1",
-        }
-        storage.upsert_rent(prop, year, month, record)
-        _audit("save_rent", "rent", f"{prop}/{month}", prop=prop,
-                          details={"month": month,
-                                   "amount": str(record["amount"]) if record.get("amount") is not None else None})
-        flash("Rent saved.")
+            flash("Invalid amount.")
+            return _back_to_prop(prop, "rental")
+        if amount is None:
+            flash("Amount is required.")
+            return _back_to_prop(prop, "rental")
+        entry = storage.add_rent_entry(
+            prop, year, month,
+            amount=amount,
+            date_received=(f.get("date_received") or "").strip() or None,
+            format_=(f.get("format") or "").strip() or None,
+            late=f.get("late") == "1",
+            notes=(f.get("notes") or "").strip() or None,
+        )
+        _audit("add_rent_entry", "rent", f"{prop}/{month}", prop=prop,
+               details={"month": month, "amount": str(amount),
+                        "notes": entry.get("notes")})
+        flash("Payment recorded.")
+        return _back_to_prop(prop, "rental")
+
+    @app.route("/property/<prop>/rent/entry/<eid>/delete", methods=["POST"])
+    def delete_rent_entry(prop, eid):
+        if storage.delete_rent_entry(eid):
+            _audit("delete_rent_entry", "rent", eid, prop=prop,
+                   details={"entry_id": eid})
+            flash("Payment entry deleted.")
+        else:
+            flash("Entry not found.")
         return _back_to_prop(prop, "rental")
 
     @app.route("/property/<prop>/rent/<month>/delete", methods=["POST"])
@@ -679,9 +698,9 @@ def create_app() -> Flask:
         if storage.delete_rent(prop, year, month):
             _audit("delete_rent", "rent", f"{prop}/{month}", prop=prop,
                               details={"month": month})
-            flash("Rent record deleted.")
+            flash("All payment entries for this month deleted.")
         else:
-            flash("Rent record not found.")
+            flash("No entries found for this month.")
         return _back_to_prop(prop, "rental")
 
     # ---- Rent rate history ----------------------------------------------
@@ -878,6 +897,85 @@ def create_app() -> Flask:
         else:
             flash("No mortgage info found.")
         return _back_to_prop(prop, "info")
+
+    # ---- QR code --------------------------------------------------------
+
+    @app.route("/property/<prop>/qr/generate", methods=["POST"])
+    def generate_qr(prop):
+        import qrcode as qrlib
+        listing_url = (request.form.get("listing_url") or "").strip()
+        if not listing_url:
+            flash("A listing URL is required to generate a QR code.")
+            return _back_to_prop(prop, "info")
+        img = qrlib.make(
+            listing_url,
+            error_correction=qrlib.constants.ERROR_CORRECT_H,
+            box_size=20,
+            border=4,
+        )
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        qr_b64 = base64.b64encode(buf.getvalue()).decode()
+        storage.save_qr_code(prop, listing_url, qr_b64)
+        _audit("generate_qr", "property", prop, prop=prop,
+               details={"listing_url": listing_url})
+        flash("QR code generated.")
+        return _back_to_prop(prop, "info")
+
+    @app.route("/property/<prop>/qr/delete", methods=["POST"])
+    def delete_qr(prop):
+        entry = storage.get_property(prop)
+        old_url = (entry or {}).get("listing_url")
+        storage.delete_qr_code(prop)
+        _audit("delete_qr", "property", prop, prop=prop,
+               details={"listing_url": old_url})
+        flash("QR code removed.")
+        return _back_to_prop(prop, "info")
+
+    @app.route("/property/<prop>/qr/download.pdf")
+    def download_qr_pdf(prop):
+        from fpdf import FPDF
+        entry = storage.get_property(prop)
+        if not entry or not entry.get("qr_code"):
+            abort(404)
+        qr_png = base64.b64decode(entry["qr_code"])
+        address = entry.get("address") or prop
+        city    = entry.get("city") or ""
+        state   = entry.get("state") or ""
+        zip_    = entry.get("zip") or ""
+        location_line = ", ".join(filter(None, [city, state, zip_]))
+        listing_url = entry.get("listing_url") or ""
+
+        pdf = FPDF(unit="in", format="letter")
+        pdf.set_margins(0.75, 0.75, 0.75)
+        pdf.add_page()
+
+        # QR image: 5" square, centered (letter = 8.5" wide, margins 0.75" each → 7" usable)
+        qr_size = 5.0
+        x = (8.5 - qr_size) / 2
+        pdf.image(io.BytesIO(qr_png), x=x, y=1.0, w=qr_size, h=qr_size)
+
+        # Address text below QR
+        pdf.set_y(1.0 + qr_size + 0.35)
+        pdf.set_font("Helvetica", "B", 22)
+        pdf.cell(0, 0.4, address, align="C", ln=True)
+        if location_line:
+            pdf.set_font("Helvetica", "", 16)
+            pdf.cell(0, 0.3, location_line, align="C", ln=True)
+
+        # URL in small gray text
+        if listing_url:
+            pdf.ln(0.15)
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_text_color(100, 100, 100)
+            pdf.cell(0, 0.2, listing_url, align="C", ln=True)
+
+        buf = io.BytesIO()
+        pdf.output(buf)
+        buf.seek(0)
+        filename = f"qr-{prop}.pdf"
+        return send_file(buf, mimetype="application/pdf",
+                         as_attachment=True, download_name=filename)
 
     # ---- Export ---------------------------------------------------------
     _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

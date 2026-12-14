@@ -143,7 +143,7 @@ def save_registry(reg: dict) -> None:
                 cur.execute("DELETE FROM properties")
 
 
-_PROP_COLS = "address, city, county, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number, assessed_land_value, assessed_improvement_value, assessed_taxable_value, land_acres, assessor_changed_at"
+_PROP_COLS = "address, city, county, state, zip, owner, notes, status, security_deposit, lease_start, lease_end, lease_type, shell_id, lat, lng, annual_property_tax, monthly_hoa, parcel_number, assessed_land_value, assessed_improvement_value, assessed_taxable_value, land_acres, assessor_changed_at, listing_url, qr_code"
 
 
 def get_property(number: str) -> dict | None:
@@ -262,6 +262,26 @@ def delete_property(number: str) -> bool:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM properties WHERE number = %s", (number,))
             return cur.rowcount > 0
+
+
+def save_qr_code(number: str, listing_url: str, qr_b64: str) -> None:
+    number = str(number)
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE properties SET listing_url = %s, qr_code = %s WHERE number = %s",
+                (listing_url, qr_b64, number),
+            )
+
+
+def delete_qr_code(number: str) -> None:
+    number = str(number)
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE properties SET listing_url = NULL, qr_code = NULL WHERE number = %s",
+                (number,),
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -487,94 +507,118 @@ def delete_receipt(receipt_id: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def load_rent_year(property_number: str, year) -> dict:
-    """Return {month: {amount, date_received, format, late}}."""
+    """Return {month: {entries, total_paid, has_late}} from rent_payment_entries."""
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT month, amount, date_received, format, late
-                FROM rent_payments
+                SELECT id, month, amount, date_received, format, late, notes
+                FROM rent_payment_entries
                 WHERE property_number = %s AND year = %s
+                ORDER BY month, date_received NULLS LAST, id
                 """,
                 (str(property_number), str(year)),
             )
-            return {
-                r["month"]: {
-                    "amount":        r["amount"],
-                    "date_received": r["date_received"],
-                    "format":        r["format"],
-                    "late":          r["late"],
-                }
-                for r in cur.fetchall()
-            }
+            result: dict = {}
+            for r in cur.fetchall():
+                mk = r["month"]
+                if mk not in result:
+                    result[mk] = {"entries": [], "total_paid": 0.0, "has_late": False}
+                result[mk]["entries"].append(dict(r))
+                if r["amount"] is not None:
+                    result[mk]["total_paid"] = round(
+                        result[mk]["total_paid"] + float(r["amount"]), 2
+                    )
+                if r["late"]:
+                    result[mk]["has_late"] = True
+            return result
 
 
-def upsert_rent(property_number: str, year, month: str, record: dict) -> None:
+def add_rent_entry(property_number: str, year, month: str,
+                   amount, date_received, format_, late, notes) -> dict:
+    eid = str(uuid.uuid4())
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO rent_payments (property_number, year, month,
-                    amount, date_received, format, late)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (property_number, year, month) DO UPDATE SET
-                    amount        = EXCLUDED.amount,
-                    date_received = EXCLUDED.date_received,
-                    format        = EXCLUDED.format,
-                    late          = EXCLUDED.late
+                INSERT INTO rent_payment_entries
+                    (id, property_number, year, month, amount, date_received, format, late, notes)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id, amount, date_received, format, late, notes
                 """,
                 (
-                    str(property_number), str(year), month,
-                    record.get("amount"),
-                    record.get("date_received"),
-                    record.get("format"),
-                    bool(record.get("late", False)),
+                    eid, str(property_number), str(year), month,
+                    amount,
+                    date_received or None,
+                    format_ or None,
+                    bool(late),
+                    notes or None,
                 ),
             )
+            return dict(cur.fetchone())
+
+
+def delete_rent_entry(entry_id: str) -> bool:
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM rent_payment_entries WHERE id = %s",
+                (entry_id,),
+            )
+            return cur.rowcount > 0
 
 
 def all_rent_records() -> list:
+    """Return all rent payment entries — one row per individual payment."""
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT property_number, year, month, amount,
-                       date_received, format, late
-                FROM rent_payments
-                ORDER BY property_number, year, month
+                SELECT id, property_number, year, month, amount,
+                       date_received, format, late, notes
+                FROM rent_payment_entries
+                ORDER BY property_number, year, month, date_received NULLS LAST, id
                 """
             )
             return [dict(r) for r in cur.fetchall()]
 
 
 def delete_rent(property_number: str, year, month: str) -> bool:
+    """Delete all payment entries for a given month."""
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "DELETE FROM rent_payments WHERE property_number = %s AND year = %s AND month = %s",
+                """
+                DELETE FROM rent_payment_entries
+                WHERE property_number = %s AND year = %s AND month = %s
+                """,
                 (str(property_number), str(year), month),
             )
             return cur.rowcount > 0
 
 
 def get_month_rent_summary(year: str, month: str) -> dict:
-    """Return {property_number: {paid, late, amount, date_received}} for a given month."""
+    """Return {property_number: {paid, late, amount, date_received}} for dashboard."""
     with db.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT property_number, amount, date_received, late
-                FROM rent_payments
+                SELECT property_number,
+                       SUM(amount)        AS total_amount,
+                       MAX(date_received) AS last_received,
+                       BOOL_OR(late)      AS any_late
+                FROM rent_payment_entries
                 WHERE year = %s AND month = %s
+                GROUP BY property_number
                 """,
                 (str(year), str(month)),
             )
             return {
                 r["property_number"]: {
-                    "paid": True,
-                    "late": bool(r["late"]),
-                    "amount": r["amount"],
-                    "date_received": r["date_received"],
+                    "paid":          True,
+                    "late":          bool(r["any_late"]),
+                    "amount":        r["total_amount"],
+                    "date_received": r["last_received"],
                 }
                 for r in cur.fetchall()
             }
@@ -594,7 +638,7 @@ def get_rent_tracked_properties() -> set:
                 UNION
                 SELECT DISTINCT property_number FROM rent_history
                 UNION
-                SELECT DISTINCT property_number FROM rent_payments
+                SELECT DISTINCT property_number FROM rent_payment_entries
                 """
             )
             return {r["number"] for r in cur.fetchall()}

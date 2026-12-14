@@ -243,6 +243,51 @@
     </form>
   </div>
 
+  <div class="detail-section" id="qr-code">
+    <div class="detail-section-head"><h2>Listing QR Code</h2></div>
+    {% if entry.qr_code %}
+    <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
+      <img src="data:image/png;base64,{{ entry.qr_code }}"
+           alt="Listing QR code for {{ prop }}"
+           style="width:180px;height:180px;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px">
+      <div style="flex:1;min-width:200px">
+        <p style="margin:0 0 8px;font-size:.85rem;color:var(--muted)">Encodes:</p>
+        <p style="margin:0 0 16px;word-break:break-all;font-size:.9rem">
+          <a href="{{ entry.listing_url }}" target="_blank" rel="noopener">{{ entry.listing_url }}</a>
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="{{ url_for('download_qr_pdf', prop=prop) }}"
+             class="btn primary">Download PDF</a>
+          <a href="data:image/png;base64,{{ entry.qr_code }}"
+             download="qr-{{ prop }}.png"
+             class="btn">Download PNG</a>
+          <form method="post" action="{{ url_for('delete_qr', prop=prop) }}"
+                onsubmit="return confirm('Remove this QR code?')">
+            <button class="btn danger">Remove</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:.85rem;color:var(--muted)">Update URL / regenerate</summary>
+      <form method="post" action="{{ url_for('generate_qr', prop=prop) }}" class="fields" style="margin-top:12px">
+        <label class="wide">Listing URL
+          <input name="listing_url" type="url" value="{{ entry.listing_url or '' }}"
+                 placeholder="https://www.zillow.com/homes/…" required>
+        </label>
+        <div class="actions"><button class="btn primary">Regenerate</button></div>
+      </form>
+    </details>
+    {% else %}
+    <form method="post" action="{{ url_for('generate_qr', prop=prop) }}" class="fields">
+      <label class="wide">Listing URL
+        <input name="listing_url" type="url" placeholder="https://www.zillow.com/homes/…" required>
+      </label>
+      <div class="actions"><button class="btn primary">Generate QR Code</button></div>
+    </form>
+    {% endif %}
+  </div>
+
 </div><!-- /tab-info -->
 
 <!-- ══ TAB: TENANTS / LEASE / RENT ══════════════════════════ -->
@@ -416,49 +461,163 @@
       ("05","May"),("06","Jun"),("07","Jul"),("08","Aug"),
       ("09","Sep"),("10","Oct"),("11","Nov"),("12","Dec")
     ] %}
-    <div class="rent-table">
-      <div class="rent-head">
-        <span>Month</span><span>Amount</span><span>Date Received</span><span>Format</span><span>Late</span><span></span>
-      </div>
+    {% set rate = current_rate.monthly_amount|float if current_rate and current_rate.monthly_amount else 0 %}
+    <table class="grid rent-ledger">
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th class="num">Total Paid</th>
+          {% if rate %}<th class="num">Expected</th><th class="num">Balance</th>{% endif %}
+          <th>Status</th>
+          <th style="text-align:right"></th>
+        </tr>
+      </thead>
+      <tbody>
       {% for m_num, m_name in months %}
         {% set mk = year ~ "-" ~ m_num %}
-        {% set r = rent.get(mk) %}
-        <form method="post" action="{{ url_for('save_rent', prop=prop) }}" class="rent-row{% if r %} rent-paid{% endif %}{% if r and r.late %} rent-late{% endif %}">
-          <input type="hidden" name="month" value="{{ mk }}">
-          <span class="rent-mname">{{ m_name }}</span>
-          <span><input class="rent-input" type="number" name="amount" step="0.01" min="0"
-                 value="{{ r.amount if r and r.amount is not none else '' }}" placeholder="—"></span>
-          <span><input class="rent-input" type="date" name="date_received"
-                 value="{{ r.date_received if r and r.date_received else '' }}"></span>
-          <span>
-            <select class="rent-input" name="format">
-              <option value="">—</option>
-              <option value="bank"  {{ 'selected' if r and r.format == 'bank'  }}>Bank</option>
-              <option value="check" {{ 'selected' if r and r.format == 'check' }}>Check</option>
-              <option value="cash"  {{ 'selected' if r and r.format == 'cash'  }}>Cash</option>
-            </select>
-          </span>
-          <span class="rent-late-cell">
-            <label class="rent-late-lbl">
-              <input type="checkbox" name="late" value="1" {{ 'checked' if r and r.late }}>
-              <span class="pill warn" style="{{ '' if r and r.late else 'display:none' }}">Late</span>
-            </label>
-          </span>
-          <span class="rent-actions">
-            <button class="btn primary" style="padding:5px 10px;font-size:13px">Save</button>
-            {% if r %}
-            <button class="btn danger" formaction="{{ url_for('delete_rent', prop=prop, month=mk) }}"
-                    style="padding:5px 10px;font-size:13px"
-                    onclick="return confirm('Delete {{ m_name }} rent record?')">Del</button>
+        {% set m = rent.get(mk) %}
+        {% set total_paid = m.total_paid if m else 0 %}
+        {% set balance = (rate - total_paid) | round(2) if rate else none %}
+        <tr class="rent-month-row{% if m %} rent-has-payments{% endif %}{% if m and m.has_late %} rent-late{% endif %}">
+          <td><strong>{{ m_name }}</strong></td>
+          <td class="num">{% if m %}<strong>{{ total_paid | money }}</strong>{% else %}—{% endif %}</td>
+          {% if rate %}
+          <td class="num" style="color:var(--muted)">{{ rate | money }}</td>
+          <td class="num">
+            {% if m %}
+              {% if balance <= 0 %}
+                <span style="color:var(--ok)">{{ balance | money }}</span>
+              {% else %}
+                <span style="color:var(--danger)">{{ balance | money }}</span>
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          {% endif %}
+          <td>
+            {% if m %}
+              {% if not rate or balance <= 0 %}
+                <span class="status-badge status-rented">Paid</span>
+              {% else %}
+                <span class="status-badge status-late_rent">Partial</span>
+              {% endif %}
             {% endif %}
-          </span>
-        </form>
+            {% if m and m.has_late %}<span class="pill warn" style="margin-left:4px">Late</span>{% endif %}
+          </td>
+          <td style="text-align:right;white-space:nowrap">
+            {% if m %}
+            <button class="btn outlined sm" style="margin-right:4px"
+                    onclick="toggleRentEntries('{{ mk }}')">
+              {{ m.entries|length }} payment{{ 's' if m.entries|length != 1 }}
+            </button>
+            {% endif %}
+            <button class="btn sm"
+                    onclick="toggleAddPayment('{{ mk }}')">+ Add</button>
+          </td>
+        </tr>
+
+        <!-- Payment entries (collapsed by default) -->
+        {% if m %}
+        <tr id="entries-{{ mk }}" class="rent-entries-container" hidden>
+          <td colspan="{{ 6 if rate else 4 }}" style="padding:0 0 0 24px;background:var(--surface)">
+            <table class="rent-entries-table" style="width:100%;border-collapse:collapse;font-size:13px">
+              <thead>
+                <tr style="color:var(--muted)">
+                  <th style="text-align:left;padding:6px 8px;font-weight:500">Date</th>
+                  <th style="text-align:right;padding:6px 8px;font-weight:500">Amount</th>
+                  <th style="padding:6px 8px;font-weight:500">Format</th>
+                  <th style="padding:6px 8px;font-weight:500">Late</th>
+                  <th style="padding:6px 8px;font-weight:500">Notes</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+              {% for e in m.entries %}
+              <tr style="border-top:1px solid var(--outline-2)">
+                <td style="padding:6px 8px">{{ e.date_received or '—' }}</td>
+                <td style="text-align:right;padding:6px 8px"><strong>{{ e.amount | money }}</strong></td>
+                <td style="padding:6px 8px">{{ (e.format or '').title() or '—' }}</td>
+                <td style="padding:6px 8px">{% if e.late %}<span class="pill warn" style="font-size:11px">Late</span>{% else %}—{% endif %}</td>
+                <td style="padding:6px 8px;color:var(--muted)">{{ e.notes or '—' }}</td>
+                <td style="padding:6px 8px;text-align:right">
+                  <form method="post" action="{{ url_for('delete_rent_entry', prop=prop, eid=e.id) }}"
+                        style="display:inline"
+                        onsubmit="return confirm('Delete this payment entry?')">
+                    <button class="btn danger sm">Del</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+            <div style="padding:8px 8px 10px;text-align:right">
+              <form method="post" action="{{ url_for('delete_rent', prop=prop, month=mk) }}"
+                    style="display:inline"
+                    onsubmit="return confirm('Delete ALL payment entries for {{ m_name }}?')">
+                <button class="btn danger sm">Clear all entries for {{ m_name }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endif %}
+
+        <!-- Add payment form (collapsed by default) -->
+        <tr id="add-payment-{{ mk }}" class="rent-add-row" hidden>
+          <td colspan="{{ 6 if rate else 4 }}" style="padding:8px 0 8px 24px;background:var(--surface)">
+            <form method="post" action="{{ url_for('save_rent', prop=prop) }}"
+                  style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+              <input type="hidden" name="month" value="{{ mk }}">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+                Amount ($)
+                <input name="amount" type="number" step="0.01" min="0" required
+                       style="width:110px" placeholder="{{ rate | round(2) if rate else '0.00' }}">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+                Date received
+                <input name="date_received" type="date" style="width:140px">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+                Format
+                <select name="format" style="width:100px">
+                  <option value="">—</option>
+                  <option value="bank">Bank</option>
+                  <option value="check">Check</option>
+                  <option value="cash">Cash</option>
+                </select>
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+                Notes
+                <input name="notes" type="text" style="width:180px"
+                       placeholder="e.g. partial #1, NSF fee…">
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding-bottom:2px">
+                <input type="checkbox" name="late" value="1"> Late
+              </label>
+              <div style="display:flex;gap:6px">
+                <button class="btn primary sm">Save</button>
+                <button type="button" class="btn outlined sm"
+                        onclick="toggleAddPayment('{{ mk }}')">Cancel</button>
+              </div>
+            </form>
+          </td>
+        </tr>
       {% endfor %}
-    </div>
+      </tbody>
+    </table>
   </div>
 
 
 </div><!-- /tab-rental -->
+
+<script>
+function toggleRentEntries(mk) {
+  var el = document.getElementById('entries-' + mk);
+  if (el) el.hidden = !el.hidden;
+}
+function toggleAddPayment(mk) {
+  var el = document.getElementById('add-payment-' + mk);
+  if (el) el.hidden = !el.hidden;
+}
+</script>
 
 
 <!-- ══ TAB: RECEIPTS ════════════════════════════════════════ -->

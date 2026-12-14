@@ -897,6 +897,14 @@ a.prop-num-link:hover { text-decoration: none; }
 .rent-late-lbl  { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 .rent-actions   { display: flex; gap: 6px; justify-content: flex-end; }
 
+/* ── RENT LEDGER (multi-entry) ───────────────────────────── */
+table.rent-ledger { margin-bottom: 28px; }
+.rent-month-row td { padding: 10px 12px; font-size: 14px; }
+.rent-has-payments td { background: rgba(5,150,105,.03); }
+.rent-month-row.rent-late td { background: rgba(217,119,6,.05); }
+.rent-entries-container td { padding: 0; }
+.rent-add-row td { padding: 0; }
+
 
 /* ── ITEMS ────────────────────────────────────────────────── */
 .item-list { display: flex; flex-direction: column; gap: 10px; }

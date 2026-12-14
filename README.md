@@ -1,11 +1,13 @@
 # Property Manager — property management dashboard
 
 Full-stack property management tool: scans repair receipts with an AI vision model,
-tracks rent, tenants, mortgages, vendors, and property items with service history
-and recurring maintenance reminders. Includes a document template builder with
-Washington State RCW 59.18 compliance guidance for lease agreements, eviction
-notices, and move-in checklists — with per-property PDF generation. Exports
-everything to Excel. Year-end tax totals (per property, per category) are one click away.
+tracks rent (including partial payments per month), tenants, mortgages, vendors,
+and property items with service history and recurring maintenance reminders.
+Includes a document template builder with Washington State RCW 59.18 compliance
+guidance for lease agreements, eviction notices, and move-in checklists — with
+per-property PDF generation. Generates print-ready listing QR code PDFs for flyers.
+Exports everything to Excel. Year-end tax totals (per property, per category) are
+one click away.
 
 ## Screenshots
 
@@ -191,9 +193,9 @@ leaving the main view.
 The registry that links the short numbers written on receipts to full addresses.
 Clicking a property opens its detail page with six tabs:
 
-**Info** — assessor data (auto-fetched on page load from county GIS API), mortgage details, property info (address, owner, status, notes, annual tax, HOA), and tagged vendors.
+**Info** — assessor data (auto-fetched on page load from county GIS API), mortgage details, property info (address, owner, status, notes, annual tax, HOA), listing QR code, and tagged vendors.
 
-**Rental** — tenants (name, phone, email), lease info (type, start/end dates, security deposit), monthly rent rate history, HUD Fair Market Rents (auto-fetched on tab open), and the month-by-month rent ledger.
+**Rental** — tenants (name, phone, email), lease info (type, start/end dates, security deposit), monthly rent rate history, HUD Fair Market Rents (auto-fetched on tab open), and the rent ledger (see below).
 
 **Receipts** — every expense receipt for that property, editable inline.
 
@@ -251,10 +253,30 @@ Each template is a **separate instance** — you can have multiple copies for di
 
 **Generate from property** — from any property's Documents tab, the Generate Document section lists all templates. Clicking **Generate** opens the PDF page with known fields pre-substituted: property address, owner name, and tenant name(s). Remaining `[placeholders]` are left for manual completion.
 
+### Rent Ledger — Partial Payment Tracking
+
+The rent ledger supports multiple payment entries per month, making it easy to track problem tenants who pay in installments.
+
+Each month shows a summary row: **total paid**, expected rent (from the current rate), **balance remaining**, and a status badge — **Paid** (balance ≤ 0) or **Partial** (balance still owed). A **Late** pill appears if any entry in that month was marked late.
+
+**Adding a payment:** Click **+ Add** on any month row to expand an inline form. Each payment entry records: amount, date received, format (bank/check/cash), late flag, and an optional **Notes** field for context (e.g. "partial #1", "balance received", "NSF fee resubmitted"). Click Save — the entry is appended; the month total updates immediately.
+
+**Viewing entries:** Click the **N payments** button to expand the full entry list for that month. Each entry has its own Delete button. A **Clear all entries** option removes every entry for the month at once.
+
+Existing single payments migrate automatically and appear as one entry per month. All adds and deletes are recorded in the Audit Log.
+
+The Excel rent export now includes one row per payment entry with a **Notes** column, so the full partial-payment history is preserved.
+
+### Listing QR Codes
+
+Each property's Info tab has a **Listing QR Code** section. Paste a Zillow (or any) listing URL and click **Generate QR Code** — the app generates a QR code entirely in-app (no third-party service) and stores it in the database. The QR persists until you explicitly remove it; regenerating with a new URL overwrites the old one.
+
+**Download PDF** produces a print-ready letter-size PDF: QR code centered (5" × 5"), property address below in large text, URL in small gray text at the bottom — ready to drop into flyers. **Download PNG** is also available for design tools. All generate and delete actions are recorded in the Audit Log.
+
 ### Audit Log
 Complete timestamped trail of every action taken in the app: receipt updates, confirmations, deletions,
 property adds/edits/deletes, category changes, rent saves, tenant changes, vendor adds/edits/deletes,
-vendor tag/untag events, and task reminder adds/completions/deletes.
+vendor tag/untag events, task reminder adds/completions/deletes, and QR code generates/removals.
 
 Filters: **Type** (receipt / property / category / rent / tenant / mortgage / vendor / task reminder) · **Property #** · **Date range**.
 Actions are color-coded: green = add/confirm, blue = edit, red = delete.
